@@ -75,7 +75,7 @@ The check is `tools/test_node.py`: it reads this table, finds each test and fail
 |---|---|---|---|---|---|---|
 | PNPH-035 | The status is always answered and is valid JSON. | implemented | done | simulator | `test_node::the_status_is_always_answered_and_is_valid_json` | - |
 | PNPH-036 | A node without a token refuses everything that moves or changes something, and says so in its check. | implemented | done | simulator | `test_node::a_node_without_a_token_refuses_everything_that_moves_and_says_so` | - |
-| PNPH-037 | The token goes in the header or in the query, and a wrong or a shorter one is refused. | implemented | done | host-test | `test_node::the_token_goes_in_the_header_or_in_the_query_and_a_wrong_one_is_refused` | - |
+| PNPH-037 | The token goes only in the header (never in the address), and a wrong or a shorter one is refused. | implemented | done | host-test | `test_node::the_token_goes_only_in_the_header_and_a_wrong_one_is_refused` | - |
 | PNPH-038 | A bad request is a 400 with the word that is wrong, and an unknown path or verb is a 404 or a 405. | implemented | done | host-test | `test_node::a_bad_request_is_a_400_with_the_word_that_is_wrong` | - |
 | PNPH-039 | The calibration is refused by default with the reason, and allowed when the settings say so. | implemented | done | simulator | `test_node::the_calibration_is_refused_by_default_with_the_reason` | - |
 | PNPH-040 | A nozzle that holds a fault and a safe head show in the check of the node. | implemented | done | simulator | `test_node::a_nozzle_that_holds_a_fault_and_a_safe_head_show_in_the_check` | - |

@@ -1,6 +1,6 @@
 // EH3D-NODE-PNP-HEAD - core/head_node.hpp
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
-// What the node says on the network. It speaks HTTP on one port, with the same words as the other nodes of the suite (the token as `Authorization: Bearer <token>` or `?token=`):
+// What the node says on the network. It speaks HTTP on one port, with the same words as the other nodes of the suite (the token as `Authorization: Bearer <token>`, never in the address):
 //   GET  /api/status                       the head and all its nozzles as one line of JSON (always answered)
 //   GET  /api/nozzle?n=N                   one nozzle (needs the token)
 //   POST /api/nozzle/pick?n=N              opens the valve of the nozzle and answers when the vacuum says whether a part is held
@@ -123,7 +123,7 @@ public:
         if (status && r.method != "GET") return {405, error_body("bad_method")};
         if (!status && !known(r)) return {404, error_body("not_found")};
         const Settings& cfg = head_.settings();
-        const bool authorized = !cfg.token.empty() && eh3d::auth::same_text(cfg.token, !bearer.empty() ? bearer : query_value(r.query, "token"));
+        const bool authorized = !cfg.token.empty() && eh3d::auth::same_text(cfg.token, bearer);   // only the header: a token in the address would stay in logs and proxies
         if (authorized) head_.heard(io_.now_ms());
         if (status) return {200, status_json()};
         if (!authorized) return {401, error_body("unauthorized")};

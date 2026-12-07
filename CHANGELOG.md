@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The token goes only in the header:** a request with the token in the address (`?token=`) is refused, so the token no longer stays in the logs of a proxy or a browser; the server already sends it as `Authorization: Bearer`.
+- **The maturity says what there is (scaffolding):** the rules of the node are written and tested on a computer, but the firmware of the board is not written; the manifest and the eight README files no longer say functional.
+- **Dependabot keeps the pinned actions up to date.**
+
 ## [0.0.4] - Cut lines, late orders and the safe state of the head are judged right (host tests, no board)
 
 - **A silence that was already too long is no longer hidden by the order that ends it (safety):** when the watch over the server had not run for longer than `link_lost_ms`, the next request with the token only refreshed it and was carried out. The silence is now judged first and the head is safe. On the simulator only.

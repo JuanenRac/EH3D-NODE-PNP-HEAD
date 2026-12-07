@@ -4,7 +4,7 @@ The server, the desktop programs and the phones talk to the head through HTTP. T
 
 Nothing in this page has been checked against a real head, pump, valve or pressure sensor: it is checked against the simulator. The numbers of the simulated vacuum, noise and delays are made up.
 
-The node follows the way of the other nodes of the suite: one line of JSON per answer, a token as `Authorization: Bearer <token>` or `?token=`, a program ignores a key it does not know. It adds nothing to the server's own protocol: the server's plugin for pick-and-place machines asks for a place, and this node is what carries out the pick and the release of one nozzle when a real machine is connected. The camera and the ring of LEDs that look at the part are the work of the camera node of the head (the profile of the other node of the suite); this node has only the two lights of the head.
+The node follows the way of the other nodes of the suite: one line of JSON per answer, a token as `Authorization: Bearer <token>` (never in the address, where logs and proxies would keep it), a program ignores a key it does not know. It adds nothing to the server's own protocol: the server's plugin for pick-and-place machines asks for a place, and this node is what carries out the pick and the release of one nozzle when a real machine is connected. The camera and the ring of LEDs that look at the part are the work of the camera node of the head (the profile of the other node of the suite); this node has only the two lights of the head.
 
 ## `GET /api/status`
 
