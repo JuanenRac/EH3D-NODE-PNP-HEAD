@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-PNP-HEAD - tests/test_head.cpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-PNP-HEAD - tests/test_head.cpp: the head on a simulated pump, valves, parts and sensors: a pick that holds, a pick that finds nothing, a part that falls, a pump that
 // runs too long, a sensor that dies, the interlocks of height, and the safe state when the server is lost. The random numbers have a fixed seed.
 #include <cmath>

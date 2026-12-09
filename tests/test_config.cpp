@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-PNP-HEAD - tests/test_config.cpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-PNP-HEAD - tests/test_config.cpp: the settings file, and the logic of the head fed with readings made by hand (the calibration, the filter, the plausibility).
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 #include <fstream>

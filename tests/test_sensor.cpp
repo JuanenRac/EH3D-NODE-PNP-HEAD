@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-PNP-HEAD - tests/test_sensor.cpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-PNP-HEAD - tests/test_sensor.cpp: the two ways the vacuum of a nozzle is sensed (a pressure sensor read as a number, a vacuum switch read as a level), the
 // states and alarms they raise, and the interlock that lets the machine move in X and Y only with every nozzle raised. The random numbers have a fixed seed.
 #include <fstream>

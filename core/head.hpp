@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-PNP-HEAD - core/head.hpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-PNP-HEAD - core/head.hpp
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 // What the head does with its nozzles: the logic that the firmware runs and that the simulator runs on a computer. It takes commands and the raw readings of the pressure

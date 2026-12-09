@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-PNP-HEAD - core/head_sim.hpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-PNP-HEAD - core/head_sim.hpp
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 // A head on a computer: a pump and valves that make a vacuum in the nozzles, parts that seal the nozzle or not, pressure sensors with a little noise, and faults that can be
