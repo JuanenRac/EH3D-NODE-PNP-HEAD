@@ -90,6 +90,20 @@ The node judges itself and says it in `selfcheck` and `selfcheck_codes`. It neve
 | `HDN-V01` | info | a nozzle holds the alarm `vacuum_not_reached` |
 | `HDN-C01` | info | the calibration of the sensors is allowed in the settings |
 
+## The check at the start and the generic actuators
+
+`core/head_selftest.hpp` is a second check, one that touches the outputs, and the node does not run it by itself: it opens each valve on purpose. It needs the nozzles free and refuses to start (touching nothing) in the safe state, with a nozzle busy or in fault. For each nozzle it reads the sensor at rest, makes a pick over nothing (some vacuum of at least `selftest_min_kpa` must appear), and waits `selftest_release_ms` for the vacuum to fall again after the valve closes; then it sets both lights to 100 and reads the order back, and puts them as they were. A vacuum switch cannot measure how much vacuum a valve makes, so its valve is reported as `valve_not_measurable`. There are no end stops in this head yet.
+
+| Code | Raised when |
+|---|---|
+| `HEAD-T01` | the sensor at rest reads what cannot be real or says vacuum with the valve closed |
+| `HEAD-T02` | a pick over nothing makes less than `selftest_min_kpa`: the valve or the pump does not work |
+| `HEAD-T03` | the vacuum is still there after the valve closed: the valve or the hose holds it |
+| `HEAD-T04` | a part is held under the nozzle: the check needs the nozzles free |
+| `HEAD-T05` | the lights did not take the order |
+
+The generic actuators (`actuator_1_pin` to `actuator_4_pin`, with `_mode` onoff or pwm, `_inverted` and `_max_on_s`) do not exist until a pin is named. Each starts off; the safe state of the head switches every one off and refuses to start one; one that stays on longer than `_max_on_s` is switched off and refuses to start again until it is told to stop; two actuators on one pin are refused. The node only says the level each pin must have: no pin is driven and the network has no route for them yet.
+
 ## How the vacuum is sensed
 
 Each nozzle has its own sensor kind in the settings, `nozzle_1_sensor` to `nozzle_6_sensor`: `analog` or `digital`. The rules of the pick, the hold and the loss are the same for both; only the way the vacuum is read differs.

@@ -28,6 +28,7 @@
 
 #include "auth.hpp"
 #include "head.hpp"
+#include "head_actuators.hpp"
 #include "head_sim.hpp"
 #include "json.hpp"
 #include "version.hpp"
@@ -97,8 +98,10 @@ inline std::string error_body(const char* error, const char* key = nullptr) {
 
 class Node {
 public:
-    Node(const Settings& settings, Io& io) : head_(settings), io_(io) {}
+    Node(const Settings& settings, Io& io) : head_(settings), acts_(settings), io_(io) {}
 
+    Actuators& actuators() { return acts_; }
+    const Actuators& actuators() const { return acts_; }
     Head& head() { return head_; }
     const Head& head() const { return head_; }
 
@@ -115,11 +118,17 @@ public:
             double raw[kMaxNozzles] = {0, 0, 0, 0, 0, 0};
             io_.read_raw(raw, head_.count());
             head_.tick(io_.now_ms(), dt, raw);
+            if (head_.safe()) acts_.enter_safe(); else acts_.leave_safe();  // the generic actuators follow the safe state of the head
+            acts_.tick(io_.now_ms());
             // after the tick, never before: a silence that was already too long (a link that is gone, a task that did not run) is judged before anything new is heard
             if (waiting_) io_.listen();
             ms -= dt;
         }
     }
+
+    /// Lets time pass while a command waits: the transport hears the server in the meantime (a stop gets through, and a wait does not hide a lost server).
+    void wait(std::uint32_t ms) { wait_for(ms); }
+    std::uint32_t now_ms() const { return io_.now_ms(); }
 
     Response handle(const std::string& request_line, const std::string& bearer) {
         Request r;
@@ -328,6 +337,7 @@ private:
     Response finish(const Result& res, int n) const { return {status_of(res), result_body(res, n)}; }
 
     Head head_;
+    Actuators acts_;
     Io& io_;
     std::uint32_t started_ = 0;
     bool waiting_ = false;

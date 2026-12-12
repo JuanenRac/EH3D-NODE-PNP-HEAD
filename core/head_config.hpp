@@ -20,6 +20,20 @@
 namespace pnp_head {
 
 constexpr int kMaxNozzles = 6;
+/// The generic actuators a head can have besides the pump, the valves and the lights (a clamp, a fan, a lamp...): each is set by the pin it sits on.
+constexpr int kMaxActuators = 4;
+/// The highest pin number a setting may name (the pins of the ESP32-S3 go from 0 to 48).
+constexpr int kMaxPin = 48;
+
+/// How a generic actuator is driven: on or off, or with a duty cycle from 0 to 100 percent.
+enum class ActuatorMode { OnOff, Pwm };
+
+struct ActuatorCfg {
+    int pin = -1;                       // -1..48: -1 is "none", the actuator does not exist and every order to it is refused
+    ActuatorMode mode = ActuatorMode::OnOff;
+    bool inverted = false;              // the pin is low when the actuator is on
+    int max_on_s = 60;                  // 1..86400: the longest the actuator may stay on; then it is switched off and refuses to start again until it is told to stop
+};
 
 enum class SafeVacuum { Off, Hold };
 
@@ -61,6 +75,9 @@ struct Settings {
     SensorKind sensor[kMaxNozzles] = {SensorKind::Analog, SensorKind::Analog, SensorKind::Analog, SensorKind::Analog, SensorKind::Analog, SensorKind::Analog};  // nozzle_N_sensor = analog|digital
     bool digital_active_high = true;    // a digital sensor: a high level means that the vacuum is there (off: a low level does)
     int digital_debounce_ms = 20;       // 1..500: a digital level counts only after it has stayed the same this long; a level between the two (neither high nor low) for this long is a sensor out of range
+    ActuatorCfg actuator[kMaxActuators];  // actuator_N_pin, _mode (onoff|pwm), _inverted, _max_on_s; none exists until a pin is named
+    double selftest_min_kpa = 5.0;      // 1..40: the vacuum a valve must make with nothing under the nozzle for the self-check to call it open
+    int selftest_release_ms = 500;      // 100..5000: how long the self-check waits for the vacuum to fall again after the valve closes
     bool calibration_enabled = false;   // the calibration of the sensors changes what the limits mean: off until a person switches it on
     // the lights, in percent, at the start
     int light_up_pct = 0;               // 0..100
@@ -111,6 +128,17 @@ inline bool sensor_key(const std::string& key, long long& n) {
     return true;
 }
 
+/// `actuator_N_<what>` with N from 1 to 4: gives N and the rest of the key.
+inline bool actuator_key(const std::string& key, long long& n, std::string& what) {
+    const std::string head = "actuator_";
+    if (key.size() < head.size() + 3 || key.compare(0, head.size(), head) != 0) return false;
+    const char c = key[head.size()];
+    if (c < '1' || c > '0' + kMaxActuators || key[head.size() + 1] != '_') return false;
+    n = c - '0';
+    what = key.substr(head.size() + 2);
+    return true;
+}
+
 inline bool name_ok(const std::string& n) {
     if (n.empty() || n.size() > 32) return false;
     for (char c : n)
@@ -130,6 +158,7 @@ inline std::vector<Problem> parse_settings(const std::string& text, Settings& s)
         std::string key, v;
         if (cfg::split_line(text.substr(pos, end - pos), key, v)) {
             long long n = 0;
+            std::string what;
             if (key == "name") { if (detail::name_ok(v)) s.name = v; else out.push_back({key, "bad_value"}); }
             else if (key == "token") { if (v.size() <= 64) s.token = v; else out.push_back({key, "out_of_range"}); }
             else if (key == "port") { if (cfg::parse_int(v, 1, 65535, n)) s.port = static_cast<std::uint16_t>(n); else out.push_back({key, "out_of_range"}); }
@@ -158,6 +187,17 @@ inline std::vector<Problem> parse_settings(const std::string& text, Settings& s)
             else if (key == "digital_debounce_ms") detail::set_int(key, v, 1, 500, s.digital_debounce_ms, out);
             else if (key == "interlock_z_tolerance_mm") detail::set_double(key, v, 0, 5, s.interlock_z_tolerance_mm, out);
             else if (detail::sensor_key(key, n)) { if (v == "analog") s.sensor[n - 1] = SensorKind::Analog; else if (v == "digital") s.sensor[n - 1] = SensorKind::Digital; else out.push_back({key, "bad_value"}); }
+            else if (detail::actuator_key(key, n, what)) {
+                ActuatorCfg& a = s.actuator[n - 1];
+                long long v2 = 0;
+                if (what == "pin") { if (cfg::parse_int(v, -1, kMaxPin, v2)) a.pin = static_cast<int>(v2); else out.push_back({key, "out_of_range"}); }
+                else if (what == "mode") { if (v == "onoff") a.mode = ActuatorMode::OnOff; else if (v == "pwm") a.mode = ActuatorMode::Pwm; else out.push_back({key, "bad_value"}); }
+                else if (what == "inverted") detail::set_bool(key, v, a.inverted, out);
+                else if (what == "max_on_s") detail::set_int(key, v, 1, 86400, a.max_on_s, out);
+                else out.push_back({key, "unknown_key"});
+            }
+            else if (key == "selftest_min_kpa") detail::set_double(key, v, 1, 40, s.selftest_min_kpa, out);
+            else if (key == "selftest_release_ms") detail::set_int(key, v, 100, 5000, s.selftest_release_ms, out);
             else if (key == "calibration_enabled") detail::set_bool(key, v, s.calibration_enabled, out);
             else if (key == "light_up_pct") detail::set_int(key, v, 0, 100, s.light_up_pct, out);
             else if (key == "light_down_pct") detail::set_int(key, v, 0, 100, s.light_down_pct, out);
@@ -170,6 +210,10 @@ inline std::vector<Problem> parse_settings(const std::string& text, Settings& s)
     }
     // the settings must also agree with each other; a group that does not goes back to the defaults, the safe way
     Settings d;
+    // two actuators on one pin would fight: the later one goes back to "none"
+    for (int i = 0; i < kMaxActuators; ++i)
+        for (int j = 0; j < i; ++j)
+            if (s.actuator[i].pin >= 0 && s.actuator[i].pin == s.actuator[j].pin) { out.push_back({"actuator_" + std::to_string(i + 1) + "_pin", "out_of_range"}); s.actuator[i].pin = -1; break; }
     if (s.vacuum_hold_min_kpa >= s.vacuum_target_kpa) { out.push_back({"vacuum_hold_min_kpa", "out_of_range"}); s.vacuum_hold_min_kpa = d.vacuum_hold_min_kpa; s.vacuum_target_kpa = d.vacuum_target_kpa; }
     if (!(s.z_min_mm < s.z_max_mm) || s.z_safe_mm < s.z_min_mm || s.z_safe_mm > s.z_max_mm) { out.push_back({"z_safe_mm", "out_of_range"}); s.z_min_mm = d.z_min_mm; s.z_max_mm = d.z_max_mm; s.z_safe_mm = d.z_safe_mm; }
     if (s.rotate_min_z_mm > s.z_max_mm) { out.push_back({"rotate_min_z_mm", "out_of_range"}); s.rotate_min_z_mm = s.z_max_mm; }  // turn only when fully up: the safest
@@ -193,7 +237,18 @@ inline std::string settings_text(const Settings& s) {
                   s.pressure_zero, s.pressure_scale, s.pressure_max_kpa, s.pressure_stuck_ms, s.pressure_samples, s.calibration_enabled ? 1 : 0, s.light_up_pct, s.light_down_pct,
                   s.link_lost_ms, s.safe_z_retract ? 1 : 0, safe_vacuum_text(s.safe_vacuum), sensor_text(s.sensor[0]), sensor_text(s.sensor[1]), sensor_text(s.sensor[2]),
                   sensor_text(s.sensor[3]), sensor_text(s.sensor[4]), sensor_text(s.sensor[5]), s.digital_active_high ? 1 : 0, s.digital_debounce_ms, s.interlock_z_tolerance_mm);
-    return b;
+    std::string text = b;
+    for (int i = 0; i < kMaxActuators; ++i) {
+        char a[200];
+        const ActuatorCfg& c = s.actuator[i];
+        std::snprintf(a, sizeof a, "actuator_%d_pin = %d\nactuator_%d_mode = %s\nactuator_%d_inverted = %d\nactuator_%d_max_on_s = %d\n", i + 1, c.pin, i + 1,
+                      c.mode == ActuatorMode::Pwm ? "pwm" : "onoff", i + 1, c.inverted ? 1 : 0, i + 1, c.max_on_s);
+        text += a;
+    }
+    char t[120];
+    std::snprintf(t, sizeof t, "selftest_min_kpa = %g\nselftest_release_ms = %d\n", s.selftest_min_kpa, s.selftest_release_ms);
+    text += t;
+    return text;
 }
 
 }  // namespace pnp_head

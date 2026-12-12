@@ -54,7 +54,8 @@ public:
     double leak_kpa = 12.0;       // the vacuum with the valve open and no part
     double noise_kpa = 0.3;       // the size of the noise of the sensors
     double tau_ms = 60.0;         // how fast the vacuum rises and falls
-    bool pump_pulls = true;       // false: the pump does not pull (it is dead or its hose is off)
+    bool holds_vacuum[kMaxNozzles] = {false, false, false, false, false, false};   // the vacuum does not fall when the valve closes (the valve sticks, the hose is blocked)
+    bool pump_pulls = true;      // false: the pump does not pull (it is dead or its hose is off)
     bool frozen[kMaxNozzles] = {false, false, false, false, false, false};   // the sensor repeats its last reading
     bool crazy[kMaxNozzles] = {false, false, false, false, false, false};    // the sensor reads what cannot be real
     // a vacuum switch (the nozzles whose sensor is digital): it makes at one vacuum and lets go at a lower one, and can bounce, stick or read a level that is neither high nor low
@@ -76,6 +77,7 @@ public:
                 double target = 0.0;
                 if (z.blow) { target = 0.0; part[i] = false; vac_[i] = 0.0; }
                 else if (head_->pump() && z.valve && pump_pulls) target = part[i] ? seal_kpa : leak_kpa;
+                if (holds_vacuum[i] && target == 0.0 && !z.blow) continue;  // a valve or a hose that does not let the vacuum go
                 vac_[i] += (target - vac_[i]) * (1.0 - std::exp(-static_cast<double>(dt) / tau_ms));
             }
             ms -= dt;

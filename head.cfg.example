@@ -62,3 +62,25 @@ light_down_pct = 0
 link_lost_ms = 2000           # 500 to 600000; the server keeps asking more often than this, also while an order waits
 safe_z_retract = 1            # go up to z_safe_mm in the safe state
 safe_vacuum = off             # off: the pump stops and the valves close (a part may fall); hold: they stay as they were
+
+# --- generic actuators (a clamp, a fan, a lamp): none exists until a pin is named; every one starts off and the safe state switches them all off. The pins must differ ---
+actuator_1_pin = -1           # -1 (none) to 48: the pin it sits on
+actuator_1_mode = onoff       # onoff or pwm
+actuator_1_inverted = 0       # 1: the pin is low when the actuator is on
+actuator_1_max_on_s = 60      # 1 to 86400: the longest it may stay on; then it is switched off and refuses to start until told to stop
+actuator_2_pin = -1           # -1 (none) to 48
+actuator_2_mode = onoff       # onoff or pwm
+actuator_2_inverted = 0       # 1: the pin is low when the actuator is on
+actuator_2_max_on_s = 60      # 1 to 86400
+actuator_3_pin = -1           # -1 (none) to 48
+actuator_3_mode = onoff       # onoff or pwm
+actuator_3_inverted = 0       # 1: the pin is low when the actuator is on
+actuator_3_max_on_s = 60      # 1 to 86400
+actuator_4_pin = -1           # -1 (none) to 48
+actuator_4_mode = onoff       # onoff or pwm
+actuator_4_inverted = 0       # 1: the pin is low when the actuator is on
+actuator_4_max_on_s = 60      # 1 to 86400
+
+# --- the self-check at the start ---
+selftest_min_kpa = 5          # 1 to 40: the vacuum a valve must make with nothing under the nozzle for the check to call it open
+selftest_release_ms = 500     # 100 to 5000: how long the check waits for the vacuum to fall again after the valve closes

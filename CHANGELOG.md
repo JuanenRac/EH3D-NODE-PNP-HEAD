@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **Generic actuators set by pin (simulator only, none exists until a pin is named):** `actuator_N_pin`, `_mode` (on-off or PWM), `_inverted` and `_max_on_s` for up to four actuators besides the pump, the valves and the lights. Every actuator starts off, the safe state switches all of them off and refuses to start one, one that stays on past its limit is switched off and refuses to start again until it is told to stop, and two on one pin are refused. The node gives the level each pin must have; no pin is driven and there is no route of the network for them yet. Nine new tests.
+- **A self-check of the head at the start (simulator only):** for each nozzle the sensor at rest, a pick over nothing that must make some vacuum (`selftest_min_kpa`) and a vacuum that must fall again after the valve closes (`selftest_release_ms`), and the lights read back, with the codes HEAD-T01 to HEAD-T05. It does not start in the safe state, with a nozzle busy or in fault, and it says when a part is under a nozzle; a vacuum switch cannot measure its valve and is reported as not measurable. There are no end stops in this head yet.
+
 ## [0.0.5] - The token goes only in the header, and the maturity says what there is
 
 - **Every code file carries the header of authorship with the mail of the author:** the name of the repository and the path of the file, the author with his mail and the licence; `tools/headers.py` writes it (`--write`) and `tools/ci_validate.py` fails on a code file without it.
