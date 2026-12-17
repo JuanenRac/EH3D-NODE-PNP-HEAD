@@ -4,11 +4,11 @@ Good ideas that are not in the current version. Writing them here keeps anybody 
 
 | Idea | Why not yet | Revisit when |
 |---|---|---|
-| The firmware for the board | The logic is written and tested first; the network, panel and update parts of the shared base are imported when the firmware is | the first board is chosen |
+| The firmware for the board | The logic and the layer over the pins (`core/head_firmware.hpp`: the words of the network, the outputs with a read-back and the line of the lifted nozzles) run on a computer with simulated pins; the panel and update parts of the shared base are imported when the firmware is built | the first board is chosen |
 | Drivers for the pump, the valves and the sensors | They need the real parts on a bench to be tuned | a bench with one nozzle is there |
 | Drivers for the Z and rotation motors with homing without end stops | They need the motors; the axes are a model today | the motors are chosen |
 | The camera and the ring of light that look at the part | They belong to the camera node of the head | that node has a profile for a head |
-| A route of the network for the generic actuators and for the check at the start | The rules are written and tested (`core/head_actuators.hpp`, `core/head_selftest.hpp`); a new route needs the contract of the server and the clients to agree first | the server asks for them |
+| A route of the network for the check at the start, and the use of the actuator and dispenser routes by the server and the clients | The routes for the generic actuators and the dispenser are in the node (`POST /api/actuator`, `/api/dispenser/*`); the check at the start has none, and the contract of the server and the clients must agree before they use any | the server asks for them |
 | End stops in the check at the start | The head has no end stop yet | the axes have switches |
-| A paste dispenser on a machine | The decision about paste is open; a generic profile for a simulated dispenser exists (`core/head_dispenser.hpp`, off until `dispenser_actuator` names a pump), with no route of the network and no dispenser tried | the decision is taken and a dispenser is on a bench |
+| A paste dispenser on a machine | The decision about paste is open; a generic profile for a simulated dispenser exists (`core/head_dispenser.hpp`, off until `dispenser_actuator` names a pump), with routes in the node but none in the server or the clients, and no dispenser tried | the decision is taken and a dispenser is on a bench |
 | A nozzle changer and the sensors of the rack | It needs the changer; the pick-and-place program already models the tips | a changer is there |

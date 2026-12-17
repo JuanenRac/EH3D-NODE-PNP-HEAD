@@ -12,14 +12,14 @@
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-C%2B%2B17%20%2B%20Python-blue.svg" alt="C++17 and Python">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-122-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-134-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.5-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**Verificação de honestidade - o que funciona hoje:** um nó que funciona em simulação: lógica real e testada, sem firmware e sem hardware. As regras do nó correm num computador contra um simulador (122 testes passam), mas nada aqui foi compilado como firmware, gravado ou ligado a uma bomba, uma válvula, um sensor de pressão ou um eixo.
+**Verificação de honestidade - o que funciona hoje:** um nó que funciona em simulação: lógica real e testada, sem firmware e sem hardware. As regras do nó correm num computador contra um simulador (134 testes passam), mas nada aqui foi compilado como firmware, gravado ou ligado a uma bomba, uma válvula, um sensor de pressão ou um eixo.
 
 ---
 
@@ -31,7 +31,7 @@
 |---|---|
 | Versão | `0.0.5` |
 | Maturidade | Estrutura inicial |
-| Testes | 122 |
+| Testes | 134 |
 | Tecnologias | C++17 (host tests), Python 3.10+ |
 | Em hardware real | Ainda não executado em hardware |
 
@@ -45,7 +45,7 @@ Cada linha é uma parte deste repositório e a luz diz até onde chega hoje. É 
 
 | Área | Estado | O que significa aqui |
 |---|---|---|
-| Lógica e simulador | 🟡 | As regras do nó correm contra um simulador com semente fixa; 122 testes passam num computador. |
+| Lógica e simulador | 🟡 | As regras do nó correm contra um simulador com semente fixa; 134 testes passam num computador. |
 | Contrato de rede | 🟡 | As palavras do nó estão escritas em docs/CONTRACT.md e um teste falha quando a página e as respostas diferem; o plugin do servidor ainda não usa este nó. |
 | Firmware | 🟠 | O firmware da placa ainda não está escrito: só foram importados os auxiliares simples da base partilhada. |
 | Hardware real | 🔴 | Nada correu em uma bomba, uma válvula, um sensor de pressão ou um eixo. |
@@ -92,6 +92,8 @@ POST /api/stop                           stop every move (the vacuum is not touc
 POST /api/ack[?n=N]                      clear a fault that is gone (or the safe state, without n)
 POST /api/vacuum/calibrate?n=N&kind=zero|scale[&kpa=K]   if the settings allow it
 POST /api/xy?moving=1|0                    the machine asks to move in X and Y (only with every nozzle raised) or says it stopped
+GET/POST /api/actuator?id=I[&percent=P]     one generic actuator (1 to 4): its state, or set it
+GET /api/dispenser, POST /api/dispenser/pulse|prime|stop   the paste dispenser profile (simulator only)
 ```
 
 ## ⚙️ Configuração
@@ -112,7 +114,7 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🧪 Testes
 
-122 testes: testes de C++ no computador com semente fixa (executam o simulador e as palavras da rede e comparam a página do contrato com as respostas) e testes de Python do repositório. A CI também executa os de C++ com AddressSanitizer e UBSan.
+134 testes: testes de C++ no computador com semente fixa (executam o simulador e as palavras da rede e comparam a página do contrato com as respostas) e testes de Python do repositório. A CI também executa os de C++ com AddressSanitizer e UBSan.
 
 ## 🏗️ Compilação e publicação
 

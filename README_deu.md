@@ -12,14 +12,14 @@
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-C%2B%2B17%20%2B%20Python-blue.svg" alt="C++17 and Python">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-122-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-134-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.5-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**Ehrlichkeitscheck - was heute tatsächlich läuft:** ein Knoten, der in der Simulation funktioniert: echte, getestete Logik, ohne Firmware und ohne Hardware. Die Regeln des Knotens laufen auf einem Rechner gegen einen Simulator (122 Tests bestehen), aber nichts davon wurde als Firmware gebaut, geflasht oder mit einer Pumpe, einem Ventil, einem Drucksensor oder einer Achse verbunden.
+**Ehrlichkeitscheck - was heute tatsächlich läuft:** ein Knoten, der in der Simulation funktioniert: echte, getestete Logik, ohne Firmware und ohne Hardware. Die Regeln des Knotens laufen auf einem Rechner gegen einen Simulator (134 Tests bestehen), aber nichts davon wurde als Firmware gebaut, geflasht oder mit einer Pumpe, einem Ventil, einem Drucksensor oder einer Achse verbunden.
 
 ---
 
@@ -31,7 +31,7 @@
 |---|---|
 | Version | `0.0.5` |
 | Reifegrad | Gerüst |
-| Tests | 122 |
+| Tests | 134 |
 | Technologie-Stack | C++17 (host tests), Python 3.10+ |
 | Auf echter Hardware | Noch nicht auf Hardware ausgeführt |
 
@@ -45,7 +45,7 @@ Jede Zeile ist ein Teil dieses Repositorys, und die Ampel sagt, wie weit er heut
 
 | Bereich | Stand | Was das hier bedeutet |
 |---|---|---|
-| Logik und Simulator | 🟡 | Die Regeln des Knotens laufen gegen einen Simulator mit festem Seed; 122 Tests bestehen auf einem Rechner. |
+| Logik und Simulator | 🟡 | Die Regeln des Knotens laufen gegen einen Simulator mit festem Seed; 134 Tests bestehen auf einem Rechner. |
 | Netzwerkvertrag | 🟡 | Die Worte des Knotens stehen in docs/CONTRACT.md und ein Test schlägt fehl, wenn Seite und Antworten abweichen; das Plugin des Servers nutzt diesen Knoten noch nicht. |
 | Firmware | 🟠 | Die Firmware für die Platine ist noch nicht geschrieben: nur die einfachen Helfer der gemeinsamen Basis sind importiert. |
 | Echte Hardware | 🔴 | Auf einer Pumpe, einem Ventil, einem Drucksensor oder einer Achse ist noch nichts gelaufen. |
@@ -92,6 +92,8 @@ POST /api/stop                           stop every move (the vacuum is not touc
 POST /api/ack[?n=N]                      clear a fault that is gone (or the safe state, without n)
 POST /api/vacuum/calibrate?n=N&kind=zero|scale[&kpa=K]   if the settings allow it
 POST /api/xy?moving=1|0                    the machine asks to move in X and Y (only with every nozzle raised) or says it stopped
+GET/POST /api/actuator?id=I[&percent=P]     one generic actuator (1 to 4): its state, or set it
+GET /api/dispenser, POST /api/dispenser/pulse|prime|stop   the paste dispenser profile (simulator only)
 ```
 
 ## ⚙️ Konfiguration
@@ -112,7 +114,7 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🧪 Tests
 
-122 Tests: C++-Tests auf dem Rechner mit festem Seed (sie lassen den Simulator und die Netzwerkworte laufen und vergleichen die Vertragsseite mit den Antworten) und Python-Tests des Repositorys. Die CI führt die C++-Tests auch mit AddressSanitizer und UBSan aus.
+134 Tests: C++-Tests auf dem Rechner mit festem Seed (sie lassen den Simulator und die Netzwerkworte laufen und vergleichen die Vertragsseite mit den Antworten) und Python-Tests des Repositorys. Die CI führt die C++-Tests auch mit AddressSanitizer und UBSan aus.
 
 ## 🏗️ Build und Veröffentlichung
 

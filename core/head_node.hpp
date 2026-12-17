@@ -18,6 +18,8 @@
 //   POST /api/ack[?n=N]                    clears the fault of a nozzle whose cause is gone, or (without n) the safe state of the head
 //   POST /api/vacuum/calibrate?n=N&kind=zero|scale[&kpa=K]   sets the zero or the scale of a sensor from its reading; only if the settings allow it and the sensor is analog
 //   POST /api/xy?moving=1|0                the machine asks to move in X and Y (granted only while every nozzle is raised to z_safe_mm) or says it stopped
+//   GET/POST /api/actuator?id=I[&percent=P] one generic actuator (1 to 4): its state, or set it (0 or 100; 0 to 100 for a PWM one)
+//   GET /api/dispenser, POST /api/dispenser/pulse|prime|stop   the paste dispenser profile, on the actuator that the settings name
 // The words are built here so that the server, the desktop programs and the tests read the same ones. A node without a token refuses every request that moves or changes
 // something. If the server is not heard for `link_lost_ms` the head goes to its safe state (see head.hpp).
 #pragma once
@@ -29,6 +31,7 @@
 #include "auth.hpp"
 #include "head.hpp"
 #include "head_actuators.hpp"
+#include "head_dispenser.hpp"
 #include "head_sim.hpp"
 #include "json.hpp"
 #include "version.hpp"
@@ -98,10 +101,12 @@ inline std::string error_body(const char* error, const char* key = nullptr) {
 
 class Node {
 public:
-    Node(const Settings& settings, Io& io) : head_(settings), acts_(settings), io_(io) {}
+    Node(const Settings& settings, Io& io) : head_(settings), acts_(settings), disp_(settings, acts_), io_(io) {}
 
     Actuators& actuators() { return acts_; }
     const Actuators& actuators() const { return acts_; }
+    Dispenser& dispenser() { return disp_; }
+    const Dispenser& dispenser() const { return disp_; }
     Head& head() { return head_; }
     const Head& head() const { return head_; }
 
@@ -120,6 +125,7 @@ public:
             head_.tick(io_.now_ms(), dt, raw);
             if (head_.safe()) acts_.enter_safe(); else acts_.leave_safe();  // the generic actuators follow the safe state of the head
             acts_.tick(io_.now_ms());
+            disp_.tick(io_.now_ms());  // after the actuators: a pump the safe state switched off ends the pulse
             // after the tick, never before: a silence that was already too long (a link that is gone, a task that did not run) is judged before anything new is heard
             if (waiting_) io_.listen();
             ms -= dt;
@@ -147,10 +153,33 @@ public:
             if (!nozzle_of(r, n)) return {400, error_body("bad_request", "n")};
             return {200, nozzle_json(n)};
         }
+        if (r.path == "/api/actuator" && r.method == "GET") {
+            int id = 0;
+            if (!actuator_of(r, id)) return {400, error_body("bad_request", "id")};
+            return {200, actuator_json(id)};
+        }
+        if (r.path == "/api/dispenser" && r.method == "GET") return {200, dispenser_json()};
         if (r.method != "POST") return {405, error_body("bad_method")};
         // while a command waits, the others are heard (they count for the link) but only a stop and letting go of the X and Y axes are carried out
         if (waiting_ && r.path != "/api/stop" && !(r.path == "/api/xy" && query_value(r.query, "moving") == "0")) return finish(Result{false, "busy"}, 0);
-        if (r.path == "/api/stop") return finish(head_.stop(), 0);
+        if (r.path == "/api/stop") {
+            disp_.stop();  // a dispenser that runs is stopped by a stop too (the vacuum is not)
+            return finish(head_.stop(), 0);
+        }
+        if (r.path == "/api/actuator") {
+            int id = 0;
+            long long pct = 0;
+            if (!actuator_of(r, id)) return {400, error_body("bad_request", "id")};
+            if (!cfg::parse_int(query_value(r.query, "percent"), 0, 100, pct)) return {400, error_body("bad_request", "percent")};
+            const ActuatorResult a = acts_.set(id, static_cast<int>(pct), io_.now_ms());
+            return {act_status(a.why, a.ok), actuator_body(a.ok, a.why, id)};
+        }
+        if (r.path == "/api/dispenser/pulse" || r.path == "/api/dispenser/prime" || r.path == "/api/dispenser/stop") {
+            DispenserResult d;
+            if (r.path == "/api/dispenser/stop") disp_.stop();
+            else d = r.path == "/api/dispenser/pulse" ? disp_.pulse(io_.now_ms()) : disp_.prime(io_.now_ms());
+            return {act_status(d.why, d.ok), dispenser_body(d.ok, d.why)};
+        }
         if (r.path == "/api/light") {
             long long up = -1, down = -1;
             std::string u = query_value(r.query, "up"), d = query_value(r.query, "down");
@@ -291,6 +320,23 @@ public:
         return w.str();
     }
 
+    /// One generic actuator as the network says it: the level the pin must have is what the firmware drives (no pin is driven here).
+    std::string actuator_json(int id) const {
+        eh3d::json::Writer w;
+        w.begin_object().field("id", id).field("configured", acts_.configured(id)).field("pin", acts_.pin(id));
+        w.field("mode", acts_.mode(id) == ActuatorMode::Pwm ? "pwm" : "onoff").field("percent", acts_.percent(id)).field("level", acts_.level(id));
+        w.field("timed_out", acts_.timed_out(id)).end_object();
+        return w.str();
+    }
+
+    std::string dispenser_json() const {
+        static const char* phases[] = {"idle", "pulsing", "retracting", "priming"};
+        eh3d::json::Writer w;
+        w.begin_object().field("configured", disp_.configured()).field("phase", phases[static_cast<int>(disp_.phase())]);
+        w.field("busy", disp_.busy()).field("pulses", static_cast<long long>(disp_.pulses())).end_object();
+        return w.str();
+    }
+
 private:
     /// Time passing inside a command: the same as step(), and the node goes on listening.
     void wait_for(std::uint32_t ms) {
@@ -301,9 +347,34 @@ private:
 
     static bool known(const Request& r) {
         static const char* paths[] = {"/api/nozzle", "/api/nozzle/pick", "/api/nozzle/place", "/api/nozzle/blow", "/api/z", "/api/rotate", "/api/light", "/api/stop", "/api/ack",
-                                      "/api/vacuum/calibrate", "/api/xy"};
+                                      "/api/vacuum/calibrate", "/api/xy", "/api/actuator", "/api/dispenser", "/api/dispenser/pulse", "/api/dispenser/prime", "/api/dispenser/stop"};
         for (const char* p : paths) if (r.path == p) return true;
         return false;
+    }
+
+    static bool actuator_of(const Request& r, int& id) {
+        long long v = 0;
+        if (!cfg::parse_int(query_value(r.query, "id"), 1, kMaxActuators, v)) return false;
+        id = static_cast<int>(v);
+        return true;
+    }
+
+    /// The status of an answer about an actuator or the dispenser: a word that does not fit is a 400, any other refusal a 409.
+    static int act_status(const std::string& why, bool ok) {
+        if (ok) return 200;
+        return (why == "out_of_range" || why == "bad_argument" || why == "bad_actuator") ? 400 : 409;
+    }
+
+    std::string actuator_body(bool ok, const char* why, int id) const {
+        eh3d::json::Writer w;
+        w.begin_object().field("ok", ok).field("why", why).key("actuator").raw(actuator_json(id)).end_object();
+        return w.str();
+    }
+
+    std::string dispenser_body(bool ok, const char* why) const {
+        eh3d::json::Writer w;
+        w.begin_object().field("ok", ok).field("why", why).key("dispenser").raw(dispenser_json()).end_object();
+        return w.str();
     }
 
     bool nozzle_of(const Request& r, int& n) const {
@@ -338,6 +409,7 @@ private:
 
     Head head_;
     Actuators acts_;
+    Dispenser disp_;
     Io& io_;
     std::uint32_t started_ = 0;
     bool waiting_ = false;

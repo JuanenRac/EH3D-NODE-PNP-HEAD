@@ -204,11 +204,11 @@ TEST(every_code_is_in_the_page_and_every_code_of_the_page_exists) {
 TEST(every_route_and_every_refusal_is_in_the_page) {
     std::string page = read_file("docs/CONTRACT.md");
     for (const char* route : {"/api/status", "/api/nozzle?n=N", "/api/nozzle/pick", "/api/nozzle/place", "/api/nozzle/blow", "/api/z", "/api/rotate", "/api/light", "/api/stop", "/api/ack",
-                              "/api/vacuum/calibrate", "/api/xy"})
+                              "/api/vacuum/calibrate", "/api/xy", "/api/actuator", "/api/dispenser", "/api/dispenser/pulse", "/api/dispenser/prime", "/api/dispenser/stop"})
         CHECK(page.find(route) != std::string::npos);
     for (const char* why : {"bad_nozzle", "out_of_range", "safe_state", "fault", "busy", "not_holding", "holding", "interlock_release_high", "interlock_rotate_low", "disabled", "still_active",
                             "no_reading", "bad_reading", "vacuum_not_reached", "held", "placed", "not_analog", "interlock_xy_nozzle_low", "interlock_xy_moving",
-                            "part_lost", "sensor_out_of_range", "sensor_frozen"})
+                            "part_lost", "sensor_out_of_range", "sensor_frozen", "not_configured", "bad_argument", "timed_out", "no_priming", "bad_actuator"})
         CHECK(page.find(std::string("`") + why + "`") != std::string::npos);
 }
 

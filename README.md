@@ -12,14 +12,14 @@
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-C%2B%2B17%20%2B%20Python-blue.svg" alt="C++17 and Python">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-122-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-134-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.5-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**Honesty check - what actually runs today:** a node that works in simulation: real, tested logic, with no firmware and no hardware. The rules of the node run on a computer against a simulator (122 tests pass), but nothing here has been built into firmware, flashed or connected to a pump, a valve, a pressure sensor or an axis.
+**Honesty check - what actually runs today:** a node that works in simulation: real, tested logic, with no firmware and no hardware. The rules of the node run on a computer against a simulator (134 tests pass), but nothing here has been built into firmware, flashed or connected to a pump, a valve, a pressure sensor or an axis.
 
 ---
 
@@ -31,7 +31,7 @@
 |---|---|
 | Version | `0.0.5` |
 | Maturity | Scaffolding |
-| Tests | 122 |
+| Tests | 134 |
 | Stack | C++17 (host tests), Python 3.10+ |
 | On real hardware | Not run on hardware yet |
 
@@ -45,7 +45,7 @@ Each line is one part of this repository and the light says how far it is today.
 
 | Area | State | What it means here |
 |---|---|---|
-| Logic and simulator | 🟡 | The rules of the node run against a simulator with a fixed seed; 122 tests pass on a computer. |
+| Logic and simulator | 🟡 | The rules of the node run against a simulator with a fixed seed; 134 tests pass on a computer. |
 | Network contract | 🟡 | The words of the node are written in docs/CONTRACT.md and a test fails when the page and the answers differ; the server's plugin does not use this node yet. |
 | Firmware | 🟠 | The firmware for the board is not written yet: only the plain helpers of the shared base are imported. |
 | Real hardware | 🔴 | Nothing has run on a pump, a valve, a pressure sensor or an axis. |
@@ -92,6 +92,8 @@ POST /api/stop                           stop every move (the vacuum is not touc
 POST /api/ack[?n=N]                      clear a fault that is gone (or the safe state, without n)
 POST /api/vacuum/calibrate?n=N&kind=zero|scale[&kpa=K]   if the settings allow it
 POST /api/xy?moving=1|0                    the machine asks to move in X and Y (only with every nozzle raised) or says it stopped
+GET/POST /api/actuator?id=I[&percent=P]     one generic actuator (1 to 4): its state, or set it
+GET /api/dispenser, POST /api/dispenser/pulse|prime|stop   the paste dispenser profile (simulator only)
 ```
 
 ## ⚙️ Configuration
@@ -112,7 +114,7 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🧪 Testing
 
-122 tests: C++ host tests with a fixed seed (they run the simulator and the words of the network and compare the contract page with the answers) and Python tests of the repository. The CI also runs the C++ tests with AddressSanitizer and UBSan.
+134 tests: C++ host tests with a fixed seed (they run the simulator and the words of the network and compare the contract page with the answers) and Python tests of the repository. The CI also runs the C++ tests with AddressSanitizer and UBSan.
 
 ## 🏗️ Build & Release
 

@@ -12,14 +12,14 @@
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-C%2B%2B17%20%2B%20Python-blue.svg" alt="C++17 and Python">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-122-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-134-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.5-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**正直さの確認 - 今日実際に動くもの：** シミュレーションで動作するノードです。ロジックは実物でテスト済みですが、ファームウェアもハードウェアもありません。ノードの規則はコンピュータ上でシミュレータに対して動作します（122 件のテストが成功）が、ここにあるものはファームウェアとしてビルドされたことも、書き込まれたことも、ポンプ、バルブ、圧力センサー、軸に接続されたこともありません。
+**正直さの確認 - 今日実際に動くもの：** シミュレーションで動作するノードです。ロジックは実物でテスト済みですが、ファームウェアもハードウェアもありません。ノードの規則はコンピュータ上でシミュレータに対して動作します（134 件のテストが成功）が、ここにあるものはファームウェアとしてビルドされたことも、書き込まれたことも、ポンプ、バルブ、圧力センサー、軸に接続されたこともありません。
 
 ---
 
@@ -31,7 +31,7 @@
 |---|---|
 | バージョン | `0.0.5` |
 | 成熟度 | 足場 |
-| テスト | 122 |
+| テスト | 134 |
 | 技術スタック | C++17 (host tests), Python 3.10+ |
 | 実機での動作 | まだハードウェアでは実行していません |
 
@@ -45,7 +45,7 @@
 
 | 領域 | 状態 | ここでの意味 |
 |---|---|---|
-| ロジックとシミュレータ | 🟡 | ノードの規則は固定シードのシミュレータに対して動作し、122 件のテストがコンピュータ上で成功します。 |
+| ロジックとシミュレータ | 🟡 | ノードの規則は固定シードのシミュレータに対して動作し、134 件のテストがコンピュータ上で成功します。 |
 | ネットワーク契約 | 🟡 | ノードの語は docs/CONTRACT.md に書かれており、ページと応答が異なるとテストが失敗します。サーバーのプラグインはまだこのノードを使っていません。 |
 | ファームウェア | 🟠 | ボード用のファームウェアはまだ書かれていません。共有ベースの単純な補助部分だけを取り込んでいます。 |
 | 実機ハードウェア | 🔴 | ポンプ、バルブ、圧力センサー、軸では何も動いていません。 |
@@ -92,6 +92,8 @@ POST /api/stop                           stop every move (the vacuum is not touc
 POST /api/ack[?n=N]                      clear a fault that is gone (or the safe state, without n)
 POST /api/vacuum/calibrate?n=N&kind=zero|scale[&kpa=K]   if the settings allow it
 POST /api/xy?moving=1|0                    the machine asks to move in X and Y (only with every nozzle raised) or says it stopped
+GET/POST /api/actuator?id=I[&percent=P]     one generic actuator (1 to 4): its state, or set it
+GET /api/dispenser, POST /api/dispenser/pulse|prime|stop   the paste dispenser profile (simulator only)
 ```
 
 ## ⚙️ 設定
@@ -112,7 +114,7 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🧪 テスト
 
-122 件のテスト：固定シードの C++ ホストテスト（シミュレータとネットワークの語を動かし、契約ページと応答を比較）と、リポジトリの Python テストです。CI は C++ テストを AddressSanitizer と UBSan でも実行します。
+134 件のテスト：固定シードの C++ ホストテスト（シミュレータとネットワークの語を動かし、契約ページと応答を比較）と、リポジトリの Python テストです。CI は C++ テストを AddressSanitizer と UBSan でも実行します。
 
 ## 🏗️ ビルドとリリース
 
