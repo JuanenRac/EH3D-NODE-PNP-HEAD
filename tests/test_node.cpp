@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "../core/head_node.hpp"
+#include "../core/head_selftest.hpp"
 #include "check.hpp"
 
 using namespace pnp_head;
@@ -193,7 +194,8 @@ TEST(every_code_is_in_the_page_and_every_code_of_the_page_exists) {
     for (const char* c : all_alarm_codes()) alarm_codes.insert(c);
     std::set<std::string> every = fault_codes;
     every.insert(alarm_codes.begin(), alarm_codes.end());
-    CHECK(every == codes_in(page, "HEAD-", 8));   // the faults and the alarms are the codes of the page
+    for (const char* c : all_selftest_codes()) every.insert(c);   // the codes of the self-check at the start are on the page too
+    CHECK(every == codes_in(page, "HEAD-", 8));   // the faults, the alarms and the self-check are the codes of the page
     for (Alarm a : {Alarm::VacuumNotReached, Alarm::PartLost, Alarm::SensorRange, Alarm::SensorFrozen}) CHECK(alarm_codes.count(alarm_code(a)) == 1);
     for (Fault f : {Fault::VacuumLost, Fault::PumpOverrun, Fault::SensorFault, Fault::SensorFrozen}) CHECK(fault_codes.count(fault_code(f)) == 1);
     for (const char* c : Node::all_codes()) CHECK(std::string(Node::severity(c)).size() > 0);

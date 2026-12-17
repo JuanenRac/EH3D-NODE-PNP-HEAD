@@ -81,6 +81,13 @@ actuator_4_mode = onoff       # onoff or pwm
 actuator_4_inverted = 0       # 1: the pin is low when the actuator is on
 actuator_4_max_on_s = 60      # 1 to 86400
 
+# --- a profile for a paste dispenser on one of the generic actuators above (simulation only: no dispenser has been tried; 0 means there is none and every order to it is refused) ---
+dispenser_actuator = 0        # 0 (none) to 4: the number of the actuator that is its pump; it needs a pin, and its longest time must cover a pulse and a priming
+dispenser_pressure_pct = 30   # 1 to 100: the duty of the pump during a pulse (an on-off pump is on at 100)
+dispenser_pulse_ms = 40       # 5 to 5000: the width of one pulse
+dispenser_retract_ms = 30     # 0 to 2000: the pump stays off this long after a pulse (the pull back of the paste) and no new pulse starts
+dispenser_prime_ms = 0        # 0 to 10000: how long a priming runs the pump; 0 means that no priming is allowed
+
 # --- the self-check at the start ---
 selftest_min_kpa = 5          # 1 to 40: the vacuum a valve must make with nothing under the nozzle for the check to call it open
 selftest_release_ms = 500     # 100 to 5000: how long the check waits for the vacuum to fall again after the valve closes

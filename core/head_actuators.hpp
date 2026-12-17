@@ -28,6 +28,8 @@ public:
     /// The actuator exists: a pin was named for it.
     bool configured(int n) const { return valid(n) && cfg_.actuator[n - 1].pin >= 0; }
     int pin(int n) const { return configured(n) ? cfg_.actuator[n - 1].pin : -1; }
+    /// How the actuator is driven (on or off for one that does not exist).
+    ActuatorMode mode(int n) const { return valid(n) ? cfg_.actuator[n - 1].mode : ActuatorMode::OnOff; }
     /// The state the order asked for, from 0 (off) to 100.
     int percent(int n) const { return valid(n) ? st_[n - 1].percent : 0; }
     bool on(int n) const { return percent(n) > 0; }

@@ -76,7 +76,13 @@ struct Settings {
     bool digital_active_high = true;    // a digital sensor: a high level means that the vacuum is there (off: a low level does)
     int digital_debounce_ms = 20;       // 1..500: a digital level counts only after it has stayed the same this long; a level between the two (neither high nor low) for this long is a sensor out of range
     ActuatorCfg actuator[kMaxActuators];  // actuator_N_pin, _mode (onoff|pwm), _inverted, _max_on_s; none exists until a pin is named
-    double selftest_min_kpa = 5.0;      // 1..40: the vacuum a valve must make with nothing under the nozzle for the self-check to call it open
+    // a profile for a paste dispenser (simulated only: nothing is driven until a person names its actuator): the generic actuator that is its pump, the pressure and the width of a pulse, the pull back after it and a priming
+    int dispenser_actuator = 0;         // 0..4: the number of the generic actuator that is the pump of the dispenser; 0 (the default) is no dispenser and every order to it is refused
+    int dispenser_pressure_pct = 30;    // 1..100: the duty of the pump during a pulse (an on-off actuator is on at 100)
+    int dispenser_pulse_ms = 40;        // 5..5000: the width of one pulse
+    int dispenser_retract_ms = 30;      // 0..2000: the pump stays off this long after a pulse (the pull back of the paste) and no new pulse starts
+    int dispenser_prime_ms = 0;         // 0..10000: how long a priming runs the pump; 0 means that no priming is allowed
+    double selftest_min_kpa = 5.0;     // 1..40: the vacuum a valve must make with nothing under the nozzle for the self-check to call it open
     int selftest_release_ms = 500;      // 100..5000: how long the self-check waits for the vacuum to fall again after the valve closes
     bool calibration_enabled = false;   // the calibration of the sensors changes what the limits mean: off until a person switches it on
     // the lights, in percent, at the start
@@ -196,6 +202,11 @@ inline std::vector<Problem> parse_settings(const std::string& text, Settings& s)
                 else if (what == "max_on_s") detail::set_int(key, v, 1, 86400, a.max_on_s, out);
                 else out.push_back({key, "unknown_key"});
             }
+            else if (key == "dispenser_actuator") detail::set_int(key, v, 0, kMaxActuators, s.dispenser_actuator, out);
+            else if (key == "dispenser_pressure_pct") detail::set_int(key, v, 1, 100, s.dispenser_pressure_pct, out);
+            else if (key == "dispenser_pulse_ms") detail::set_int(key, v, 5, 5000, s.dispenser_pulse_ms, out);
+            else if (key == "dispenser_retract_ms") detail::set_int(key, v, 0, 2000, s.dispenser_retract_ms, out);
+            else if (key == "dispenser_prime_ms") detail::set_int(key, v, 0, 10000, s.dispenser_prime_ms, out);
             else if (key == "selftest_min_kpa") detail::set_double(key, v, 1, 40, s.selftest_min_kpa, out);
             else if (key == "selftest_release_ms") detail::set_int(key, v, 100, 5000, s.selftest_release_ms, out);
             else if (key == "calibration_enabled") detail::set_bool(key, v, s.calibration_enabled, out);
@@ -214,6 +225,14 @@ inline std::vector<Problem> parse_settings(const std::string& text, Settings& s)
     for (int i = 0; i < kMaxActuators; ++i)
         for (int j = 0; j < i; ++j)
             if (s.actuator[i].pin >= 0 && s.actuator[i].pin == s.actuator[j].pin) { out.push_back({"actuator_" + std::to_string(i + 1) + "_pin", "out_of_range"}); s.actuator[i].pin = -1; break; }
+    // a dispenser needs a pump that exists, and a pulse or a priming longer than the longest time of its actuator would be cut off by it: there is no dispenser then (the safe way)
+    if (s.dispenser_actuator > 0) {
+        const ActuatorCfg& pump = s.actuator[s.dispenser_actuator - 1];
+        const long long limit_ms = static_cast<long long>(pump.max_on_s) * 1000;
+        if (pump.pin < 0) { out.push_back({"dispenser_actuator", "out_of_range"}); s.dispenser_actuator = 0; }
+        else if (s.dispenser_pulse_ms > limit_ms) { out.push_back({"dispenser_pulse_ms", "out_of_range"}); s.dispenser_actuator = 0; s.dispenser_pulse_ms = d.dispenser_pulse_ms; }
+        else if (s.dispenser_prime_ms > limit_ms) { out.push_back({"dispenser_prime_ms", "out_of_range"}); s.dispenser_actuator = 0; s.dispenser_prime_ms = d.dispenser_prime_ms; }
+    }
     if (s.vacuum_hold_min_kpa >= s.vacuum_target_kpa) { out.push_back({"vacuum_hold_min_kpa", "out_of_range"}); s.vacuum_hold_min_kpa = d.vacuum_hold_min_kpa; s.vacuum_target_kpa = d.vacuum_target_kpa; }
     if (!(s.z_min_mm < s.z_max_mm) || s.z_safe_mm < s.z_min_mm || s.z_safe_mm > s.z_max_mm) { out.push_back({"z_safe_mm", "out_of_range"}); s.z_min_mm = d.z_min_mm; s.z_max_mm = d.z_max_mm; s.z_safe_mm = d.z_safe_mm; }
     if (s.rotate_min_z_mm > s.z_max_mm) { out.push_back({"rotate_min_z_mm", "out_of_range"}); s.rotate_min_z_mm = s.z_max_mm; }  // turn only when fully up: the safest
@@ -245,8 +264,9 @@ inline std::string settings_text(const Settings& s) {
                       c.mode == ActuatorMode::Pwm ? "pwm" : "onoff", i + 1, c.inverted ? 1 : 0, i + 1, c.max_on_s);
         text += a;
     }
-    char t[120];
-    std::snprintf(t, sizeof t, "selftest_min_kpa = %g\nselftest_release_ms = %d\n", s.selftest_min_kpa, s.selftest_release_ms);
+    char t[320];
+    std::snprintf(t, sizeof t, "selftest_min_kpa = %g\nselftest_release_ms = %d\ndispenser_actuator = %d\ndispenser_pressure_pct = %d\ndispenser_pulse_ms = %d\ndispenser_retract_ms = %d\ndispenser_prime_ms = %d\n",
+                  s.selftest_min_kpa, s.selftest_release_ms, s.dispenser_actuator, s.dispenser_pressure_pct, s.dispenser_pulse_ms, s.dispenser_retract_ms, s.dispenser_prime_ms);
     text += t;
     return text;
 }

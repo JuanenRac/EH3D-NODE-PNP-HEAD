@@ -10,5 +10,5 @@ Good ideas that are not in the current version. Writing them here keeps anybody 
 | The camera and the ring of light that look at the part | They belong to the camera node of the head | that node has a profile for a head |
 | A route of the network for the generic actuators and for the check at the start | The rules are written and tested (`core/head_actuators.hpp`, `core/head_selftest.hpp`); a new route needs the contract of the server and the clients to agree first | the server asks for them |
 | End stops in the check at the start | The head has no end stop yet | the axes have switches |
-| A paste dispenser | The decision about paste is open and it comes after the head works on a machine | the decision is taken |
+| A paste dispenser on a machine | The decision about paste is open; a generic profile for a simulated dispenser exists (`core/head_dispenser.hpp`, off until `dispenser_actuator` names a pump), with no route of the network and no dispenser tried | the decision is taken and a dispenser is on a bench |
 | A nozzle changer and the sensors of the rack | It needs the changer; the pick-and-place program already models the tips | a changer is there |

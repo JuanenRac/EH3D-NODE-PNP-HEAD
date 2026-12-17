@@ -2,7 +2,7 @@
 
 This register is the single source of the state of each capability: `STATUS.md`, the README files and the capability matrix of the documentation hub cite it and never state a state that it does not. A state is one of `planned`, `prototype`, `implemented` and `validated`. `validated` means that a person has run the capability on real hardware and the evidence of the manifest says `bench` or `field`; nothing here is validated, because nothing of this node has run on a board.
 
-The register has 98 requirements: 91 implemented, 0 prototype, 7 planned and 0 validated. By progress: 91 done, 0 partial, 2 pending and 5 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
+The register has 98 requirements: 92 implemented, 0 prototype, 6 planned and 0 validated. By progress: 92 done, 0 partial, 1 pending and 5 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
 
 ## How to read the register
 
@@ -93,7 +93,7 @@ The check is `tools/test_node.py`: it reads this table, finds each test and fail
 | PNPH-047 | A self-check at the start of the pump, the valves, the sensors, the lights and the end stops, with codes. | implemented | done | simulator | `test_actuators::the_self_check_at_the_start_finds_a_valve_that_does_not_open` | On the simulator; there are no end stops in this head yet, a switch cannot measure its valve (reported as not measurable) and the light is read back as an order only. The one that touches real hardware is a bench test. |
 | PNPH-048 | The presence sensors of the nozzles in the rack and the state of the changer. | planned | blocked | none | `planned:test_head::the_rack_tells_which_nozzle_is_on_the_head` | Waits for the rack and its sensors. |
 | PNPH-049 | The signal that tells the controller of the machine that the nozzles are lifted as a line on a pin, for a controller that does not speak HTTP. | planned | blocked | none | `planned:test_node::the_xy_clear_line_follows_the_nozzles` | Waits for the board; the signal exists today as `xy_clear` in the status and the permission of `POST /api/xy`. |
-| PNPH-050 | A profile for a paste dispenser (a pump, a pulse width, a retraction, a priming and a pressure). | planned | pending | none | `planned:test_head::a_paste_pulse_has_its_width_and_its_retraction` | The decision about paste is open. |
+| PNPH-050 | A profile for a paste dispenser (a pump, a pulse width, a retraction, a priming and a pressure). | implemented | done | simulator | `test_dispenser::a_pulse_has_its_width_its_pressure_and_the_pull_back_that_follows` | A generic profile on one of the generic actuators (`dispenser_*` settings, off until an actuator is named); the pump is the model of an actuator, no route of the network takes it yet and no dispenser has been tried. The decision about paste is still open. |
 
 ## The sensors of the nozzles
 
