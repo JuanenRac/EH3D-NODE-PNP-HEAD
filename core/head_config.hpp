@@ -82,6 +82,9 @@ struct Settings {
     int dispenser_pulse_ms = 40;        // 5..5000: the width of one pulse
     int dispenser_retract_ms = 30;      // 0..2000: the pump stays off this long after a pulse (the pull back of the paste) and no new pulse starts
     int dispenser_prime_ms = 0;         // 0..10000: how long a priming runs the pump; 0 means that no priming is allowed
+    // the line that tells the controller of the machine that the nozzles are lifted (for a controller that does not speak HTTP); none until a pin is named
+    int xy_clear_pin = -1;              // -1..48: -1 is "none", no line is driven; a pin of an actuator cannot be used (the line goes back to none)
+    bool xy_clear_active_high = true;   // the line is high when the nozzles are lifted (off: it is low then); the other level is the one of a head that cannot say it
     double selftest_min_kpa = 5.0;     // 1..40: the vacuum a valve must make with nothing under the nozzle for the self-check to call it open
     int selftest_release_ms = 500;      // 100..5000: how long the self-check waits for the vacuum to fall again after the valve closes
     bool calibration_enabled = false;   // the calibration of the sensors changes what the limits mean: off until a person switches it on
@@ -207,6 +210,8 @@ inline std::vector<Problem> parse_settings(const std::string& text, Settings& s)
             else if (key == "dispenser_pulse_ms") detail::set_int(key, v, 5, 5000, s.dispenser_pulse_ms, out);
             else if (key == "dispenser_retract_ms") detail::set_int(key, v, 0, 2000, s.dispenser_retract_ms, out);
             else if (key == "dispenser_prime_ms") detail::set_int(key, v, 0, 10000, s.dispenser_prime_ms, out);
+            else if (key == "xy_clear_pin") { if (cfg::parse_int(v, -1, kMaxPin, n)) s.xy_clear_pin = static_cast<int>(n); else out.push_back({key, "out_of_range"}); }
+            else if (key == "xy_clear_active_high") detail::set_bool(key, v, s.xy_clear_active_high, out);
             else if (key == "selftest_min_kpa") detail::set_double(key, v, 1, 40, s.selftest_min_kpa, out);
             else if (key == "selftest_release_ms") detail::set_int(key, v, 100, 5000, s.selftest_release_ms, out);
             else if (key == "calibration_enabled") detail::set_bool(key, v, s.calibration_enabled, out);
@@ -225,6 +230,10 @@ inline std::vector<Problem> parse_settings(const std::string& text, Settings& s)
     for (int i = 0; i < kMaxActuators; ++i)
         for (int j = 0; j < i; ++j)
             if (s.actuator[i].pin >= 0 && s.actuator[i].pin == s.actuator[j].pin) { out.push_back({"actuator_" + std::to_string(i + 1) + "_pin", "out_of_range"}); s.actuator[i].pin = -1; break; }
+    // the line of the lifted nozzles on the pin of an actuator would fight it: the line goes back to "none"
+    if (s.xy_clear_pin >= 0)
+        for (int i = 0; i < kMaxActuators; ++i)
+            if (s.actuator[i].pin == s.xy_clear_pin) { out.push_back({"xy_clear_pin", "out_of_range"}); s.xy_clear_pin = -1; break; }
     // a dispenser needs a pump that exists, and a pulse or a priming longer than the longest time of its actuator would be cut off by it: there is no dispenser then (the safe way)
     if (s.dispenser_actuator > 0) {
         const ActuatorCfg& pump = s.actuator[s.dispenser_actuator - 1];
@@ -264,9 +273,11 @@ inline std::string settings_text(const Settings& s) {
                       c.mode == ActuatorMode::Pwm ? "pwm" : "onoff", i + 1, c.inverted ? 1 : 0, i + 1, c.max_on_s);
         text += a;
     }
-    char t[320];
-    std::snprintf(t, sizeof t, "selftest_min_kpa = %g\nselftest_release_ms = %d\ndispenser_actuator = %d\ndispenser_pressure_pct = %d\ndispenser_pulse_ms = %d\ndispenser_retract_ms = %d\ndispenser_prime_ms = %d\n",
-                  s.selftest_min_kpa, s.selftest_release_ms, s.dispenser_actuator, s.dispenser_pressure_pct, s.dispenser_pulse_ms, s.dispenser_retract_ms, s.dispenser_prime_ms);
+    char t[400];
+    std::snprintf(t, sizeof t, "selftest_min_kpa = %g\nselftest_release_ms = %d\ndispenser_actuator = %d\ndispenser_pressure_pct = %d\ndispenser_pulse_ms = %d\ndispenser_retract_ms = %d\ndispenser_prime_ms = %d\n"
+                  "xy_clear_pin = %d\nxy_clear_active_high = %d\n",
+                  s.selftest_min_kpa, s.selftest_release_ms, s.dispenser_actuator, s.dispenser_pressure_pct, s.dispenser_pulse_ms, s.dispenser_retract_ms, s.dispenser_prime_ms,
+                  s.xy_clear_pin, s.xy_clear_active_high ? 1 : 0);
     text += t;
     return text;
 }

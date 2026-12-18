@@ -7,7 +7,9 @@
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 // The layer between the pins of the board and the rules of the node, written so that a computer can run it with simulated pins (evidence = simulator):
 //   - the outputs with a read-back (PNPH-043): an output is written, read back, and one that does not follow is switched off and held as a fault until a person releases it;
-//   - the line that tells the controller of the machine that the nozzles are lifted (PNPH-049): high only while every nozzle is raised and the head is not safe;
+//   - the line that tells the controller of the machine that the nozzles are lifted (PNPH-049): high only while every nozzle is raised and the head is not safe; the pin and the
+//     wiring (active high or low) are settings, and a line that does not follow is left at its inactive level;
+//   - the reading of the sensors (PNPH-044): each channel read several times with the middle value taken, so that the spike of a noisy line never reaches the head;
 //   - the words of the network (PNPH-042): the raw bytes of one HTTP request become a request line and the token of the header, the answer of the node becomes the bytes to send,
 //     and the settings kept in storage are read.
 // Nothing here touches a pin: the board gives an OutputPort and the tests give a simulated one. No pump, valve or driver has been tried.
@@ -104,6 +106,71 @@ private:
 inline bool xy_clear_pin_level(const Head& head, bool active_high = true) {
     const bool clear = head.xy_clear() && !head.safe();
     return active_high ? clear : !clear;
+}
+
+struct LineCheck {
+    bool driven = false;    // a pin is named and the line was written
+    bool ok = false;        // the read-back agrees with what was written
+    bool level_high = false;  // the level that was written last
+    const char* why = "";   // "" when ok; no_pin when none is named, no_follow when the read-back differs
+};
+
+/// Writes the line of the lifted nozzles on the pin named in the settings (`xy_clear_pin`, `xy_clear_active_high`) and reads it back. A line that does not follow is written to its
+/// INACTIVE level (the level of "not clear", whichever way it is wired), never to 0, so that a broken line cannot be left saying "clear" on an active-low wiring.
+inline LineCheck update_xy_clear_line(OutputPort& port, const Settings& s, const Head& head) {
+    LineCheck r;
+    if (s.xy_clear_pin < 0) { r.why = "no_pin"; return r; }
+    r.driven = true;
+    const bool high = xy_clear_pin_level(head, s.xy_clear_active_high);
+    r.level_high = high;
+    port.write(s.xy_clear_pin, high ? 100 : 0);
+    const int seen = port.read_back(s.xy_clear_pin);
+    const int want = high ? 100 : 0;
+    const int off = seen > want ? seen - want : want - seen;
+    if (off > 10) {
+        const bool inactive_high = !s.xy_clear_active_high;
+        port.write(s.xy_clear_pin, inactive_high ? 100 : 0);
+        r.level_high = inactive_high;
+        r.why = "no_follow";
+        return r;
+    }
+    r.ok = true;
+    return r;
+}
+
+// ----------------------------------------------------------------------------- the reading of the sensors with the noise of a real line (PNPH-044)
+
+/// The inputs of the board: the converter of the pressure sensors gives a raw count for a channel, and the input of a vacuum switch gives 0 or 1 (a level between the two is a
+/// wire that floats or a sensor out of range, which the head already judges).
+class InputPort {
+public:
+    virtual ~InputPort() = default;
+    virtual double read_raw(int channel) = 0;
+};
+
+constexpr int kMaxOversample = 32;
+
+/// The value of a channel read `samples` times in a row (1 to 32) with the middle value taken: one spike of a noisy line, up or down, never reaches the head, and the value of the
+/// others is the same as without the noise. An even number of samples gives the mean of the two in the middle. A count outside the range is held to it.
+inline double read_median(InputPort& port, int channel, int samples) {
+    if (samples < 1) samples = 1;
+    if (samples > kMaxOversample) samples = kMaxOversample;
+    double v[kMaxOversample];
+    for (int i = 0; i < samples; ++i) v[i] = port.read_raw(channel);
+    for (int i = 1; i < samples; ++i) {  // insertion sort: the count is small
+        const double x = v[i];
+        int j = i - 1;
+        while (j >= 0 && v[j] > x) { v[j + 1] = v[j]; --j; }
+        v[j + 1] = x;
+    }
+    return samples % 2 == 1 ? v[samples / 2] : 0.5 * (v[samples / 2 - 1] + v[samples / 2]);
+}
+
+/// The reading that the head takes in `tick` for each nozzle, in the order of the nozzles: for each one the channel `channel[n]` of the port read with `read_median`.
+/// `raw` must have room for `s.nozzles` numbers and `channel` holds that many channel numbers; it returns how many were read.
+inline int read_nozzle_sensors(InputPort& port, const Settings& s, const int* channel, int samples, double* raw) {
+    for (int n = 0; n < s.nozzles; ++n) raw[n] = read_median(port, channel[n], samples);
+    return s.nozzles;
 }
 
 // ----------------------------------------------------------------------------- the words of the network (PNPH-042)

@@ -222,4 +222,98 @@ TEST(the_dispenser_is_refused_without_its_actuator_without_a_priming_and_in_the_
     CHECK(safe.status == 409 && has(safe.body, "safe_state"));
 }
 
+TEST(the_line_of_the_lifted_nozzles_follows_its_pin_and_a_broken_one_is_left_at_its_inactive_level) {
+    Settings s = with_dispenser();
+    s.xy_clear_pin = 20;
+    Rig r(s);
+    SimOutputs port;
+    LineCheck a = update_xy_clear_line(port, r.s, r.node.head());
+    CHECK(a.driven && a.ok && a.level_high && port.level[20] == 100);   // every nozzle is up: active high
+    CHECK(r.node.head().move_z(1, 3.0).ok);                              // a nozzle goes down
+    a = update_xy_clear_line(port, r.s, r.node.head());
+    CHECK(a.ok && !a.level_high && port.level[20] == 0);
+    // active low: the line is low when the nozzles are lifted and high otherwise
+    Settings low = s;
+    low.xy_clear_active_high = false;
+    Rig q(low);
+    SimOutputs lp;
+    a = update_xy_clear_line(lp, q.s, q.node.head());
+    CHECK(a.ok && !a.level_high && lp.level[20] == 0);
+    // a line that does not follow is written to the level of "not clear": high on an active-low wiring, low on an active-high one
+    lp.follow_as[20] = 50;
+    a = update_xy_clear_line(lp, q.s, q.node.head());
+    CHECK(!a.ok && std::string(a.why) == "no_follow" && a.level_high && lp.level[20] == 100);
+    port.follow_as[20] = 50;
+    a = update_xy_clear_line(port, r.s, r.node.head());
+    CHECK(!a.ok && !a.level_high && port.level[20] == 0);
+    // no pin named: nothing is written
+    Rig n(with_dispenser());
+    SimOutputs none;
+    a = update_xy_clear_line(none, n.s, n.node.head());
+    CHECK(!a.driven && std::string(a.why) == "no_pin" && none.log.empty());
+}
+
+TEST(the_pin_and_the_wiring_of_the_line_are_settings_and_a_pin_of_an_actuator_is_refused) {
+    Settings s;
+    CHECK(s.xy_clear_pin == -1 && s.xy_clear_active_high);
+    CHECK(parse_settings("xy_clear_pin = 21\nxy_clear_active_high = 0\n", s).empty());
+    CHECK(s.xy_clear_pin == 21 && !s.xy_clear_active_high);
+    Settings round;
+    CHECK(parse_settings(settings_text(s), round).empty() && round.xy_clear_pin == 21 && !round.xy_clear_active_high);
+    Settings out;
+    CHECK(parse_settings("xy_clear_pin = 49\nxy_clear_active_high = maybe\n", out).size() == 2 && out.xy_clear_pin == -1 && out.xy_clear_active_high);
+    Settings fight;
+    const std::vector<Problem> p = parse_settings("actuator_1_pin = 15\nxy_clear_pin = 15\n", fight);
+    CHECK(p.size() == 1 && p[0].key == "xy_clear_pin" && fight.xy_clear_pin == -1 && fight.actuator[0].pin == 15);
+}
+
+namespace {
+
+struct NoisyInputs : InputPort {
+    std::map<int, std::vector<double>> script;  // what a channel gives, one value for each reading, in turn; the last one repeats
+    std::map<int, std::size_t> at;
+    double read_raw(int channel) override {
+        const std::vector<double>& v = script[channel];
+        std::size_t& i = at[channel];
+        const double x = v.empty() ? 0.0 : v[i < v.size() ? i : v.size() - 1];
+        ++i;
+        return x;
+    }
+};
+
+}  // namespace
+
+TEST(the_median_of_the_readings_drops_a_spike_and_the_count_is_held_to_its_range) {
+    NoisyInputs in;
+    in.script[3] = {500, 502, 4095, 499, 501};   // a spike up in the middle of a steady line
+    CHECK(read_median(in, 3, 5) == 501);
+    in.at.clear();
+    in.script[3] = {500, 0, 502, 501, 500};      // a spike down
+    CHECK(read_median(in, 3, 5) == 500);
+    in.at.clear();
+    in.script[3] = {10, 20, 30, 40};              // an even count gives the mean of the two in the middle
+    CHECK(read_median(in, 3, 4) == 25);
+    in.at.clear();
+    in.script[4] = {7};
+    CHECK(read_median(in, 4, 0) == 7 && in.at[4] == 1);                 // under 1 reads once
+    in.at.clear();
+    CHECK(read_median(in, 4, 1000) == 7 && in.at[4] == static_cast<std::size_t>(kMaxOversample));   // over the limit reads 32 times
+}
+
+TEST(the_sensor_of_each_nozzle_is_read_on_its_own_channel_and_the_head_gets_the_clean_value) {
+    Settings s = with_dispenser();
+    s.nozzles = 2;
+    s.pressure_samples = 1;
+    Rig r(s);
+    NoisyInputs in;
+    in.script[5] = {0, 0, 900, 0, 0};            // a spike on the first nozzle
+    in.script[6] = {0.1, 0.0, 0.1};              // a quiet second one
+    const int channel[2] = {5, 6};
+    double raw[kMaxNozzles] = {};
+    CHECK(read_nozzle_sensors(in, r.s, channel, 5, raw) == 2);
+    CHECK(raw[0] == 0 && raw[1] == 0.1 && in.at[5] == 5 && in.at[6] == 5);
+    r.node.head().tick(100, 50, raw);            // the head takes the clean reading and sees no fault
+    CHECK(r.node.head().nozzle(1).fault == Fault::None && r.node.head().nozzle(2).fault == Fault::None);
+}
+
 int main() { return check::run_all("firmware"); }

@@ -88,6 +88,10 @@ dispenser_pulse_ms = 40       # 5 to 5000: the width of one pulse
 dispenser_retract_ms = 30     # 0 to 2000: the pump stays off this long after a pulse (the pull back of the paste) and no new pulse starts
 dispenser_prime_ms = 0        # 0 to 10000: how long a priming runs the pump; 0 means that no priming is allowed
 
+# --- the line that tells the controller of the machine that the nozzles are lifted, for a controller that does not speak HTTP (simulation only: no pin is driven yet) ---
+xy_clear_pin = -1             # -1 (none) to 48: the pin of the line; it cannot be the pin of an actuator
+xy_clear_active_high = 1      # 1: the line is high when every nozzle is raised; 0: it is low then. The other level is the one of a head that cannot say it (safe state, a nozzle down, a line that does not follow)
+
 # --- the self-check at the start ---
 selftest_min_kpa = 5          # 1 to 40: the vacuum a valve must make with nothing under the nozzle for the check to call it open
 selftest_release_ms = 500     # 100 to 5000: how long the check waits for the vacuum to fall again after the valve closes
