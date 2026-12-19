@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The register says who asks for the paste dispenser:** the pick and place program has the dispenser routes in its link to a head and tries them against its own made-up head; nothing has asked this node or a real dispenser through them.
+
 ## [0.0.6] - Generic actuators, a paste dispenser with its routes, a check of the head at the start and the layer over the pins, all on the simulator
 
 - **The pin and the wiring of the line of the lifted nozzles are settings, and the sensors are read through the middle value (simulator only):** `xy_clear_pin` (-1, none, to 48; a pin of an actuator is refused and the line goes back to none) and `xy_clear_active_high` (1 by default) in `head.cfg.example`; `update_xy_clear_line` in `core/head_firmware.hpp` writes the level of the line and reads it back, and a line that does not follow is left at its inactive level (low when active high, high when active low), never at 0 on an active-low wiring. `read_median` reads a channel of an `InputPort` 1 to 32 times and takes the middle value, so a spike of a noisy line never reaches the head, and `read_nozzle_sensors` reads each nozzle on its own channel. Scripted pins and noise only: no pin is driven, no converter or switch was read. 4 new tests; PNPH-044 and PNPH-049 are partial in the register.
