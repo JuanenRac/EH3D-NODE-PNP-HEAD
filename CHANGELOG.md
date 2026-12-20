@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- The README now starts with the name and e-mail of the author.
+
 - **The register says who asks for the paste dispenser:** the pick and place program has the dispenser routes in its link to a head and tries them against its own made-up head; nothing has asked this node or a real dispenser through them.
 
 ## [0.0.6] - Generic actuators, a paste dispenser with its routes, a check of the head at the start and the layer over the pins, all on the simulator
