@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Security
+
+- **The token has a least length and a brake on it:** a token must be 8 to 64 characters (or none, and then the node refuses what moves). A source that sends `token_brake_tries` (5) wrong tokens in a row is refused with `429` for `token_brake_first_wait_ms` (1 s), doubling up to `token_brake_max_wait_ms` (300 s); the right token puts the count back. The firmware hands the address of the request to `Node::handle`. Tests cover the doubling, the other sources, the stop of a refused source and a brake of zero tries.
+- **A stop needs no token (setting `open_stop`, on):** `POST /api/stop` is taken with no token, at most once every `open_stop_gap_ms` (250 ms), and does not count as hearing the server. Off, it needs the token like the other orders.
+
 ### Added
 
 - **The driver of an axis of Z or of rotation, and the rack of nozzle tips with the state of the changer (simulator only):** `core/head_axes.hpp` has `AxisDriver` (the settings are judged before the driver is told anything: micro-steps a power of two to 256, a current under a cap, a search current under the move current, the travel and the back-off; steps are counted; the homing looks for the hard stop at the lower current, takes the stall only when it is seen on several steps in a row, and a search that ends without a stall is a fault and never a position; a stall on a move loses the position) and `Rack` (one presence sensor per slot read twice, a tip taken only from a slot that holds one and put back only into a free one, both confirmed against the sensors afterwards, a tip that moves by itself seen, and a fault held until a person releases it). Seven new tests in `tests/test_axes.cpp` (the register now has no row that is planned: PNPH-045 and PNPH-048 are prototypes on simulated ports). Not on the settings file or on the network yet; no motor, driver, rack or sensor was tried.

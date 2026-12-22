@@ -95,7 +95,7 @@ TEST(a_node_without_a_token_refuses_everything_that_moves_and_says_so) {
     Rig r(s);
     CHECK(r.post("/api/nozzle/pick?n=1").status == 401);
     CHECK(r.post("/api/z?n=1&mm=10").status == 401);
-    CHECK(r.node.handle("POST /api/stop?token= HTTP/1.1", "").status == 401);
+    CHECK(r.node.handle("POST /api/stop?token= HTTP/1.1", "").status == 200);   // a stop needs no token (open_stop): it only makes the node safer
     CHECK(r.get("/api/nozzle?n=1").status == 401);
     eh3d::json::Value v;
     CHECK(parse(r.get("/api/status", false).body, v));
@@ -111,6 +111,73 @@ TEST(the_token_goes_only_in_the_header_and_a_wrong_one_is_refused) {
     CHECK(r.node.handle("GET /api/nozzle?n=1 HTTP/1.1", "to").status == 401);
     CHECK(r.node.handle("GET /api/nozzle?n=1 HTTP/1.1", "").status == 401);
     CHECK(r.node.handle("GET /api/nozzle?n=1&token=nope HTTP/1.1", "").status == 401);
+}
+
+TEST(a_source_that_sends_wrong_tokens_is_refused_for_a_while_and_the_wait_doubles) {
+    Rig r(with_token());
+    const std::string line = "GET /api/nozzle?n=1 HTTP/1.1";
+    const std::uint32_t a = 11, b = 22;
+    for (int i = 0; i < 5; ++i) CHECK(r.node.handle(line, "wrong-token", a).status == 401);   // five wrong tokens: the fifth is the last one that is looked at
+    CHECK(r.node.handle(line, "tok", a).status == 429);                    // refused: the right token does not tell a guess from the answer
+    CHECK(r.node.handle(line, "tok", b).status == 200);                    // another source is not touched
+    CHECK(r.node.handle("GET /api/status HTTP/1.1", "", a).status == 200);  // the status is public
+    r.node.step(1010);                                                     // the first wait is a second
+    CHECK(r.node.handle(line, "wrong-token", a).status == 401);            // looked at again: wrong, and the wait is now two seconds
+    CHECK(r.node.handle(line, "tok", a).status == 429);
+    r.node.step(1500);
+    CHECK(r.node.handle(line, "tok", a).status == 429);
+    r.node.step(600);
+    CHECK(r.node.handle(line, "tok", a).status == 200);                    // the right token puts the source back
+    for (int i = 0; i < 4; ++i) CHECK(r.node.handle(line, "wrong-token", a).status == 401);
+    CHECK(r.node.handle(line, "tok", a).status == 200);                    // four wrong ones after a right one are not five
+}
+
+TEST(a_refused_source_can_still_stop_the_node_and_a_brake_of_zero_tries_never_refuses) {
+    Rig r(with_token());
+    const std::uint32_t a = 5;
+    for (int i = 0; i < 5; ++i) r.node.handle("GET /api/nozzle?n=1 HTTP/1.1", "wrong-token", a);
+    CHECK(r.node.handle("GET /api/nozzle?n=1 HTTP/1.1", "tok", a).status == 429);
+    CHECK(r.node.handle("POST /api/stop HTTP/1.1", "", a).status == 200);   // a stop is taken whoever sends it
+    CHECK(r.node.handle("POST /api/z?n=1&mm=10 HTTP/1.1", "", a).status == 429);
+    Settings off = with_token();
+    off.token_brake_tries = 0;
+    Rig q(off);
+    for (int i = 0; i < 40; ++i) CHECK(q.node.handle("GET /api/nozzle?n=1 HTTP/1.1", "wrong-token", a).status == 401);
+    CHECK(q.node.handle("GET /api/nozzle?n=1 HTTP/1.1", "tok", a).status == 200);
+    // with the stop that needs the token, a refused source cannot stop either
+    Settings closed = with_token();
+    closed.open_stop = false;
+    Rig c(closed);
+    for (int i = 0; i < 5; ++i) c.node.handle("GET /api/nozzle?n=1 HTTP/1.1", "wrong-token", a);
+    CHECK(c.node.handle("POST /api/stop HTTP/1.1", "", a).status == 429);
+    CHECK(c.node.handle("POST /api/stop HTTP/1.1", "", 99).status == 401);
+}
+
+TEST(a_stop_with_no_token_is_taken_at_a_limited_rate_and_does_not_keep_the_link) {
+    Rig r(with_token());
+    CHECK(r.node.handle("POST /api/stop HTTP/1.1", "").status == 200);
+    CHECK(r.node.handle("POST /api/stop HTTP/1.1", "").status == 429);   // two in less than the gap (250 ms)
+    r.node.step(260);
+    CHECK(r.node.handle("POST /api/stop HTTP/1.1", "").status == 200);
+    CHECK(r.node.handle("POST /api/stop HTTP/1.1", "tok").status == 200);   // with the token there is no limit
+    CHECK(r.node.handle("POST /api/stop HTTP/1.1", "tok").status == 200);
+    CHECK(r.node.handle("GET /api/stop HTTP/1.1", "").status == 401);       // only the POST of the stop is open
+    CHECK(r.node.handle("POST /api/z?n=1&mm=5 HTTP/1.1", "").status == 401);
+    Settings unlimited = with_token();
+    unlimited.open_stop_gap_ms = 0;
+    Rig f(unlimited);
+    for (int i = 0; i < 5; ++i) CHECK(f.node.handle("POST /api/stop HTTP/1.1", "").status == 200);
+    Settings closed = with_token();
+    closed.open_stop = false;
+    Rig c(closed);
+    CHECK(c.node.handle("POST /api/stop HTTP/1.1", "").status == 401);
+    CHECK(c.node.handle("POST /api/stop HTTP/1.1", "tok").status == 200);
+    // a stop with no token does not make the head believe that the server was heard: the silence of the server goes on counting
+    Rig s(with_token());
+    s.node.step(1500);
+    CHECK(s.node.handle("POST /api/stop HTTP/1.1", "").status == 200);
+    s.node.step(700);   // 2200 ms since the start, the only thing heard in between had no token
+    CHECK(s.node.head().safe());
 }
 
 TEST(a_bad_request_is_a_400_with_the_word_that_is_wrong) {

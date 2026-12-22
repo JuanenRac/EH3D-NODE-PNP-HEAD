@@ -19,6 +19,9 @@
 
 namespace pnp_head {
 
+/// The shortest token a node takes (a token of one character is guessed at the speed of the network); a node with no token refuses every order that moves or changes something.
+constexpr std::size_t kMinTokenLength = 8;
+
 constexpr int kMaxNozzles = 6;
 /// The generic actuators a head can have besides the pump, the valves and the lights (a clamp, a fan, a lamp...): each is set by the pin it sits on.
 constexpr int kMaxActuators = 4;
@@ -45,6 +48,13 @@ struct Settings {
     std::string name = "pnp-head";
     std::string token;                  // write-only: never shown, never logged; empty: the node refuses every command that moves or changes something
     std::uint16_t port = 80;            // 1..65535
+    // the guard on the token: the node refuses a source that has sent too many wrong tokens, for a wait that doubles with every further one
+    int token_brake_tries = 5;          // 0..100: wrong tokens in a row from one source before it is refused for a while; 0 = no brake
+    int token_brake_first_wait_ms = 1000;   // 100..60000
+    int token_brake_max_wait_ms = 300000;   // 1000..3600000
+    // a stop only makes the node safer, so it is taken with no token (at a limited rate); off: it needs the token like every other order
+    bool open_stop = true;
+    int open_stop_gap_ms = 250;         // 0..10000: the least time between two stops that carry no token; 0 = no limit
     // the head
     int nozzles = 2;                    // 1..6
     // the Z axis of every nozzle, in mm: 0 is the lowest point of the travel and the numbers go up
@@ -169,7 +179,12 @@ inline std::vector<Problem> parse_settings(const std::string& text, Settings& s)
             long long n = 0;
             std::string what;
             if (key == "name") { if (detail::name_ok(v)) s.name = v; else out.push_back({key, "bad_value"}); }
-            else if (key == "token") { if (v.size() <= 64) s.token = v; else out.push_back({key, "out_of_range"}); }
+            else if (key == "token") { if (v.empty() || (v.size() >= kMinTokenLength && v.size() <= 64)) s.token = v; else out.push_back({key, "out_of_range"}); }   // 8 to 64 characters, or none
+            else if (key == "token_brake_tries") detail::set_int(key, v, 0, 100, s.token_brake_tries, out);
+            else if (key == "token_brake_first_wait_ms") detail::set_int(key, v, 100, 60000, s.token_brake_first_wait_ms, out);
+            else if (key == "token_brake_max_wait_ms") detail::set_int(key, v, 1000, 3600000, s.token_brake_max_wait_ms, out);
+            else if (key == "open_stop") detail::set_bool(key, v, s.open_stop, out);
+            else if (key == "open_stop_gap_ms") detail::set_int(key, v, 0, 10000, s.open_stop_gap_ms, out);
             else if (key == "port") { if (cfg::parse_int(v, 1, 65535, n)) s.port = static_cast<std::uint16_t>(n); else out.push_back({key, "out_of_range"}); }
             else if (key == "nozzles") detail::set_int(key, v, 1, kMaxNozzles, s.nozzles, out);
             else if (key == "z_min_mm") detail::set_double(key, v, -100, 100, s.z_min_mm, out);
@@ -279,6 +294,10 @@ inline std::string settings_text(const Settings& s) {
                   s.selftest_min_kpa, s.selftest_release_ms, s.dispenser_actuator, s.dispenser_pressure_pct, s.dispenser_pulse_ms, s.dispenser_retract_ms, s.dispenser_prime_ms,
                   s.xy_clear_pin, s.xy_clear_active_high ? 1 : 0);
     text += t;
+    char g[240];
+    std::snprintf(g, sizeof g, "token_brake_tries = %d\ntoken_brake_first_wait_ms = %d\ntoken_brake_max_wait_ms = %d\nopen_stop = %d\nopen_stop_gap_ms = %d\n", s.token_brake_tries,
+                  s.token_brake_first_wait_ms, s.token_brake_max_wait_ms, s.open_stop ? 1 : 0, s.open_stop_gap_ms);
+    text += g;
     return text;
 }
 

@@ -99,9 +99,86 @@ inline std::string error_body(const char* error, const char* key = nullptr) {
     return w.str();
 }
 
+/// The brake on wrong tokens, kept for each source (the address a request came from; 0 when the transport does not say): after `free_tries` wrong tokens in a row from one source the
+/// node refuses that source for a wait that doubles with every further wrong token (up to `max_wait_ms`); a right token puts it back. 0 free tries is no brake. Eight sources are
+/// kept; when they are all busy the one used longest ago is forgotten, a refused one last. The clock is the node's own millisecond counter, and may wrap.
+class SourceBrake {
+public:
+    struct Rules {
+        std::uint32_t free_tries = 5;
+        std::uint32_t first_wait_ms = 1000;
+        std::uint32_t max_wait_ms = 300000;
+    };
+    SourceBrake() = default;
+    explicit SourceBrake(const Rules& rules) : rules_(rules) {}
+
+    /// True while this source is refused without its token being looked at.
+    bool locked(std::uint32_t source, std::uint32_t now_ms) const {
+        for (const Slot& s : slots_)
+            if (s.used && s.source == source) return s.locked && static_cast<std::int32_t>(s.until_ms - now_ms) > 0;
+        return false;
+    }
+
+    /// A wrong token from this source.
+    void failed(std::uint32_t source, std::uint32_t now_ms) {
+        if (rules_.free_tries == 0) return;
+        Slot& s = slot_for(source);
+        s.seq = ++clock_;
+        if (s.failures < 0xFFFFFFFFu) ++s.failures;
+        if (s.failures < rules_.free_tries) return;
+        std::uint32_t wait = rules_.first_wait_ms == 0 ? 1 : rules_.first_wait_ms;
+        const std::uint32_t max_wait = rules_.max_wait_ms < wait ? wait : rules_.max_wait_ms;
+        for (std::uint32_t i = rules_.free_tries; i < s.failures && wait < max_wait; ++i) wait = wait > max_wait / 2 ? max_wait : wait * 2;
+        s.until_ms = now_ms + wait;
+        s.locked = true;
+    }
+
+    /// The right token from this source: its count starts again.
+    void succeeded(std::uint32_t source) {
+        for (Slot& s : slots_)
+            if (s.used && s.source == source) s = Slot{};
+    }
+
+    std::uint32_t failures(std::uint32_t source) const {
+        for (const Slot& s : slots_)
+            if (s.used && s.source == source) return s.failures;
+        return 0;
+    }
+
+private:
+    struct Slot {
+        bool used = false;
+        bool locked = false;
+        std::uint32_t source = 0;
+        std::uint32_t failures = 0;
+        std::uint32_t until_ms = 0;
+        std::uint32_t seq = 0;
+    };
+    Slot& slot_for(std::uint32_t source) {
+        Slot* free_slot = nullptr;
+        Slot* oldest = nullptr;
+        for (Slot& s : slots_) {
+            if (s.used && s.source == source) return s;
+            if (!s.used) { if (free_slot == nullptr) free_slot = &s; continue; }
+            if (oldest == nullptr || (oldest->locked && !s.locked) || (oldest->locked == s.locked && s.seq < oldest->seq)) oldest = &s;
+        }
+        Slot& s = free_slot != nullptr ? *free_slot : *oldest;
+        s = Slot{};
+        s.used = true;
+        s.source = source;
+        return s;
+    }
+    Rules rules_;
+    Slot slots_[8];
+    std::uint32_t clock_ = 0;
+};
+
 class Node {
 public:
-    Node(const Settings& settings, Io& io) : head_(settings), acts_(settings), disp_(settings, acts_), io_(io) {}
+    Node(const Settings& settings, Io& io)
+        : head_(settings), acts_(settings), disp_(settings, acts_), io_(io),
+          brake_(SourceBrake::Rules{static_cast<std::uint32_t>(settings.token_brake_tries), static_cast<std::uint32_t>(settings.token_brake_first_wait_ms),
+                                    static_cast<std::uint32_t>(settings.token_brake_max_wait_ms)}) {}
 
     Actuators& actuators() { return acts_; }
     const Actuators& actuators() const { return acts_; }
@@ -136,16 +213,38 @@ public:
     void wait(std::uint32_t ms) { wait_for(ms); }
     std::uint32_t now_ms() const { return io_.now_ms(); }
 
-    Response handle(const std::string& request_line, const std::string& bearer) {
+    /// `source` is the address the request came from (as a number; 0 when the transport does not say): the brake on wrong tokens is kept for each source.
+    Response handle(const std::string& request_line, const std::string& bearer, std::uint32_t source = 0) {
         Request r;
         if (!parse_request_line(request_line, r)) return {400, error_body("bad_request")};
         const bool status = r.path == "/api/status";
         if (status && r.method != "GET") return {405, error_body("bad_method")};
         if (!status && !known(r)) return {404, error_body("not_found")};
         const Settings& cfg = head_.settings();
-        const bool authorized = !cfg.token.empty() && eh3d::auth::same_text(cfg.token, bearer);   // only the header: a token in the address would stay in logs and proxies
-        if (authorized) head_.heard(io_.now_ms());
+        const std::uint32_t now = io_.now_ms();
+        const bool stop_order = r.path == "/api/stop" && r.method == "POST";
+        // a source that sent too many wrong tokens is refused for a while, whatever token it sends now (the right one included: it must not tell a guess from the answer); the stop and the
+        // status are still answered, because a stop only makes the node safer and the status is public
+        const bool refused = !status && !(stop_order && cfg.open_stop) && brake_.locked(source, now);
+        if (refused) return {429, error_body("too_many_attempts")};
+        const bool locked = brake_.locked(source, now);
+        const bool authorized = !locked && !cfg.token.empty() && eh3d::auth::same_text(cfg.token, bearer);   // only the header: a token in the address would stay in logs and proxies
+        if (authorized) {
+            head_.heard(now);
+            brake_.succeeded(source);
+        } else if (!locked && !cfg.token.empty() && !bearer.empty()) {
+            brake_.failed(source, now);   // a token was presented and it is wrong: that is a guess
+        }
         if (status) return {200, status_json()};
+        if (!authorized && stop_order && cfg.open_stop) {
+            // a stop needs no token: it only makes the node safer. It does not count as hearing the server (that needs the token), and two of them are not taken closer than the gap of the settings
+            if (cfg.open_stop_gap_ms > 0 && open_stop_seen_ && static_cast<std::uint32_t>(now - open_stop_at_) < static_cast<std::uint32_t>(cfg.open_stop_gap_ms))
+                return {429, error_body("too_many_requests")};
+            open_stop_seen_ = true;
+            open_stop_at_ = now;
+            disp_.stop();
+            return finish(head_.stop(), 0);
+        }
         if (!authorized) return {401, error_body("unauthorized")};
         if (r.path == "/api/nozzle") {
             if (r.method != "GET") return {405, error_body("bad_method")};
@@ -411,6 +510,9 @@ private:
     Actuators acts_;
     Dispenser disp_;
     Io& io_;
+    SourceBrake brake_;
+    std::uint32_t open_stop_at_ = 0;     // when the last stop with no token was taken
+    bool open_stop_seen_ = false;
     std::uint32_t started_ = 0;
     bool waiting_ = false;
 };

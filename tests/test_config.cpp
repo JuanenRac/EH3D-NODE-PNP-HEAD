@@ -64,7 +64,7 @@ TEST(the_settings_text_is_read_back_the_same_and_never_holds_the_token) {
     s.nozzles = 4; s.calibration_enabled = true; s.safe_vacuum = SafeVacuum::Hold; s.vacuum_target_kpa = 55.5; s.pressure_scale = 0.125; s.pump_max_run_s = 90; s.light_up_pct = 30;
     std::string text = settings_text(s);
     CHECK(text.find("secret-token") == std::string::npos);
-    CHECK(text.find("token") == std::string::npos);
+    CHECK(text.find("token =") == std::string::npos);
     Settings back;
     CHECK(parse_settings(text, back).empty());
     CHECK(back.nozzles == 4 && back.calibration_enabled && back.safe_vacuum == SafeVacuum::Hold && back.vacuum_target_kpa == 55.5 && back.pressure_scale == 0.125 && back.pump_max_run_s == 90 &&
@@ -74,9 +74,30 @@ TEST(the_settings_text_is_read_back_the_same_and_never_holds_the_token) {
 
 TEST(the_token_is_read_but_limited) {
     Settings s;
-    CHECK(parse_settings("token = abc123\n", s).empty() && s.token == "abc123");
+    CHECK(parse_settings("token = abc12345\n", s).empty() && s.token == "abc12345");
     std::string long_token(65, 'x');
-    CHECK(!parse_settings("token = " + long_token + "\n", s).empty() && s.token == "abc123");
+    CHECK(!parse_settings("token = " + long_token + "\n", s).empty() && s.token == "abc12345");
+    // a token of one to seven characters is guessed at the speed of the network: refused, and the one that was there stays
+    for (const char* shorter : {"a", "abc123", "1234567"}) CHECK(!parse_settings(std::string("token = ") + shorter + "\n", s).empty() && s.token == "abc12345");
+    CHECK(parse_settings("token = 12345678\n", s).empty() && s.token == "12345678");     // eight is the least
+    CHECK(parse_settings("token = " + std::string(64, 'x') + "\n", s).empty() && s.token.size() == 64);
+    CHECK(parse_settings("token =\n", s).empty() && s.token.empty());                      // none: the node refuses every order that moves or changes something
+}
+
+TEST(the_guard_on_the_token_is_read_in_range_and_written_back) {
+    Settings s;
+    CHECK(s.token_brake_tries == 5 && s.token_brake_first_wait_ms == 1000 && s.token_brake_max_wait_ms == 300000 && s.open_stop && s.open_stop_gap_ms == 250);
+    CHECK(parse_settings("token_brake_tries = 3\ntoken_brake_first_wait_ms = 2000\ntoken_brake_max_wait_ms = 60000\nopen_stop = 0\nopen_stop_gap_ms = 0\n", s).empty());
+    CHECK(s.token_brake_tries == 3 && s.token_brake_first_wait_ms == 2000 && s.token_brake_max_wait_ms == 60000 && !s.open_stop && s.open_stop_gap_ms == 0);
+    const std::string text = settings_text(s);
+    Settings back;
+    CHECK(parse_settings(text, back).empty() && back.token_brake_tries == 3 && back.token_brake_first_wait_ms == 2000 && back.token_brake_max_wait_ms == 60000 && !back.open_stop);
+    for (const char* bad : {"token_brake_tries = 101", "token_brake_tries = -1", "token_brake_first_wait_ms = 99", "token_brake_first_wait_ms = 60001", "token_brake_max_wait_ms = 999",
+                            "token_brake_max_wait_ms = 3600001", "open_stop = maybe", "open_stop_gap_ms = 10001", "open_stop_gap_ms = -1"}) {
+        Settings t;
+        CHECK(!parse_settings(bad, t).empty());
+        CHECK(settings_text(t) == settings_text(Settings()));   // a value that is refused leaves the default
+    }
 }
 
 TEST(a_head_with_no_command_does_nothing) {
@@ -193,7 +214,7 @@ TEST(a_comment_after_a_value_is_cut_off_and_a_hash_in_a_token_is_not_possible) {
     Settings s;
     CHECK(parse_settings("nozzles = 3   # a comment\n", s).empty() && s.nozzles == 3);
     Settings t;
-    CHECK(parse_settings("token = abc#def\n", t).empty() && t.token == "abc");
+    CHECK(parse_settings("token = abcdefgh#def\n", t).empty() && t.token == "abcdefgh");
 }
 
 int main() { return check::run_all("config"); }

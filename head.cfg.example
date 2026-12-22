@@ -5,7 +5,7 @@
 # --- the link ---
 name = pnp-head               # lower case letters, digits and hyphens, up to 32
 port = 80                     # 1 to 65535
-# token = ...                 # the node refuses every request that moves or changes something until it has one (up to 64 characters). Never written back.
+# token = ...                 # the node refuses every request that moves or changes something until it has one (8 to 64 characters). Never written back.
 
 # --- the head ---
 nozzles = 2                   # 1 to 6
@@ -95,3 +95,10 @@ xy_clear_active_high = 1      # 1: the line is high when every nozzle is raised;
 # --- the self-check at the start ---
 selftest_min_kpa = 5          # 1 to 40: the vacuum a valve must make with nothing under the nozzle for the check to call it open
 selftest_release_ms = 500     # 100 to 5000: how long the check waits for the vacuum to fall again after the valve closes
+
+# --- the guard on the token: the node refuses a source for a while after wrong tokens, and takes a stop with no token ---
+token_brake_tries = 5         # 0 to 100: wrong tokens in a row from one source before it is refused for a while; 0 = no brake
+token_brake_first_wait_ms = 1000   # 100 to 60000: the first wait; it doubles with every further wrong token
+token_brake_max_wait_ms = 300000   # 1000 to 3600000: the longest wait
+open_stop = 1                 # 1: a stop is taken with no token (it only makes the node safer); 0: a stop needs the token like every other order
+open_stop_gap_ms = 250        # 0 to 10000: the least time between two stops that carry no token; 0 = no limit
