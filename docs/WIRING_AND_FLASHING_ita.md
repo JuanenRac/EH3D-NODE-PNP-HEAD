@@ -34,7 +34,7 @@ Gli unici numeri di pin nelle impostazioni (`actuator_1_pin` - `actuator_4_pin`,
 ## 4. Arresto fisico
 
 - **Pulsante di arresto facoltativo, spento di fabbrica.** `stop_input = nc` e `stop_pin = <GPIO>` (di fabbrica `off` e `-1`). Collegare un contatto normalmente chiuso (NC) tra quel pin e GND; il pin richiede un pull-up (3,3 V). Anello chiuso: il nodo lavora. Pulsante premuto, filo rotto o connettore staccato: il nodo si ferma.
-- Allo scatto ogni movimento si ferma dov'è (nulla sale), le valvole si chiudono e la pompa si ferma (salvo `safe_vacuum = hold`), i soffi terminano, attuatori, dosatore e luci si spengono e l'arresto resta memorizzato. Rilasciare il pulsante non riconosce nulla: tenere chiuso l'anello per `stop_release_ms` (50) e inviare `POST /api/ack` con il token.
+- Allo scatto ogni movimento si ferma dov'è (nulla sale), le valvole si chiudono e la pompa si ferma (salvo `safe_vacuum = hold`), i soffi terminano, attuatori, dosatore e luci si spengono e l'arresto resta memorizzato. Rilasciare il pulsante non riconosce nulla: tenere chiuso l'anello per `stop_release_ms` (50) e inviare `POST /api/ack` con il token. Prima leggere `GET /api/status` con il token circa una volta al secondo per tre secondi, altrimenti la risposta è `still_active`.
 - Con `stop_input = nc` e senza pin il nodo resta fermo. **Mai provato su una scheda, e non c'è ancora firmware, quindi oggi nessun pin viene letto**; lo ha eseguito solo il simulatore. La prova al banco è H-17 di [HARDWARE.md](HARDWARE.md).
 - In una macchina reale l'arresto di emergenza hardware deve interrompere da solo motori, pompa e azionamenti.
 

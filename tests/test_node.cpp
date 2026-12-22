@@ -555,4 +555,104 @@ TEST(the_permission_to_move_in_x_and_y_is_not_given_in_the_safe_state) {
     CHECK(r.post("/api/xy?moving=0").status == 200);
 }
 
+// ----- the acknowledgement of the safe state needs a server that has been there for a while -----
+
+namespace {
+
+/// A rig whose head has lost the server.
+void lose_the_server(Rig& r) {
+    r.plant.wait(static_cast<std::uint32_t>(r.s.link_lost_ms) + 1000);
+    r.node.step(10);
+}
+
+/// `count` reads of the status with the token, `gap_ms` between two of them.
+void read_status(Rig& r, int count, std::uint32_t gap_ms) {
+    for (int i = 0; i < count; ++i) {
+        if (i > 0) r.node.step(gap_ms);
+        r.get("/api/status");
+    }
+}
+
+std::string why_of_ack(Rig& r) {
+    eh3d::json::Value v;
+    const Response a = r.post("/api/ack");
+    return parse(a.body, v) ? v.string_or("why", "") : "";
+}
+
+}  // namespace
+
+TEST(an_acknowledgement_right_after_the_safe_state_is_refused_and_one_after_a_run_of_reads_clears_it) {
+    Rig r(with_token());
+    lose_the_server(r);
+    CHECK(r.node.head().safe());
+    CHECK(r.post("/api/ack").status == 409 && why_of_ack(r) == "still_active");
+    read_status(r, 3, 1000);                       // three reads, but the first is only two seconds old
+    CHECK(why_of_ack(r) == "still_active" && r.node.head().safe());
+    r.node.step(1000);
+    r.get("/api/status");
+    CHECK(why_of_ack(r) == "cleared" && !r.node.head().safe());
+}
+
+TEST(a_run_of_reads_broken_by_a_gap_longer_than_the_link_watch_starts_again) {
+    Rig r(with_token());
+    lose_the_server(r);
+    read_status(r, 3, 1000);
+    r.node.step(static_cast<std::uint32_t>(r.s.link_lost_ms) + 100);
+    r.get("/api/status");                          // the fourth read, after the gap: the first of a new run
+    CHECK(why_of_ack(r) == "still_active" && r.node.head().safe());
+    for (int i = 0; i < 3; ++i) { r.node.step(1000); r.get("/api/status"); }
+    r.node.step(static_cast<std::uint32_t>(r.s.link_lost_ms) + 100);   // a good run, but the server is gone again
+    CHECK(why_of_ack(r) == "still_active" && r.node.head().safe());
+}
+
+TEST(only_reads_of_the_status_with_the_token_count_for_the_acknowledgement) {
+    Rig r(with_token());
+    lose_the_server(r);
+    for (int i = 0; i < 6; ++i) {                  // the token is heard all the time, but never in a read of the status
+        r.get("/api/nozzle?n=1");
+        r.post("/api/stop");
+        r.post("/api/ack");
+        r.get("/api/status", false);
+        r.node.step(1000);
+    }
+    CHECK(why_of_ack(r) == "still_active" && r.node.head().safe());
+}
+
+TEST(the_reads_made_before_the_safe_state_do_not_count_for_its_acknowledgement) {
+    Rig r(with_token());
+    read_status(r, 6, 1000);
+    lose_the_server(r);
+    CHECK(r.node.head().safe() && why_of_ack(r) == "still_active");
+}
+
+TEST(the_run_asked_for_is_set_by_the_settings) {
+    Settings none = with_token();
+    none.ack_min_heartbeats = 0;
+    none.ack_min_window_ms = 0;
+    Rig off(none);
+    lose_the_server(off);
+    CHECK(why_of_ack(off) == "cleared");           // no run asked for: the acknowledgement alone
+
+    Settings window = with_token();
+    window.ack_min_heartbeats = 1;
+    window.ack_min_window_ms = 5000;
+    Rig w(window);
+    lose_the_server(w);
+    read_status(w, 5, 1000);                       // four seconds
+    CHECK(why_of_ack(w) == "still_active");
+    w.node.step(1000);
+    w.get("/api/status");
+    CHECK(why_of_ack(w) == "cleared");
+
+    Settings many = with_token();
+    many.ack_min_heartbeats = 5;
+    many.ack_min_window_ms = 0;
+    Rig m(many);
+    lose_the_server(m);
+    read_status(m, 4, 100);
+    CHECK(why_of_ack(m) == "still_active");
+    m.get("/api/status");
+    CHECK(why_of_ack(m) == "cleared");
+}
+
 int main() { return check::run_all("node"); }

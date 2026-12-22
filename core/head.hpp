@@ -23,6 +23,8 @@
 //    go up and the lights go out, also in the middle of a command. Nothing moves down or takes a part until a person acknowledges.
 //  * The physical stop button (core/stop_input.hpp, off by default) puts the head in its safe state at once, with NO move at all: nothing goes up either and no puff is made.
 //    It stays so until the loop is closed again and a person acknowledges.
+//  * That acknowledgement is taken only after the server has been reading the status: ack_min_heartbeats reads with the token, none further apart than link_lost_ms, the first
+//    of them at least ack_min_window_ms old. The request that acknowledges is not one of them, so an acknowledgement that comes out of nowhere does not clear the head.
 #pragma once
 
 #include <cmath>
@@ -153,6 +155,17 @@ public:
     /// The server was heard (a request with the token): from now on its silence is watched. The silence before it is judged first: an order that arrives after a gap that was
     /// already too long (the task that watches did not run) does not hide the loss.
     void heard(std::uint32_t now_ms) { watch(now_ms); watching_ = true; last_heard_ = now_ms; }
+
+    /// The server read the status (with the token). Only the reads made in the safe state count, and only a run of them: a gap longer than link_lost_ms starts a new one.
+    void heartbeat(std::uint32_t now_ms) {
+        if (!safe_) return;
+        if (beats_ == 0 || now_ms - last_beat_ > static_cast<std::uint32_t>(cfg_.link_lost_ms)) { beats_ = 0; first_beat_ = now_ms; }
+        last_beat_ = now_ms;
+        if (beats_ < 100) ++beats_;  // the most a setting asks for
+        // the start of a long run is brought forward, so that the clock that wraps around (49.7 days) does not make it young again
+        const std::uint32_t window = static_cast<std::uint32_t>(cfg_.ack_min_window_ms);
+        if (now_ms - first_beat_ > window) first_beat_ = now_ms - window;
+    }
 
     /// The safe state when the server has been silent for longer than link_lost_ms.
     void watch(std::uint32_t now_ms) {
@@ -293,6 +306,7 @@ public:
             if (!safe_) return Result{true, "not_held"};
             if (stop_.open()) return no("stop_pressed");
             if (!watching_ || now - last_heard_ > static_cast<std::uint32_t>(cfg_.link_lost_ms)) return no("still_active");
+            if (!server_present(now)) return no("still_active");
             stop_.reset();
             safe_ = false;
             safe_reason_ = "none";
@@ -360,6 +374,12 @@ public:
 private:
     static Result no(const char* why) { return Result{false, why}; }
     bool valid(int n) const { return n >= 1 && n <= cfg_.nozzles; }
+    /// The run of reads of the status that an acknowledgement of the safe state needs is there and is still going on.
+    bool server_present(std::uint32_t now) const {
+        if (cfg_.ack_min_heartbeats == 0 && cfg_.ack_min_window_ms == 0) return true;
+        return beats_ > 0 && beats_ >= cfg_.ack_min_heartbeats && now - last_beat_ <= static_cast<std::uint32_t>(cfg_.link_lost_ms)
+               && now - first_beat_ >= static_cast<std::uint32_t>(cfg_.ack_min_window_ms);
+    }
     Nozzle& at(int n) { return nozzles_[static_cast<std::size_t>(n - 1)]; }
 
     bool plausible(const Nozzle& z) const { return z.kpa <= cfg_.pressure_max_kpa && z.kpa >= -10.0; }
@@ -445,6 +465,7 @@ private:
     void enter_safe(const char* reason) {
         safe_ = true;
         safe_reason_ = reason;
+        beats_ = 0;  // what was heard before does not count
         for (Nozzle& z : nozzles_) {
             if (cfg_.safe_vacuum == SafeVacuum::Off) {
                 if (z.phase == Phase::Evacuating || z.phase == Phase::Holding) { z.phase = Phase::Idle; z.last_result = "safe_state"; }
@@ -510,6 +531,8 @@ private:
     std::string safe_reason_ = "none";
     bool watching_ = false;
     std::uint32_t last_heard_ = 0;
+    int beats_ = 0;                                  // the reads of the status of the present run, while safe
+    std::uint32_t first_beat_ = 0, last_beat_ = 0;
     int light_up_ = 0, light_down_ = 0;
     bool calibrated_ = false;
     bool xy_moving_ = false;

@@ -30,6 +30,13 @@ struct Rig {
     Response post(const std::string& target) { return node.handle("POST " + target + " HTTP/1.1", "tok"); }
     // the server asks something now and then, as it does when it is there
     void keep_alive() { node.handle("GET /api/nozzle?n=1 HTTP/1.1", "tok"); }
+    // the server comes back and reads the status for three seconds, as it does before a person acknowledges
+    void server_returns() {
+        for (int i = 0; i < 4; ++i) {
+            if (i > 0) node.step(1000);
+            node.handle("GET /api/status HTTP/1.1", "tok");
+        }
+    }
 };
 
 Settings base() {
@@ -275,7 +282,8 @@ TEST(a_person_acknowledges_the_safe_state_and_the_head_works_again) {
     r.run_for(static_cast<std::uint32_t>(r.s.link_lost_ms) + 500);
     CHECK(r.head().safe());
     eh3d::json::Value v;
-    Response a = r.post("/api/ack");  // the request itself is the proof that the server is back
+    r.server_returns();
+    Response a = r.post("/api/ack");
     CHECK(a.status == 200 && eh3d::json::parse(a.body, v) && v.string_or("why", "") == "cleared");
     CHECK(!r.head().safe());
     go_low(r);

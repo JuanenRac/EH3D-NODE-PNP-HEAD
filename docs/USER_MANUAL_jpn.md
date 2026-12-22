@@ -82,6 +82,7 @@ ctest --test-dir build/host --output-on-failure
 | `pressure_zero / pressure_scale` | `0 / 0.1` | kPa =（生値 - ゼロ）x 係数。 |
 | `calibration_enabled` | `0` | 校正を許可。 |
 | `link_lost_ms` | `2000` | 安全状態に入るまでのサーバー無通信時間。 |
+| `ack_min_heartbeats / ack_min_window_ms` | `3 / 3000` | 安全状態を解除する前に必要な状態読み取りの連続。`0 / 0` は不要にします。 |
 | `safe_vacuum / safe_z_retract` | `off / 1` | 真空 `off` か `hold`。ノズルを上げる。 |
 | `open_stop / open_stop_gap_ms` | `1 / 250` | トークンなし停止と頻度制限。 |
 | `stop_input / stop_pin / stop_release_ms` | `off / -1 / 50` | 停止ボタン：`off` または `nc`（断線で停止）、ピン、回路が閉じている必要がある時間。 |
@@ -90,7 +91,7 @@ ctest --test-dir build/host --output-on-failure
 ## 安全と停止時の動作
 
 - 指令がなければポンプは停止し弁は閉じます。
-- トークン付きリクエストが `link_lost_ms` 来ないと安全状態になります。ポンプ停止、弁閉（`safe_vacuum = hold` 以外は部品が落ち得ます）、ノズル上昇、照明消灯を確認まで維持します。指令待ちの間も問い合わせを続けてください。
+- トークン付きリクエストが `link_lost_ms` 来ないと安全状態になります。ポンプ停止、弁閉（`safe_vacuum = hold` 以外は部品が落ち得ます）、ノズル上昇、照明消灯を確認まで維持します。指令待ちの間も問い合わせを続けてください。 `POST /api/ack` で安全状態を解除する前に、トークン付きの `GET /api/status` を約 1 秒ごとに 3 秒間読み取ってください（`ack_min_heartbeats`、`ack_min_window_ms`）。それまでの応答は `still_active` です。
 - 停止では部品を離さず、初期状態ではトークン不要です。
 - 故障または安全状態のノズルは下降しません。上昇は可能です。
 - XY 移動の許可は全ノズルが上がっている場合のみ。その間は下降できません。
@@ -143,7 +144,7 @@ ctest --test-dir build/host --output-on-failure
 | 症状 | 確認・対処 |
 |---|---|
 | すべて 401 で拒否される。 | 8 文字以上のトークンを設定し、ヘッダーで送ります。 |
-| ヘッドが何度も安全状態になる。 | `link_lost_ms` より短い間隔でトークン付き問い合わせをし、`POST /api/ack`。 |
+| ヘッドが何度も安全状態になる。 | `link_lost_ms` より短い間隔でトークン付き問い合わせをし、`POST /api/ack`。 その前に、トークン付きの `GET /api/status` を約 1 秒ごとに 3 秒間読み取ってください。そうしないと応答は `still_active` です。 |
 | 常に `vacuum_not_reached`。 | 実機ではシール、配管、目標値を確認。シミュレーターでは注入した故障を確認。 |
 | 故障が解除できない。 | `still_active`: センサーがまだ異常値です。 |
 | 設定が効かない。 | 範囲外か他と矛盾し、そのグループが初期値に戻っています。 |

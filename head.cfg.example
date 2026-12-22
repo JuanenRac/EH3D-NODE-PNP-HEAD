@@ -60,6 +60,8 @@ light_down_pct = 0
 
 # --- the watch over the server and the safe state ---
 link_lost_ms = 2000           # 500 to 600000; the server keeps asking more often than this, also while an order waits
+ack_min_heartbeats = 3        # 0 to 100: reads of the status with the token the server must have made, in one run, before the safe state can be cleared
+ack_min_window_ms = 3000      # 0 to 600000: the least time since the first read of that run; a gap over link_lost_ms starts a new run. 0 and 0: no run is asked for
 safe_z_retract = 1            # go up to z_safe_mm in the safe state
 safe_vacuum = off             # off: the pump stops and the valves close (a part may fall); hold: they stay as they were
 

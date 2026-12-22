@@ -106,6 +106,9 @@ struct Settings {
     double interlock_z_tolerance_mm = 0.5;  // 0..5: how far under z_safe_mm a nozzle may be and still count as raised
     // the watch over the server and what the node does when it is lost
     int link_lost_ms = 2000;            // 500..600000
+    // what has to be heard before a person's acknowledgement clears the safe state: a run of reads of the status with the token, none further apart than link_lost_ms (0 and 0: nothing)
+    int ack_min_heartbeats = 3;         // 0..100: the least reads in the run
+    int ack_min_window_ms = 3000;       // 0..600000: the least time since the first read of the run
     bool safe_z_retract = true;         // go up to z_safe_mm in the safe state
     SafeVacuum safe_vacuum = SafeVacuum::Off;  // off: the pump stops and the valves close (a part may fall); hold: they stay as they were
     // the physical stop button (core/stop_input.hpp): off until a person says that it is wired and on which pin
@@ -238,6 +241,8 @@ inline std::vector<Problem> parse_settings(const std::string& text, Settings& s)
             else if (key == "light_up_pct") detail::set_int(key, v, 0, 100, s.light_up_pct, out);
             else if (key == "light_down_pct") detail::set_int(key, v, 0, 100, s.light_down_pct, out);
             else if (key == "link_lost_ms") detail::set_int(key, v, 500, 600000, s.link_lost_ms, out);
+            else if (key == "ack_min_heartbeats") detail::set_int(key, v, 0, 100, s.ack_min_heartbeats, out);
+            else if (key == "ack_min_window_ms") detail::set_int(key, v, 0, 600000, s.ack_min_window_ms, out);
             else if (key == "stop_input") {
                 if (v == "off") s.stop_input = StopMode::Off;
                 else { if (v != "nc") out.push_back({key, "bad_value"}); s.stop_input = StopMode::Nc; }   // a typing mistake must not switch a stop button off
@@ -317,6 +322,8 @@ inline std::string settings_text(const Settings& s) {
     char g[240];
     std::snprintf(g, sizeof g, "token_brake_tries = %d\ntoken_brake_first_wait_ms = %d\ntoken_brake_max_wait_ms = %d\nopen_stop = %d\nopen_stop_gap_ms = %d\n", s.token_brake_tries,
                   s.token_brake_first_wait_ms, s.token_brake_max_wait_ms, s.open_stop ? 1 : 0, s.open_stop_gap_ms);
+    text += g;
+    std::snprintf(g, sizeof g, "ack_min_heartbeats = %d\nack_min_window_ms = %d\n", s.ack_min_heartbeats, s.ack_min_window_ms);
     text += g;
     char p[120];
     std::snprintf(p, sizeof p, "stop_input = %s\nstop_pin = %d\nstop_release_ms = %d\n", stop_mode_text(s.stop_input), s.stop_pin, s.stop_release_ms);

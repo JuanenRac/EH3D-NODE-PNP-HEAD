@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Security
+
+- **The safe state is cleared only after the server has been reading the status:** `POST /api/ack` (without `n`) answers `still_active` until there have been `ack_min_heartbeats` (3) reads of `GET /api/status` with the token since the head became safe, none further apart than `link_lost_ms`, the first at least `ack_min_window_ms` (3000 ms) old. The request that acknowledges, other reads and stops do not count; 0 and 0 asks for no run. **A program that acknowledges must poll the status for that time first.** It shows that a program is polling, not that a person is at the machine. Six new tests, on the simulator only.
+
 ## [0.0.8] - Physical stop input, off by default, and documentation
 
 ### Changed

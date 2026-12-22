@@ -18,14 +18,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-C%2B%2B17%20%2B%20Python-blue.svg" alt="C++17 and Python">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-145-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-165-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.8-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**Vérification d'honnêteté - ce qui tourne aujourd'hui :** un nœud qui fonctionne en simulation : une logique réelle et testée, sans firmware et sans matériel. Les règles du nœud s'exécutent sur un ordinateur contre un simulateur (145 tests réussis), mais rien ici n'a été compilé en firmware, flashé ni relié à une pompe, une vanne, un capteur de pression ou un axe.
+**Vérification d'honnêteté - ce qui tourne aujourd'hui :** un nœud qui fonctionne en simulation : une logique réelle et testée, sans firmware et sans matériel. Les règles du nœud s'exécutent sur un ordinateur contre un simulateur (165 tests réussis), mais rien ici n'a été compilé en firmware, flashé ni relié à une pompe, une vanne, un capteur de pression ou un axe.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Version | `0.0.8` |
 | Maturité | Échafaudage |
-| Tests | 145 |
+| Tests | 165 |
 | Pile technique | C++17 (host tests), Python 3.10+ |
 | Sur du matériel réel | Pas encore exécuté sur du matériel |
 
@@ -51,7 +51,7 @@ Chaque ligne est une partie de ce dépôt et le feu dit où elle en est aujourd'
 
 | Domaine | État | Ce que cela veut dire ici |
 |---|---|---|
-| Logique et simulateur | 🟡 | Les règles du nœud s'exécutent contre un simulateur à graine fixe ; 145 tests réussissent sur un ordinateur. |
+| Logique et simulateur | 🟡 | Les règles du nœud s'exécutent contre un simulateur à graine fixe ; 165 tests réussissent sur un ordinateur. |
 | Contrat réseau | 🟡 | Les mots du nœud sont écrits dans docs/CONTRACT.md et un test échoue quand la page et les réponses diffèrent ; le plugin du serveur n'utilise pas encore ce nœud. |
 | Firmware | 🟠 | Aucune image de firmware n'est encore construite : la couche au-dessus des broches de la carte ne tourne qu'avec des broches simulées. |
 | Matériel réel | 🔴 | Rien n'a tourné sur une pompe, une vanne, un capteur de pression ou un axe. |
@@ -78,7 +78,7 @@ Comment les parties de ce dépôt s'articulent : qui l'utilise, ce qu'il contien
 Les règles de sûreté et de sécurité de ce nœud ; le test qui montre chacune est nommé dans docs/REQUIREMENTS.md :
 
 * Un nœud sans jeton refuse toute requête qui déplace ou change quelque chose ; le jeton n'est jamais affiché, réécrit ni journalisé.
-* Quand le serveur n'est plus entendu, le nœud passe seul à un état sûr et ne déplace rien tant qu'une personne n'a pas acquitté. Pendant qu'un ordre attend (un long mouvement, une longue prise), le nœud continue d'écouter : le serveur doit continuer à interroger, et un lien perdu en cours de route arrête le mouvement. Le nœud dit de lui-même combien dure ce délai : `link_lost_ms` dans `GET /api/status`, la valeur de ses réglages.
+* Quand le serveur n'est plus entendu, le nœud passe seul à un état sûr et ne déplace rien tant qu'une personne n'a pas acquitté. Pendant qu'un ordre attend (un long mouvement, une longue prise), le nœud continue d'écouter : le serveur doit continuer à interroger, et un lien perdu en cours de route arrête le mouvement. Le nœud dit de lui-même combien dure ce délai : `link_lost_ms` dans `GET /api/status`, la valeur de ses réglages. Avant de pouvoir quitter l'état sûr, le serveur doit avoir lu l'état avec le jeton pendant quelques secondes (`ack_min_heartbeats`, `ack_min_window_ms`) : un acquittement isolé est refusé.
 * Chaque limite est un réglage à valeur par défaut prudente, et une valeur erronée n'en relâche jamais une : elle est refusée et la valeur par défaut reste.
 
 ## 🔌 Interfaces
@@ -120,7 +120,7 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🧪 Tests
 
-145 tests : tests C++ sur ordinateur à graine fixe (ils font tourner le simulateur et les mots du réseau et comparent la page du contrat aux réponses) et tests Python du dépôt. La CI exécute aussi les tests C++ avec AddressSanitizer et UBSan.
+165 tests : tests C++ sur ordinateur à graine fixe (ils font tourner le simulateur et les mots du réseau et comparent la page du contrat aux réponses) et tests Python du dépôt. La CI exécute aussi les tests C++ avec AddressSanitizer et UBSan.
 
 ## 🏗️ Compilation et publication
 

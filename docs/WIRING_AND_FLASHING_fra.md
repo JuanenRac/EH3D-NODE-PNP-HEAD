@@ -34,7 +34,7 @@ Les seuls numéros de broche des réglages (`actuator_1_pin` à `actuator_4_pin`
 ## 4. Arrêt physique
 
 - **Bouton d'arrêt facultatif, désactivé par défaut.** `stop_input = nc` et `stop_pin = <GPIO>` (`off` et `-1` d'origine). Câblez un contact normalement fermé (NC) entre cette broche et GND ; la broche demande un pull-up (3,3 V). Boucle fermée : le nœud travaille. Bouton enfoncé, fil coupé ou connecteur débranché : le nœud s'arrête.
-- Au déclenchement, tout mouvement s'arrête sur place (rien ne remonte non plus), les vannes se ferment et la pompe s'arrête (sauf `safe_vacuum = hold`), les souffles cessent, actionneurs, doseur et lumières s'éteignent, et l'arrêt reste verrouillé. Relâcher le bouton n'acquitte rien : laissez la boucle fermée pendant `stop_release_ms` (50) puis envoyez `POST /api/ack` avec le jeton.
+- Au déclenchement, tout mouvement s'arrête sur place (rien ne remonte non plus), les vannes se ferment et la pompe s'arrête (sauf `safe_vacuum = hold`), les souffles cessent, actionneurs, doseur et lumières s'éteignent, et l'arrêt reste verrouillé. Relâcher le bouton n'acquitte rien : laissez la boucle fermée pendant `stop_release_ms` (50) puis envoyez `POST /api/ack` avec le jeton. Lisez d'abord `GET /api/status` avec le jeton environ une fois par seconde pendant trois secondes, sinon la réponse est `still_active`.
 - Avec `stop_input = nc` et sans broche, le nœud reste arrêté. **Jamais essayé sur une carte, et il n'y a pas encore de firmware : aucune broche n'est lue aujourd'hui** ; seul le simulateur l'a exécuté. L'essai sur banc est H-17 de [HARDWARE.md](HARDWARE.md).
 - Sur une machine réelle, l'arrêt d'urgence matériel doit couper moteurs, pompe et variateurs par lui-même.
 

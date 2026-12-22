@@ -82,6 +82,7 @@ ctest --test-dir build/host --output-on-failure
 | `pressure_zero / pressure_scale` | `0 / 0.1` | kPa =（原始值 - 零点）x 比例。 |
 | `calibration_enabled` | `0` | 允许校准。 |
 | `link_lost_ms` | `2000` | 服务器静默多久进入安全状态。 |
+| `ack_min_heartbeats / ack_min_window_ms` | `3 / 3000` | 解除安全状态之前需要的连续状态读取；`0 / 0` 表示不要求。 |
 | `safe_vacuum / safe_z_retract` | `off / 1` | 真空 `off` 或 `hold`；抬起吸嘴。 |
 | `open_stop / open_stop_gap_ms` | `1 / 250` | 无令牌停止及其频率限制。 |
 | `stop_input / stop_pin / stop_release_ms` | `off / -1 / 50` | 停止按钮：`off` 或 `nc`（断线即停）、引脚，以及回路需保持闭合的时间。 |
@@ -90,7 +91,7 @@ ctest --test-dir build/host --output-on-failure
 ## 安全与停机行为
 
 - 无指令时泵关、阀闭。
-- 超过 `link_lost_ms` 没有带令牌的请求即进入安全状态：泵关阀闭（持件可能掉落，除非 `safe_vacuum = hold`）、吸嘴抬起、灯灭，直到确认。指令等待期间也要持续查询。
+- 超过 `link_lost_ms` 没有带令牌的请求即进入安全状态：泵关阀闭（持件可能掉落，除非 `safe_vacuum = hold`）、吸嘴抬起、灯灭，直到确认。指令等待期间也要持续查询。 在用 `POST /api/ack` 解除安全状态之前，需带令牌读取 `GET /api/status`，大约每秒一次，持续三秒（`ack_min_heartbeats`、`ack_min_window_ms`）；在此之前应答为 `still_active`。
 - 停止不会放掉元件，默认无需令牌。
 - 有故障或处于安全状态的吸嘴不会下降；上升允许。
 - 只有全部吸嘴抬起才允许 XY 移动；移动期间禁止下降。
@@ -143,7 +144,7 @@ ctest --test-dir build/host --output-on-failure
 | 现象 | 检查或处理 |
 |---|---|
 | 全部返回 401。 | 设置至少 8 个字符的令牌并放在请求头中。 |
-| 机头反复进入安全状态。 | 带令牌的查询间隔要短于 `link_lost_ms`，然后 `POST /api/ack`。 |
+| 机头反复进入安全状态。 | 带令牌的查询间隔要短于 `link_lost_ms`，然后 `POST /api/ack`。 在此之前先带令牌读取 `GET /api/status`，大约每秒一次，持续三秒，否则应答为 `still_active`。 |
 | 总是 `vacuum_not_reached`。 | 实机检查密封、气管和目标值；模拟器中检查注入的故障。 |
 | 故障清不掉。 | `still_active`：传感器仍读数异常。 |
 | 某设置无效果。 | 超范围或与其他项冲突，该组已回到默认值。 |

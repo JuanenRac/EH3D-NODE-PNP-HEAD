@@ -82,6 +82,7 @@ Em `head.cfg`; um valor fora do intervalo ou uma chave desconhecida é comunicad
 | `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (bruto - zero) x escala. |
 | `calibration_enabled` | `0` | Permitir calibração. |
 | `link_lost_ms` | `2000` | Silêncio do servidor antes do estado seguro. |
+| `ack_min_heartbeats / ack_min_window_ms` | `3 / 3000` | Série de leituras do estado exigida antes de poder sair do estado seguro; `0 / 0` não exige nenhuma. |
 | `safe_vacuum / safe_z_retract` | `off / 1` | Vácuo `off` ou `hold`; subir os bocais. |
 | `open_stop / open_stop_gap_ms` | `1 / 250` | Paragem sem token e o seu limite. |
 | `stop_input / stop_pin / stop_release_ms` | `off / -1 / 50` | Botão de paragem: `off` ou `nc` (um fio partido para), o seu pino e quanto tempo o circuito tem de ficar fechado. |
@@ -90,7 +91,7 @@ Em `head.cfg`; um valor fora do intervalo ou uma chave desconhecida é comunicad
 ## Segurança e comportamento de paragem
 
 - Sem ordens a bomba está desligada e as válvulas fechadas.
-- Sem pedido com token durante `link_lost_ms`: estado seguro. Bomba desligada, válvulas fechadas (uma peça pode cair, salvo `safe_vacuum = hold`), bocais em cima, luzes apagadas, até reconhecer. Continue a perguntar, mesmo durante uma ordem.
+- Sem pedido com token durante `link_lost_ms`: estado seguro. Bomba desligada, válvulas fechadas (uma peça pode cair, salvo `safe_vacuum = hold`), bocais em cima, luzes apagadas, até reconhecer. Continue a perguntar, mesmo durante uma ordem. Antes de `POST /api/ack` retirar o estado seguro, leia `GET /api/status` com o token cerca de uma vez por segundo durante três segundos (`ack_min_heartbeats`, `ack_min_window_ms`); até lá a resposta é `still_active`.
 - Uma paragem não larga a peça e por predefinição não precisa de token.
 - Um bocal em falha ou em estado seguro nunca desce; subir é permitido.
 - Permissão X/Y só com todos os bocais em cima; entretanto nenhum desce.
@@ -143,7 +144,7 @@ Recusas dos pedidos:
 | Sintoma | O que verificar ou fazer |
 |---|---|
 | Tudo recusado com 401. | Defina um token de 8 ou mais caracteres e envie-o no cabeçalho. |
-| A cabeça passa sempre a estado seguro. | Pergunte com token mais vezes do que `link_lost_ms` e depois `POST /api/ack`. |
+| A cabeça passa sempre a estado seguro. | Pergunte com token mais vezes do que `link_lost_ms` e depois `POST /api/ack`. Antes disso, leia `GET /api/status` com o token cerca de uma vez por segundo durante três segundos, ou a resposta é `still_active`. |
 | Sempre `vacuum_not_reached`. | Numa montagem real verificar vedação, tubo e alvo; no simulador as falhas injetadas. |
 | Uma falha não se limpa. | `still_active`: o sensor continua a ler mal. |
 | Uma definição não tem efeito. | Estava fora do intervalo ou em conflito; o grupo voltou às predefinições. |

@@ -122,7 +122,10 @@ TEST(the_safe_state_switches_every_actuator_off_and_refuses_to_start_one) {
     CHECK(!refused.ok && std::string(refused.why) == "safe_state");
     CHECK(r.node.actuators().set(1, 0, r.node.now_ms()).ok);   // switching off is always accepted
     CHECK(r.node.head().ack(0, r.node.now_ms()).ok == false);  // still silent: it cannot be cleared by itself
-    r.node.handle("GET /api/nozzle?n=1 HTTP/1.1", "tok");      // the server is heard again
+    for (int i = 0; i < 4; ++i) {   // the server is heard again, reading the status for three seconds
+        if (i > 0) r.node.wait(1000);
+        r.node.handle("GET /api/status HTTP/1.1", "tok");
+    }
     CHECK(r.node.head().ack(0, r.node.now_ms()).ok);
     r.node.wait(20);
     CHECK(r.node.actuators().set(1, 100, r.node.now_ms()).ok);

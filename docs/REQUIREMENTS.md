@@ -2,7 +2,7 @@
 
 This register is the single source of the state of each capability: `STATUS.md`, the README files and the capability matrix of the documentation hub cite it and never state a state that it does not. A state is one of `planned`, `prototype`, `implemented` and `validated`. `validated` means that a person has run the capability on real hardware and the evidence of the manifest says `bench` or `field`; nothing here is validated, because nothing of this node has run on a board.
 
-The register has 107 requirements: 101 implemented, 6 prototype, 0 planned and 0 validated. By progress: 101 done, 6 partial, 0 pending and 0 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
+The register has 108 requirements: 102 implemented, 6 prototype, 0 planned and 0 validated. By progress: 102 done, 6 partial, 0 pending and 0 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
 
 ## How to read the register
 
@@ -161,3 +161,9 @@ The check is `tools/test_node.py`: it reads this table, finds each test and fail
 | PNPH-105 | `nc` with no pin holds the node stopped. | implemented | done | simulator | `test_stop::nc_with_no_pin_holds_the_head_stopped` | Simulator only; no board has read the pin. |
 | PNPH-106 | The settings of the stop input are read, written and bounded, and a typing mistake does not switch it off. | implemented | done | simulator | `test_stop::the_settings_of_the_stop_input_are_read_bounded_and_keep_its_pin_to_itself` | Simulator only; no board has read the pin. |
 | PNPH-107 | A closed loop lets the node work. | implemented | done | simulator | `test_stop::a_closed_loop_lets_the_head_work` | Simulator only; no board has read the pin. |
+
+## The acknowledgement of the safe state
+
+| ID | Requirement | State | Progress | Evidence | Test | Limits |
+|---|---|---|---|---|---|---|
+| PNPH-108 | The safe state is cleared only after the server has read the status with the token for a while (`ack_min_heartbeats`, `ack_min_window_ms`), none of the reads further apart than the link watch. | implemented | done | simulator | `test_node::an_acknowledgement_right_after_the_safe_state_is_refused_and_one_after_a_run_of_reads_clears_it` | It shows that a program is polling, not that a person is at the machine; there is no button on the head. |
