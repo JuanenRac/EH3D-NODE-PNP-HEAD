@@ -1,0 +1,156 @@
+# EH3D-NODE-PNP-HEAD: Benutzerhandbuch
+
+[English](USER_MANUAL.md) · [Español](USER_MANUAL_spa.md) · **Deutsch** · [Français](USER_MANUAL_fra.md) · [Italiano](USER_MANUAL_ita.md) · [日本語](USER_MANUAL_jpn.md) · [中文](USER_MANUAL_zho.md) · [Português](USER_MANUAL_por.md)
+
+Die Logik eines Knotens für den Kopf einer Bestückungsmaschine: Vakuumpumpe und ein Ventil je Düse (1 bis 6), Drucksensor oder Vakuumschalter, Blasstoß, Z und Drehung jeder Düse, zwei Lichter und Verriegelungen. Das Bestückprogramm plant; dieser Knoten würde ausführen und Unsicheres ablehnen.
+
+Stand: **nur Simulator. Es gibt keine Firmware zum Flashen, und nichts war an Pumpe, Ventil, Sensor oder Motor angeschlossen.**
+
+## Verdrahtung
+
+**Der Code legt keine Verdrahtung fest.** Es gibt nur optionale Pinnummern als Einstellungen, die noch nichts ansteuern. Die Teile unten sind vorläufig und ungeprüft.
+
+| Teil | Bedeutung |
+|---|---|
+| Steuerung | Ein ESP32-S3-Modul ist vorgesehen. |
+| Pumpe und Ventile | Kleine Membranpumpe, je Düse Magnetventil mit Treiber, ein Blasventil. |
+| Vakuumerfassung | Je Düse: Drucksensor (analog) oder Vakuumschalter (digital). |
+| Z und Drehung | Ein Motor je Achse und Düse; Modell offen. |
+| Lichter | PWM-LEDs für die Kameras nach oben und unten. |
+| Aktoren | `actuator_1_pin` bis `actuator_4_pin`, alle `-1`. |
+| Leitung Düsen oben | `xy_clear_pin = -1`, `xy_clear_active_high = 1`. |
+
+## Erste Einrichtung
+
+Es gibt nichts zu flashen. Heute läuft die Logik mit ihrem Simulator auf einem Rechner mit C++17-Compiler und CMake ab 3.16:
+
+```text
+cmake -S tests -B build/host
+cmake --build build/host
+ctest --test-dir build/host --output-on-failure
+```
+
+1. `head.cfg.example` nach `head.cfg` kopieren und anpassen.
+2. `token` setzen (8 bis 64 Zeichen). Ohne Token wird jeder bewegende oder ändernde Befehl abgelehnt.
+3. `nozzles` und die Sensorart je Düse setzen.
+4. Analogsensoren nur mit `calibration_enabled = 1` kalibrieren: Nullpunkt an Luft, dann bekanntes Vakuum.
+
+## Web-Oberfläche
+
+Dieser Knoten hat weder Web-Oberfläche noch Bildschirm.
+
+## Der Bildschirm bietet keine API. Er ruft EH3D-SERVER (Port 18200) für Flotte, Aufträge und Stopps auf; unter anderem:
+
+Diese Anfragen beantwortet die Knotenlogik im Simulator; weder Serverprogramm noch Firmware bieten sie bisher an. Eine JSON-Zeile je Antwort; Token als `Authorization: Bearer`. CONTRACT.md führt alle Felder auf.
+
+| Anfrage | Bedeutung |
+|---|---|
+| `GET /api/status` | Kopf und alle Düsen (ohne Token). |
+| `GET /api/nozzle?n=N` | Eine Düse. |
+| `POST /api/nozzle/pick?n=N` | Ventil öffnen, `held` oder `vacuum_not_reached` melden. |
+| `POST /api/nozzle/place?n=N` | Mit Blasstoß ablegen, nur tief genug. |
+| `POST /api/nozzle/blow?n=N` | Nur Blasstoß; nicht beim Halten. |
+| `POST /api/z?n=N&mm=H` | Auf Höhe H fahren. |
+| `POST /api/rotate?n=N&deg=D` | Auf Winkel D drehen, nur hoch genug. |
+| `POST /api/light?up=P&down=Q` | Lichter in Prozent. |
+| `POST /api/stop` | Jede Bewegung stoppen; Vakuum bleibt. |
+| `POST /api/ack[?n=N]` | Düsenfehler löschen, ohne `n` den sicheren Zustand. |
+| `POST /api/vacuum/calibrate?n=N&kind=zero\|scale[&kpa=K]` | Nullpunkt oder Steigung eines Analogsensors. |
+| `POST /api/xy?moving=1\|0` | Maschine bittet um X/Y-Fahrt oder meldet Stillstand. |
+| `GET\|POST /api/actuator?id=I[&percent=P]` | Ein allgemeiner Aktor. |
+| `GET /api/dispenser, POST /api/dispenser/pulse\|prime\|stop` | Pastendosierer-Profil (Simulator). |
+
+## Einstellungen
+
+In `head.cfg`; Werte außerhalb des Bereichs oder unbekannte Schlüssel werden gemeldet, die Vorgabe bleibt.
+
+| Schlüssel | Vorgabe | Bedeutung |
+|---|---|---|
+| `token` | — | Zugriffstoken. |
+| `port` | `80` | HTTP-Port. |
+| `nozzles` | `2` | 1 bis 6. |
+| `z_min_mm / z_max_mm / z_safe_mm` | `0 / 40 / 35` | Weg und sichere Höhe. |
+| `z_speed_mm_s / rot_speed_deg_s` | `30 / 360` | Achsgeschwindigkeiten. |
+| `rot_min_deg / rot_max_deg` | `-180 / 180` | Drehgrenzen. |
+| `rotate_min_z_mm / release_max_z_mm` | `10 / 5` | Mindesthöhe zum Drehen; Höchsthöhe zum Ablegen. |
+| `vacuum_target_kpa / vacuum_hold_min_kpa` | `50 / 35` | Vakuum zum Halten; unter dem zweiten ist das Teil verloren. |
+| `vacuum_settle_ms / vacuum_loss_ms / blow_ms` | `600 / 100 / 80` | Aufbauzeit, Verlustzeit, Blasstoß. |
+| `pump_max_run_s` | `600` | Längster Pumpenlauf, s. |
+| `nozzle_1_sensor .. nozzle_6_sensor` | `analog` | `analog` oder `digital`. |
+| `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (Rohwert - Null) x Faktor. |
+| `calibration_enabled` | `0` | Kalibrierung erlauben. |
+| `link_lost_ms` | `2000` | Stille des Servers bis zum sicheren Zustand. |
+| `safe_vacuum / safe_z_retract` | `off / 1` | Vakuum `off` oder `hold`; Düsen heben. |
+| `open_stop / open_stop_gap_ms` | `1 / 250` | Stopp ohne Token und seine Ratengrenze. |
+| `token_brake_tries` | `5` | Falsche Tokens bis zur Sperre. |
+
+## Sicherheit und Stoppverhalten
+
+- Ohne Befehl ist die Pumpe aus und die Ventile zu.
+- Keine Token-Anfrage für `link_lost_ms`: sicherer Zustand. Pumpe aus, Ventile zu (ein Teil kann fallen, außer `safe_vacuum = hold`), Düsen oben, Licht aus, bis quittiert. Weiter abfragen, auch während ein Befehl läuft.
+- Ein Stopp lässt kein Teil fallen und braucht ab Werk kein Token.
+- Eine Düse mit Fehler oder im sicheren Zustand wird nie gesenkt; Heben ist erlaubt.
+- X/Y-Erlaubnis nur mit allen Düsen oben; währenddessen wird keine gesenkt.
+- **Kein Sicherheitssystem**: Not-Halt und Grenzen gehören zur Maschine.
+
+## Fehlercodes
+
+Codes der Selbstprüfung (in `selfcheck_codes`; das Urteil ist `ok`, `warn` oder `fail`):
+
+| Code | Schwere | Bedeutung |
+|---|---|---|
+| `HDN-S01` | warn | Kein Token. |
+| `HDN-S02` | fail | Sicherer Zustand. |
+| `HDN-F01` | warn | Eine Düse hat einen Fehler. |
+| `HDN-V01` | info | Aufnahme ohne Vakuum. |
+| `HDN-C01` | info | Kalibrierung erlaubt. |
+
+| Code | Bedeutung |
+|---|---|
+| `HEAD-V01` | Vakuum nicht erreicht (Alarm, kein Fehler). |
+| `HEAD-V02` | Gehaltenes Teil verloren; Fehler. |
+| `HEAD-S01` | Sensor liest Unmögliches; Fehler. |
+| `HEAD-S02` | Sensor eingefroren; Fehler. |
+| `HEAD-P01` | Pumpe lief zu lang; Fehler. |
+| `HEAD-L01` | Kopf im sicheren Zustand. |
+| `HEAD-T01` | Startprüfung: Ruhewert falsch. |
+| `HEAD-T02` | Startprüfung: zu wenig Vakuum. |
+| `HEAD-T03` | Startprüfung: Vakuum bleibt nach Schließen. |
+| `HEAD-T04` | Startprüfung: Teil wird gehalten. |
+| `HEAD-T05` | Startprüfung: Lichter folgen nicht. |
+
+Ablehnungen der Anfragen:
+
+| Code | Bedeutung |
+|---|---|
+| `401 unauthorized` | Token fehlt oder ist falsch. |
+| `429 too_many_attempts / too_many_requests` | Nach falschen Tokens gesperrt oder Stopps zu dicht. |
+| `safe_state` | Zuerst quittieren. |
+| `fault / busy` | Düse fehlerhaft oder beschäftigt, oder ein Befehl wartet. |
+| `not_holding / holding` | Kein Teil gehalten, oder eines gehalten. |
+| `interlock_release_high` | Düse vor dem Ablegen senken. |
+| `interlock_rotate_low` | Düse zum Drehen heben. |
+| `interlock_xy_nozzle_low / interlock_xy_moving` | Eine Düse ist unten, oder die Maschine fährt. |
+| `out_of_range / bad_request` | Wert außerhalb der Grenzen oder unlesbar. |
+
+## Fehlersuche
+
+| Symptom | Was prüfen oder tun |
+|---|---|
+| Alles wird mit 401 abgelehnt. | Token mit mindestens 8 Zeichen setzen und im Header senden. |
+| Der Kopf geht immer wieder in den sicheren Zustand. | Häufiger als `link_lost_ms` mit Token anfragen, dann `POST /api/ack`. |
+| Immer `vacuum_not_reached`. | Real: Dichtung, Schlauch, Zielwert prüfen; im Simulator die eingespielten Fehler. |
+| Fehler lässt sich nicht löschen. | `still_active`: der Sensor liest noch falsch. |
+| Einstellung wirkt nicht. | Außerhalb des Bereichs oder im Widerspruch; die Gruppe fiel auf die Vorgaben zurück. |
+| Kalibrierung meldet `disabled` oder `not_analog`. | Freigeben; ein Schalter hat keine Skala. |
+
+## Grenzen
+
+- Keine Firmware, Treiber oder Endschalter.
+- Simuliertes Vakuum, Rauschen und Verzögerungen sind erfunden; nichts ist abgestimmt.
+- Das Server-Plugin nutzt den Knoten noch nicht; keine Kamera hier.
+- Unverschlüsseltes HTTP: nur Werkstattnetz.
+
+## Anzeige, Touch, Ton, Karte, Stoppeingang, Netz, Serververbindung, Update und Rückfall: nichts lief auf einem Modul.
+
+Nichts. Die Werkbanktests H-01 bis H-16 in HARDWARE.md nennen, was am ersten echten Kopf zu prüfen ist.

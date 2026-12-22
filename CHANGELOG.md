@@ -13,6 +13,7 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- A user manual in eight languages (`docs/USER_MANUAL.md` and its translations), written from the code: wiring as the code defines it, first setup, interfaces, settings, safety, errors, limits and what was never tried on real boards.
 - **The driver of an axis of Z or of rotation, and the rack of nozzle tips with the state of the changer (simulator only):** `core/head_axes.hpp` has `AxisDriver` (the settings are judged before the driver is told anything: micro-steps a power of two to 256, a current under a cap, a search current under the move current, the travel and the back-off; steps are counted; the homing looks for the hard stop at the lower current, takes the stall only when it is seen on several steps in a row, and a search that ends without a stall is a fault and never a position; a stall on a move loses the position) and `Rack` (one presence sensor per slot read twice, a tip taken only from a slot that holds one and put back only into a free one, both confirmed against the sensors afterwards, a tip that moves by itself seen, and a fault held until a person releases it). Seven new tests in `tests/test_axes.cpp` (the register now has no row that is planned: PNPH-045 and PNPH-048 are prototypes on simulated ports). Not on the settings file or on the network yet; no motor, driver, rack or sensor was tried.
 
 ### Changed

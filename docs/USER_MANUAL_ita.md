@@ -1,0 +1,156 @@
+# EH3D-NODE-PNP-HEAD: manuale utente
+
+[English](USER_MANUAL.md) · [Español](USER_MANUAL_spa.md) · [Deutsch](USER_MANUAL_deu.md) · [Français](USER_MANUAL_fra.md) · **Italiano** · [日本語](USER_MANUAL_jpn.md) · [中文](USER_MANUAL_zho.md) · [Português](USER_MANUAL_por.md)
+
+La logica di un nodo per la testa di una macchina pick and place: pompa a vuoto e una valvola per ugello (da 1 a 6), sensore di pressione o vacuostato, soffio d'aria, Z e rotazione di ogni ugello, due luci e gli interblocchi. Il programma pick and place pianifica; questo nodo eseguirebbe e rifiuta ciò che non è sicuro.
+
+Stato: **solo simulatore. Non c'è firmware da scrivere e nulla è stato collegato a pompa, valvola, sensore o motore.**
+
+## Cablaggio
+
+**Il codice non definisce alcun cablaggio.** Esistono solo numeri di pin facoltativi come impostazioni, che non comandano ancora nulla. Le parti seguenti sono preliminari e non verificate.
+
+| Parte | Significato |
+|---|---|
+| Controllore | Previsto un modulo ESP32-S3. |
+| Pompa e valvole | Piccola pompa a membrana, un'elettrovalvola con driver per ugello, una valvola di soffio. |
+| Rilevamento del vuoto | Per ugello: sensore di pressione (analogico) o vacuostato (digitale). |
+| Z e rotazione | Un motore per asse e ugello; modello non scelto. |
+| Luci | LED in PWM per le telecamere verso l'alto e verso il basso. |
+| Attuatori | Da `actuator_1_pin` a `actuator_4_pin`, tutti `-1`. |
+| Linea ugelli alzati | `xy_clear_pin = -1`, `xy_clear_active_high = 1`. |
+
+## Prima configurazione
+
+Non c'è nulla da scrivere. Oggi si può eseguire la logica con il suo simulatore, su un computer con compilatore C++17 e CMake 3.16 o successivo:
+
+```text
+cmake -S tests -B build/host
+cmake --build build/host
+ctest --test-dir build/host --output-on-failure
+```
+
+1. Copiare `head.cfg.example` in `head.cfg` e modificarlo.
+2. Impostare `token` (da 8 a 64 caratteri). Senza, ogni ordine che muove o cambia è rifiutato.
+3. Impostare `nozzles` e il tipo di sensore di ciascuno.
+4. Calibrare i sensori analogici solo con `calibration_enabled = 1`: zero all'aria, poi un vuoto noto.
+
+## Pannello web
+
+Questo nodo non ha pannello web né schermo.
+
+## Lo schermo non offre API. Chiama EH3D-SERVER (porta 18200) per flotta, lavori e arresti; tra le richieste:
+
+A queste richieste risponde la logica del nodo nel simulatore; nessun programma server né firmware le serve ancora. Una riga JSON per risposta; token come `Authorization: Bearer`. CONTRACT.md elenca tutti i campi.
+
+| Richiesta | Significato |
+|---|---|
+| `GET /api/status` | Testa e tutti gli ugelli (senza token). |
+| `GET /api/nozzle?n=N` | Un ugello. |
+| `POST /api/nozzle/pick?n=N` | Apre la valvola e riferisce `held` o `vacuum_not_reached`. |
+| `POST /api/nozzle/place?n=N` | Rilascia con un soffio, solo in basso. |
+| `POST /api/nozzle/blow?n=N` | Solo soffio; non mentre tiene. |
+| `POST /api/z?n=N&mm=H` | Andare all'altezza H. |
+| `POST /api/rotate?n=N&deg=D` | Ruotare all'angolo D, solo in alto. |
+| `POST /api/light?up=P&down=Q` | Luci in percentuale. |
+| `POST /api/stop` | Ferma ogni movimento; il vuoto resta. |
+| `POST /api/ack[?n=N]` | Cancella il guasto di un ugello o, senza `n`, lo stato sicuro. |
+| `POST /api/vacuum/calibrate?n=N&kind=zero\|scale[&kpa=K]` | Zero o scala di un sensore analogico. |
+| `POST /api/xy?moving=1\|0` | La macchina chiede di muoversi in X e Y, o dice di essersi fermata. |
+| `GET\|POST /api/actuator?id=I[&percent=P]` | Un attuatore generico. |
+| `GET /api/dispenser, POST /api/dispenser/pulse\|prime\|stop` | Profilo dosatore di pasta (simulatore). |
+
+## Impostazioni
+
+In `head.cfg`; un valore fuori intervallo o una chiave ignota è segnalato e resta il predefinito.
+
+| Chiave | Predefinito | Significato |
+|---|---|---|
+| `token` | — | Token di accesso. |
+| `port` | `80` | Porta HTTP. |
+| `nozzles` | `2` | Da 1 a 6. |
+| `z_min_mm / z_max_mm / z_safe_mm` | `0 / 40 / 35` | Corsa e altezza sicura. |
+| `z_speed_mm_s / rot_speed_deg_s` | `30 / 360` | Velocità degli assi. |
+| `rot_min_deg / rot_max_deg` | `-180 / 180` | Limiti di rotazione. |
+| `rotate_min_z_mm / release_max_z_mm` | `10 / 5` | Altezza minima per ruotare; massima per rilasciare. |
+| `vacuum_target_kpa / vacuum_hold_min_kpa` | `50 / 35` | Vuoto per tenere; sotto il secondo il pezzo è perso. |
+| `vacuum_settle_ms / vacuum_loss_ms / blow_ms` | `600 / 100 / 80` | Assestamento, perdita, soffio. |
+| `pump_max_run_s` | `600` | Marcia massima della pompa, s. |
+| `nozzle_1_sensor .. nozzle_6_sensor` | `analog` | `analog` o `digital`. |
+| `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (grezzo - zero) x scala. |
+| `calibration_enabled` | `0` | Consentire la calibrazione. |
+| `link_lost_ms` | `2000` | Silenzio del server prima dello stato sicuro. |
+| `safe_vacuum / safe_z_retract` | `off / 1` | Vuoto `off` o `hold`; alzare gli ugelli. |
+| `open_stop / open_stop_gap_ms` | `1 / 250` | Arresto senza token e limite di frequenza. |
+| `token_brake_tries` | `5` | Token errati prima del blocco. |
+
+## Sicurezza e comportamento all'arresto
+
+- Senza ordini la pompa è spenta e le valvole chiuse.
+- Nessuna richiesta con token per `link_lost_ms`: stato sicuro. Pompa spenta, valvole chiuse (un pezzo può cadere, salvo `safe_vacuum = hold`), ugelli alzati, luci spente, fino al riconoscimento. Continuare a interrogare, anche durante un ordine.
+- Un arresto non fa cadere il pezzo e di fabbrica non richiede token.
+- Un ugello guasto o in stato sicuro non scende mai; salire è consentito.
+- Permesso X/Y solo con tutti gli ugelli alzati; intanto nessuno scende.
+- **Non è un sistema di sicurezza**: arresto di emergenza e limiti sono della macchina.
+
+## Codici di errore
+
+Codici di autodiagnosi (in `selfcheck_codes`; il verdetto è `ok`, `warn` o `fail`):
+
+| Codice | Gravità | Significato |
+|---|---|---|
+| `HDN-S01` | warn | Nessun token. |
+| `HDN-S02` | fail | Stato sicuro. |
+| `HDN-F01` | warn | Un ugello in guasto. |
+| `HDN-V01` | info | Una presa senza vuoto. |
+| `HDN-C01` | info | Calibrazione consentita. |
+
+| Codice | Significato |
+|---|---|
+| `HEAD-V01` | Vuoto non raggiunto (allarme, non guasto). |
+| `HEAD-V02` | Pezzo tenuto perso; guasto. |
+| `HEAD-S01` | Il sensore legge l'impossibile; guasto. |
+| `HEAD-S02` | Sensore bloccato; guasto. |
+| `HEAD-P01` | Pompa troppo a lungo; guasto. |
+| `HEAD-L01` | Testa in stato sicuro. |
+| `HEAD-T01` | Controllo iniziale: sensore a riposo errato. |
+| `HEAD-T02` | Controllo iniziale: vuoto insufficiente. |
+| `HEAD-T03` | Controllo iniziale: vuoto resta dopo la chiusura. |
+| `HEAD-T04` | Controllo iniziale: c'è un pezzo tenuto. |
+| `HEAD-T05` | Controllo iniziale: le luci non obbediscono. |
+
+Rifiuti delle richieste:
+
+| Codice | Significato |
+|---|---|
+| `401 unauthorized` | Token mancante o errato. |
+| `429 too_many_attempts / too_many_requests` | Bloccato dopo token errati, o arresti troppo ravvicinati. |
+| `safe_state` | Riconoscere prima. |
+| `fault / busy` | Ugello guasto o occupato, o un ordine in attesa. |
+| `not_holding / holding` | Nessun pezzo tenuto, o uno tenuto. |
+| `interlock_release_high` | Abbassare prima di rilasciare. |
+| `interlock_rotate_low` | Alzare per ruotare. |
+| `interlock_xy_nozzle_low / interlock_xy_moving` | Un ugello è basso, o la macchina si muove. |
+| `out_of_range / bad_request` | Valore fuori limiti o illeggibile. |
+
+## Risoluzione dei problemi
+
+| Sintomo | Cosa controllare o fare |
+|---|---|
+| Tutto rifiutato con 401. | Impostare un token di almeno 8 caratteri e inviarlo nell'intestazione. |
+| La testa torna di continuo in stato sicuro. | Interrogare con token più spesso di `link_lost_ms`, poi `POST /api/ack`. |
+| Sempre `vacuum_not_reached`. | Dal vero controllare tenuta, tubo e soglia; nel simulatore i guasti inseriti. |
+| Un guasto non si cancella. | `still_active`: il sensore legge ancora male. |
+| Un'impostazione non ha effetto. | Fuori intervallo o in conflitto; il gruppo è tornato ai predefiniti. |
+| Calibrazione `disabled` o `not_analog`. | Abilitarla; un vacuostato non ha scala. |
+
+## Limiti
+
+- Niente firmware, driver o finecorsa.
+- Vuoto, rumore e ritardi simulati sono inventati; nulla è tarato.
+- Il plugin del server non usa ancora il nodo; qui non c'è telecamera.
+- HTTP in chiaro: solo rete di officina.
+
+## Display, touch, audio, scheda, ingresso di arresto, rete, collegamento al server, aggiornamento e ritorno: nulla ha funzionato su un modulo.
+
+Nulla. Le prove al banco H-01 - H-16 di HARDWARE.md dicono cosa eseguire sulla prima testa reale.

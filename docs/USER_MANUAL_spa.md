@@ -1,0 +1,156 @@
+# EH3D-NODE-PNP-HEAD: manual de usuario
+
+[English](USER_MANUAL.md) · **Español** · [Deutsch](USER_MANUAL_deu.md) · [Français](USER_MANUAL_fra.md) · [Italiano](USER_MANUAL_ita.md) · [日本語](USER_MANUAL_jpn.md) · [中文](USER_MANUAL_zho.md) · [Português](USER_MANUAL_por.md)
+
+La lógica de un nodo para el cabezal de una máquina pick and place: bomba de vacío y una válvula por boquilla (1 a 6), sensor de presión o vacuostato, soplo de aire, Z y giro de cada boquilla, dos luces y los enclavamientos. El programa pick and place planifica; este nodo ejecutaría y rechaza lo que no es seguro.
+
+Estado: **solo simulador. No hay firmware que grabar, y no se ha conectado a ninguna bomba, válvula, sensor ni motor.**
+
+## Cableado
+
+**El código no define ningún cableado.** Solo existen números de pin opcionales como ajustes, y todavía no accionan nada. Las piezas siguientes son preliminares y sin verificar.
+
+| Pieza | Significado |
+|---|---|
+| Controlador | Se prevé un módulo ESP32-S3. |
+| Bomba y válvulas | Pequeña bomba de membrana, una electroválvula con driver por boquilla y una válvula de soplo. |
+| Detección de vacío | Por boquilla: sensor de presión (analógico) o vacuostato (digital). |
+| Z y giro | Un motor por eje y boquilla; modelo sin elegir. |
+| Luces | LED con PWM para las cámaras que miran arriba y abajo. |
+| Actuadores | `actuator_1_pin` a `actuator_4_pin`, todos `-1`. |
+| Línea de boquillas arriba | `xy_clear_pin = -1`, `xy_clear_active_high = 1`. |
+
+## Puesta en marcha
+
+No hay nada que grabar. Lo que puede ejecutarse hoy es la lógica con su simulador, en un ordenador con compilador C++17 y CMake 3.16 o posterior:
+
+```text
+cmake -S tests -B build/host
+cmake --build build/host
+ctest --test-dir build/host --output-on-failure
+```
+
+1. Copie `head.cfg.example` a `head.cfg` y cambie lo que necesite.
+2. Ponga `token` (8 a 64 caracteres). Sin él se rechaza toda orden que mueva o cambie algo.
+3. Fije `nozzles` y el tipo de sensor de cada una.
+4. Calibre los sensores analógicos solo con `calibration_enabled = 1`: cero abierto al aire y luego un vacío conocido.
+
+## Panel web
+
+Este nodo no tiene panel web ni pantalla.
+
+## La pantalla no ofrece API. Llama a EH3D-SERVER (puerto 18200) para la flota, los trabajos y las paradas; entre sus peticiones:
+
+Estas peticiones las responde la lógica del nodo en el simulador; ningún programa servidor ni firmware las sirve aún. Una línea JSON por respuesta; token como `Authorization: Bearer`. CONTRACT.md lista todos los campos.
+
+| Petición | Significado |
+|---|---|
+| `GET /api/status` | Cabezal y todas las boquillas (sin token). |
+| `GET /api/nozzle?n=N` | Una boquilla. |
+| `POST /api/nozzle/pick?n=N` | Abre la válvula e informa `held` o `vacuum_not_reached`. |
+| `POST /api/nozzle/place?n=N` | Suelta con un soplo, solo a poca altura. |
+| `POST /api/nozzle/blow?n=N` | Solo soplo; no mientras sujeta. |
+| `POST /api/z?n=N&mm=H` | Mover a la altura H. |
+| `POST /api/rotate?n=N&deg=D` | Girar al ángulo D, solo a suficiente altura. |
+| `POST /api/light?up=P&down=Q` | Luces en porcentaje. |
+| `POST /api/stop` | Para todo movimiento; el vacío se mantiene. |
+| `POST /api/ack[?n=N]` | Borra el fallo de una boquilla o, sin `n`, el estado seguro. |
+| `POST /api/vacuum/calibrate?n=N&kind=zero\|scale[&kpa=K]` | Cero o escala de un sensor analógico. |
+| `POST /api/xy?moving=1\|0` | La máquina pide moverse en X e Y, o dice que paró. |
+| `GET\|POST /api/actuator?id=I[&percent=P]` | Un actuador genérico. |
+| `GET /api/dispenser, POST /api/dispenser/pulse\|prime\|stop` | Perfil de dispensador de pasta (simulador). |
+
+## Ajustes
+
+En `head.cfg`; un valor fuera de rango o una clave desconocida se informa y queda el valor por defecto.
+
+| Clave | Por defecto | Significado |
+|---|---|---|
+| `token` | — | Token de acceso. |
+| `port` | `80` | Puerto HTTP. |
+| `nozzles` | `2` | 1 a 6. |
+| `z_min_mm / z_max_mm / z_safe_mm` | `0 / 40 / 35` | Recorrido y altura segura. |
+| `z_speed_mm_s / rot_speed_deg_s` | `30 / 360` | Velocidades de ejes. |
+| `rot_min_deg / rot_max_deg` | `-180 / 180` | Límites de giro. |
+| `rotate_min_z_mm / release_max_z_mm` | `10 / 5` | Altura mínima para girar; máxima para soltar. |
+| `vacuum_target_kpa / vacuum_hold_min_kpa` | `50 / 35` | Vacío para sujetar; por debajo del segundo se pierde. |
+| `vacuum_settle_ms / vacuum_loss_ms / blow_ms` | `600 / 100 / 80` | Tiempo de asentamiento, de pérdida y soplo. |
+| `pump_max_run_s` | `600` | Máximo de bomba en marcha, s. |
+| `nozzle_1_sensor .. nozzle_6_sensor` | `analog` | `analog` o `digital`. |
+| `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (bruto - cero) x escala. |
+| `calibration_enabled` | `0` | Permitir calibrar. |
+| `link_lost_ms` | `2000` | Silencio del servidor antes del estado seguro. |
+| `safe_vacuum / safe_z_retract` | `off / 1` | Vacío `off` o `hold`; subir boquillas. |
+| `open_stop / open_stop_gap_ms` | `1 / 250` | Parada sin token y su límite de frecuencia. |
+| `token_brake_tries` | `5` | Tokens erróneos antes de bloquear un origen. |
+
+## Seguridad y comportamiento de parada
+
+- Sin órdenes, bomba apagada y válvulas cerradas.
+- Sin petición con token durante `link_lost_ms`: estado seguro. Bomba apagada y válvulas cerradas (una pieza puede caer, salvo `safe_vacuum = hold`), boquillas arriba y luces apagadas hasta reconocer. Siga preguntando, también mientras espera una orden.
+- Una parada no suelta la pieza y por defecto no necesita token.
+- Una boquilla en fallo o en estado seguro nunca baja; subir está permitido.
+- El permiso de X e Y solo con todas las boquillas arriba; mientras tanto ninguna baja.
+- **No es un sistema de seguridad**: el paro de emergencia y los límites son de la máquina.
+
+## Códigos de error
+
+Códigos de autocomprobación (en `selfcheck_codes`; el veredicto es `ok`, `warn` o `fail`):
+
+| Código | Gravedad | Significado |
+|---|---|---|
+| `HDN-S01` | warn | Sin token. |
+| `HDN-S02` | fail | Estado seguro. |
+| `HDN-F01` | warn | Una boquilla en fallo. |
+| `HDN-V01` | info | Una toma no alcanzó el vacío. |
+| `HDN-C01` | info | Calibración permitida. |
+
+| Código | Significado |
+|---|---|
+| `HEAD-V01` | Vacío no alcanzado (alarma, no fallo). |
+| `HEAD-V02` | Pieza sujeta perdida; fallo. |
+| `HEAD-S01` | El sensor lee lo imposible; fallo. |
+| `HEAD-S02` | Sensor congelado; fallo. |
+| `HEAD-P01` | Bomba demasiado tiempo; fallo. |
+| `HEAD-L01` | Cabezal en estado seguro. |
+| `HEAD-T01` | Comprobación inicial: sensor en reposo erróneo. |
+| `HEAD-T02` | Comprobación inicial: vacío insuficiente. |
+| `HEAD-T03` | Comprobación inicial: queda vacío al cerrar. |
+| `HEAD-T04` | Comprobación inicial: hay una pieza sujeta. |
+| `HEAD-T05` | Comprobación inicial: las luces no obedecen. |
+
+Rechazos de las peticiones:
+
+| Código | Significado |
+|---|---|
+| `401 unauthorized` | Falta el token o es erróneo. |
+| `429 too_many_attempts / too_many_requests` | Bloqueado por tokens erróneos, o paradas demasiado seguidas. |
+| `safe_state` | Reconozca antes. |
+| `fault / busy` | Boquilla en fallo o trabajando, u otra orden en espera. |
+| `not_holding / holding` | No sujeta nada, o sujeta una pieza. |
+| `interlock_release_high` | Baje la boquilla antes de soltar. |
+| `interlock_rotate_low` | Suba la boquilla para girar. |
+| `interlock_xy_nozzle_low / interlock_xy_moving` | Hay una boquilla abajo, o la máquina se mueve. |
+| `out_of_range / bad_request` | Valor fuera de límites o ilegible. |
+
+## Solución de problemas
+
+| Síntoma | Qué revisar o hacer |
+|---|---|
+| Todo se rechaza con 401. | Ponga un token de 8 o más caracteres y envíelo en la cabecera. |
+| El cabezal pasa a estado seguro continuamente. | Envíe una petición con token más a menudo que `link_lost_ms` y luego `POST /api/ack`. |
+| Siempre `vacuum_not_reached`. | En un montaje real revise junta, tubo y objetivo; en el simulador, los fallos inyectados. |
+| Un fallo no se borra. | `still_active`: el sensor sigue leyendo mal. |
+| Un ajuste no hace efecto. | Estaba fuera de rango o chocaba con otro; el grupo volvió a los valores por defecto. |
+| La calibración dice `disabled` o `not_analog`. | Actívela; un vacuostato no tiene escala. |
+
+## Límites
+
+- Sin firmware, drivers ni finales de carrera.
+- Vacío, ruido y retardos simulados son inventados; ningún valor está ajustado.
+- El plugin del servidor aún no usa este nodo; aquí no hay cámara.
+- HTTP en claro: solo red de taller.
+
+## Pantalla, táctil, sonido, tarjeta, entrada de paro, red, conexión con el servidor, actualización y vuelta atrás: nada ha funcionado en un módulo.
+
+Nada. Las pruebas de banco H-01 a H-16 de HARDWARE.md dicen qué ejecutar en el primer cabezal real.

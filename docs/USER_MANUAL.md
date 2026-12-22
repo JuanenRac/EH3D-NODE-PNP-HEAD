@@ -1,0 +1,156 @@
+# EH3D-NODE-PNP-HEAD: user manual
+
+**English** · [Español](USER_MANUAL_spa.md) · [Deutsch](USER_MANUAL_deu.md) · [Français](USER_MANUAL_fra.md) · [Italiano](USER_MANUAL_ita.md) · [日本語](USER_MANUAL_jpn.md) · [中文](USER_MANUAL_zho.md) · [Português](USER_MANUAL_por.md)
+
+The logic of a node for the head of a pick-and-place machine: vacuum pump and one valve per nozzle (1 to 6), pressure sensor or vacuum switch, puff of air, Z and rotation of each nozzle, two lights and the interlocks. The pick-and-place program plans; this node would carry out and refuse what is unsafe.
+
+Status: **simulator only. There is no firmware to flash, and nothing has been connected to a pump, valve, sensor or motor.**
+
+## Wiring
+
+**The code defines no wiring.** Only optional pin numbers exist as settings, and they drive nothing yet. The parts below are preliminary and unverified.
+
+| Part | Meaning |
+|---|---|
+| Controller | An ESP32-S3 module is foreseen. |
+| Pump and valves | Small diaphragm pump, one solenoid valve and driver per nozzle, a puff valve. |
+| Vacuum sensing | Per nozzle: gauge pressure sensor (analog) or vacuum switch (digital). |
+| Z and rotation | One motor per axis and nozzle; model not chosen. |
+| Lights | PWM LEDs for the cameras looking up and down. |
+| Actuators | `actuator_1_pin` to `actuator_4_pin`, all `-1`. |
+| Nozzles-raised line | `xy_clear_pin = -1`, `xy_clear_active_high = 1`. |
+
+## First setup
+
+There is nothing to flash. What can be run today is the logic with its simulator, on a computer with a C++17 compiler and CMake 3.16 or newer:
+
+```text
+cmake -S tests -B build/host
+cmake --build build/host
+ctest --test-dir build/host --output-on-failure
+```
+
+1. Copy `head.cfg.example` to `head.cfg` and change what you need.
+2. Set `token` (8 to 64 characters). Without it every order that moves or changes something is refused.
+3. Set `nozzles` and the sensor kind of each.
+4. Calibrate analog sensors only with `calibration_enabled = 1`: zero open to air, then a known vacuum.
+
+## Web panel
+
+There is no web panel and no screen for this node.
+
+## The screen offers no API. It calls EH3D-SERVER (port 18200) for the fleet, jobs and stops; among its requests:
+
+These requests are answered by the node logic in the simulator; no server program or firmware serves them yet. One line of JSON per answer; token as `Authorization: Bearer`. CONTRACT.md lists every field.
+
+| Request | Meaning |
+|---|---|
+| `GET /api/status` | Head and all nozzles (no token needed). |
+| `GET /api/nozzle?n=N` | One nozzle. |
+| `POST /api/nozzle/pick?n=N` | Open the valve and report `held` or `vacuum_not_reached`. |
+| `POST /api/nozzle/place?n=N` | Release with a puff, only low enough. |
+| `POST /api/nozzle/blow?n=N` | Puff alone; not while holding. |
+| `POST /api/z?n=N&mm=H` | Move to height H. |
+| `POST /api/rotate?n=N&deg=D` | Turn to angle D, only high enough. |
+| `POST /api/light?up=P&down=Q` | Lights in percent. |
+| `POST /api/stop` | Stop every move; the vacuum stays. |
+| `POST /api/ack[?n=N]` | Clear a nozzle fault, or without `n` the safe state. |
+| `POST /api/vacuum/calibrate?n=N&kind=zero\|scale[&kpa=K]` | Zero or scale of an analog sensor. |
+| `POST /api/xy?moving=1\|0` | The machine asks to move in X and Y, or says it stopped. |
+| `GET\|POST /api/actuator?id=I[&percent=P]` | A generic actuator. |
+| `GET /api/dispenser, POST /api/dispenser/pulse\|prime\|stop` | Paste dispenser profile (simulator). |
+
+## Settings
+
+In `head.cfg`; a value out of range or an unknown key is reported and the default stays.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `token` | — | Access token. |
+| `port` | `80` | HTTP port. |
+| `nozzles` | `2` | 1 to 6. |
+| `z_min_mm / z_max_mm / z_safe_mm` | `0 / 40 / 35` | Travel and safe height. |
+| `z_speed_mm_s / rot_speed_deg_s` | `30 / 360` | Axis speeds. |
+| `rot_min_deg / rot_max_deg` | `-180 / 180` | Turn limits. |
+| `rotate_min_z_mm / release_max_z_mm` | `10 / 5` | Lowest height to turn; highest to release. |
+| `vacuum_target_kpa / vacuum_hold_min_kpa` | `50 / 35` | Vacuum to hold a part; below the second it is lost. |
+| `vacuum_settle_ms / vacuum_loss_ms / blow_ms` | `600 / 100 / 80` | Settle time, loss time, puff. |
+| `pump_max_run_s` | `600` | Longest pump run, s. |
+| `nozzle_1_sensor .. nozzle_6_sensor` | `analog` | `analog` or `digital`. |
+| `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (raw - zero) x scale. |
+| `calibration_enabled` | `0` | Allow calibration. |
+| `link_lost_ms` | `2000` | Silence of the server before the safe state. |
+| `safe_vacuum / safe_z_retract` | `off / 1` | `off` or `hold` the vacuum; raise the nozzles. |
+| `open_stop / open_stop_gap_ms` | `1 / 250` | Stop without token and its rate limit. |
+| `token_brake_tries` | `5` | Wrong tokens before a source is blocked. |
+
+## Safety and stop behaviour
+
+- With no order the pump is off and valves closed.
+- No token request for `link_lost_ms`: safe state. Pump off and valves closed (a held part may fall, unless `safe_vacuum = hold`), nozzles up, lights off, until acknowledged. Keep polling, also while an order waits.
+- A stop does not drop a part and by default needs no token.
+- A faulted or safe nozzle is never lowered; going up is allowed.
+- X and Y permission only with every nozzle raised; meanwhile no nozzle is lowered.
+- **Not a safety system**: the emergency stop and limits belong to the machine.
+
+## Error codes
+
+Self-check codes (in `selfcheck_codes`; the verdict is `ok`, `warn` or `fail`):
+
+| Code | Severity | Meaning |
+|---|---|---|
+| `HDN-S01` | warn | No token. |
+| `HDN-S02` | fail | Safe state. |
+| `HDN-F01` | warn | A nozzle has a fault. |
+| `HDN-V01` | info | A pick did not reach vacuum. |
+| `HDN-C01` | info | Calibration allowed. |
+
+| Code | Meaning |
+|---|---|
+| `HEAD-V01` | Vacuum not reached (alarm, no fault). |
+| `HEAD-V02` | Held part lost; fault. |
+| `HEAD-S01` | Sensor reads the impossible; fault. |
+| `HEAD-S02` | Sensor frozen; fault. |
+| `HEAD-P01` | Pump ran too long; fault. |
+| `HEAD-L01` | Head in safe state. |
+| `HEAD-T01` | Start check: sensor at rest wrong. |
+| `HEAD-T02` | Start check: not enough vacuum. |
+| `HEAD-T03` | Start check: vacuum stays after closing. |
+| `HEAD-T04` | Start check: a part is held. |
+| `HEAD-T05` | Start check: lights did not obey. |
+
+Refusals of the requests:
+
+| Code | Meaning |
+|---|---|
+| `401 unauthorized` | Missing or wrong token. |
+| `429 too_many_attempts / too_many_requests` | Blocked after wrong tokens, or stops too close together. |
+| `safe_state` | Acknowledge first. |
+| `fault / busy` | Nozzle faulted or working, or another order waits. |
+| `not_holding / holding` | No part held, or a part is held. |
+| `interlock_release_high` | Lower the nozzle before releasing. |
+| `interlock_rotate_low` | Raise the nozzle to turn. |
+| `interlock_xy_nozzle_low / interlock_xy_moving` | A nozzle is down, or the machine is moving. |
+| `out_of_range / bad_request` | Value outside limits or unreadable. |
+
+## Troubleshooting
+
+| Symptom | What to check or do |
+|---|---|
+| Everything is refused with 401. | Set a token of 8 or more characters and send it in the header. |
+| The head keeps going safe. | Send a request with the token more often than `link_lost_ms`, then `POST /api/ack`. |
+| Always `vacuum_not_reached`. | In a real setup check seal, hose and target; in the simulator check the injected faults. |
+| A fault does not clear. | `still_active`: the sensor still reads wrong. |
+| A setting has no effect. | It was out of range or clashed with another; the group went back to defaults. |
+| Calibration says `disabled` or `not_analog`. | Enable it; a switch has no scale. |
+
+## Limits
+
+- No firmware, drivers or end stops.
+- Simulated vacuum, noise and delays are invented; no value is tuned.
+- The server plugin does not use this node yet; no camera here.
+- Plain HTTP: workshop network only.
+
+## Display, touch, sound, card, stop input, network, server connection, update and rollback: nothing has run on a module.
+
+Nothing. Bench tests H-01 to H-16 in HARDWARE.md say what to run on the first real head.
