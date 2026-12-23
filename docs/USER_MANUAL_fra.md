@@ -2,6 +2,8 @@
 
 [English](USER_MANUAL.md) · [Español](USER_MANUAL_spa.md) · [Deutsch](USER_MANUAL_deu.md) · **Français** · [Italiano](USER_MANUAL_ita.md) · [日本語](USER_MANUAL_jpn.md) · [中文](USER_MANUAL_zho.md) · [Português](USER_MANUAL_por.md)
 
+**[Guide de câblage et de flashage](WIRING_AND_FLASHING_fra.md)**
+
 La logique d'un nœud pour la tête d'une machine de placement : pompe à vide et une vanne par buse (1 à 6), capteur de pression ou vacuostat, souffle d'air, Z et rotation de chaque buse, deux lumières et les interverrouillages. Le programme de placement planifie ; ce nœud exécuterait et refuse ce qui n'est pas sûr.
 
 État : **simulateur seulement. Aucun firmware à flasher, et rien n'a été relié à une pompe, une vanne, un capteur ou un moteur.**
@@ -39,7 +41,7 @@ ctest --test-dir build/host --output-on-failure
 
 Ce nœud n'a ni panneau web ni écran.
 
-## L'écran n'offre pas d'API. Il appelle EH3D-SERVER (port 18200) pour la flotte, les travaux et les arrêts ; entre autres :
+## Interfaces
 
 La logique du nœud répond à ces requêtes dans le simulateur ; aucun programme serveur ni firmware ne les sert encore. Une ligne JSON par réponse ; jeton en `Authorization: Bearer`. CONTRACT.md liste tous les champs.
 
@@ -151,6 +153,6 @@ Refus des requêtes :
 - Le module du serveur n'utilise pas encore ce nœud ; pas de caméra ici.
 - HTTP en clair : réseau d'atelier seulement.
 
-## Affichage, tactile, son, carte, entrée d'arrêt, réseau, liaison serveur, mise à jour et retour arrière : rien n'a tourné sur un module.
+## Pas essayé sur du matériel
 
 Rien. Les essais d'établi H-01 à H-16 de HARDWARE.md disent quoi faire sur la première tête réelle.

@@ -2,6 +2,8 @@
 
 [English](USER_MANUAL.md) · [Español](USER_MANUAL_spa.md) · [Deutsch](USER_MANUAL_deu.md) · [Français](USER_MANUAL_fra.md) · [Italiano](USER_MANUAL_ita.md) · **日本語** · [中文](USER_MANUAL_zho.md) · [Português](USER_MANUAL_por.md)
 
+**[配線と書き込みのガイド](WIRING_AND_FLASHING_jpn.md)**
+
 ピックアンドプレース機のヘッド用ノードのロジックです。真空ポンプとノズルごとの弁（1〜6）、圧力センサーまたは真空スイッチ、エアブロー、各ノズルの Z と回転、2 系統の照明とインターロック。ピックアンドプレースのプログラムが計画し、このノードが実行して安全でないものを拒否します。
 
 状況: **シミュレーターのみです。書き込むファームウェアはなく、ポンプ、弁、センサー、モーターに接続したこともありません。**
@@ -39,7 +41,7 @@ ctest --test-dir build/host --output-on-failure
 
 このノードには Web パネルも画面もありません。
 
-## 画面は API を提供しません。機器一覧、ジョブ、停止のために EH3D-SERVER（ポート 18200）を呼びます。主なリクエスト:
+## インターフェース
 
 これらのリクエストはシミュレーター内のノードロジックが応答します。まだどのサーバープログラムもファームウェアも提供していません。応答は 1 行の JSON、トークンは `Authorization: Bearer`。全項目は CONTRACT.md。
 
@@ -151,6 +153,6 @@ ctest --test-dir build/host --output-on-failure
 - サーバーのプラグインはまだこのノードを使いません。カメラはありません。
 - 平文 HTTP: 工房内ネットワーク限定。
 
-## 表示、タッチ、音、カード、停止入力、ネットワーク、サーバー接続、更新とロールバック: どれもモジュール上で動かしたことはありません。
+## 実機で未確認
 
 すべてです。HARDWARE.md の作業台テスト H-01〜H-16 が最初の実機ヘッドで行うことを示します。

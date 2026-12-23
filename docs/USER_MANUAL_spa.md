@@ -2,6 +2,8 @@
 
 [English](USER_MANUAL.md) · **Español** · [Deutsch](USER_MANUAL_deu.md) · [Français](USER_MANUAL_fra.md) · [Italiano](USER_MANUAL_ita.md) · [日本語](USER_MANUAL_jpn.md) · [中文](USER_MANUAL_zho.md) · [Português](USER_MANUAL_por.md)
 
+**[Guía de cableado y grabación](WIRING_AND_FLASHING_spa.md)**
+
 La lógica de un nodo para el cabezal de una máquina pick and place: bomba de vacío y una válvula por boquilla (1 a 6), sensor de presión o vacuostato, soplo de aire, Z y giro de cada boquilla, dos luces y los enclavamientos. El programa pick and place planifica; este nodo ejecutaría y rechaza lo que no es seguro.
 
 Estado: **solo simulador. No hay firmware que grabar, y no se ha conectado a ninguna bomba, válvula, sensor ni motor.**
@@ -39,7 +41,7 @@ ctest --test-dir build/host --output-on-failure
 
 Este nodo no tiene panel web ni pantalla.
 
-## La pantalla no ofrece API. Llama a EH3D-SERVER (puerto 18200) para la flota, los trabajos y las paradas; entre sus peticiones:
+## Interfaces
 
 Estas peticiones las responde la lógica del nodo en el simulador; ningún programa servidor ni firmware las sirve aún. Una línea JSON por respuesta; token como `Authorization: Bearer`. CONTRACT.md lista todos los campos.
 
@@ -151,6 +153,6 @@ Rechazos de las peticiones:
 - El plugin del servidor aún no usa este nodo; aquí no hay cámara.
 - HTTP en claro: solo red de taller.
 
-## Pantalla, táctil, sonido, tarjeta, entrada de paro, red, conexión con el servidor, actualización y vuelta atrás: nada ha funcionado en un módulo.
+## Sin probar en hardware
 
 Nada. Las pruebas de banco H-01 a H-16 de HARDWARE.md dicen qué ejecutar en el primer cabezal real.

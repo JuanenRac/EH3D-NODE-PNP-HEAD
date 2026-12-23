@@ -1,0 +1,67 @@
+# EH3D-NODE-PNP-HEAD: guida al cablaggio e alla programmazione
+
+[English](WIRING_AND_FLASHING.md) · [Español](WIRING_AND_FLASHING_spa.md) · [Deutsch](WIRING_AND_FLASHING_deu.md) · [Français](WIRING_AND_FLASHING_fra.md) · **Italiano** · [日本語](WIRING_AND_FLASHING_jpn.md) · [中文](WIRING_AND_FLASHING_zho.md) · [Português](WIRING_AND_FLASHING_por.md)
+
+[Manuale utente](USER_MANUAL_ita.md)
+
+> **Nulla di quanto descritto qui è stato provato su una scheda, un modulo o una macchina.** Tutto viene dal codice sorgente, dalle sue impostazioni e dai file pubblicati. Verificare ogni pin con lo schema della scheda e con un multimetro, togliere l'utensile e tenere una mano sull'interruttore generale. Niente di questo è un sistema di sicurezza.
+
+*Traduzione non rivista da un madrelingua; fa fede la pagina inglese.*
+
+La logica del nodo per la testa di una pick and place.
+
+## 1. Cosa serve
+
+- Un computer con compilatore C++17 e CMake 3.16 o successivo. Nessun hardware.
+
+## 2. Scheda e alimentazione
+
+**Non esiste firmware per questo nodo: non c'è ancora nulla da programmare né da cablare.** La scheda di controllo (si prevede un modulo ESP32-S3), i driver, motori, sensori e alimentatore non sono scelti, e nessuna scheda è stata costruita.
+
+## 3. Cablaggio: ingressi e uscite
+
+Quanto segue è la forma preliminare dell'hardware ([HARDWARE.md](HARDWARE.md)), non uno schema di cablaggio:
+
+| Parte | Note |
+|---|---|
+| Pompa a vuoto e una valvola per ugello (1-6) | ognuna richiede il suo stadio di potenza |
+| Sensore di vuoto per ugello | sensore di pressione analogico o interruttore digitale |
+| Z e rotazione per ugello | motori non scelti |
+| Luci superiore e inferiore | driver LED PWM |
+
+Gli unici numeri di pin nelle impostazioni (`actuator_1_pin` - `actuator_4_pin`, `xy_clear_pin`, tutti `-1`) non comandano ancora nulla.
+
+## 4. Arresto fisico
+
+- **Non è definito alcun ingresso di arresto fisico.** La richiesta di arresto e lo stato sicuro sono software, eseguito in un simulatore.
+- In una macchina reale l'arresto di emergenza hardware deve interrompere da solo motori, pompa e azionamenti.
+
+## 5. Programmazione del firmware
+
+Non si pubblica alcun binario. La release 0.0.7 contiene il codice sorgente: scaricare `eh3d-node-pnp-head-0.0.7-source.zip` e `eh3d-node-pnp-head-0.0.7-source.zip.sha256` dall'ultima release di questo repository.
+
+Verificare il download in PowerShell. I due valori devono essere uguali; altrimenti non usare il file.
+
+```powershell
+(Get-FileHash .\eh3d-node-pnp-head-0.0.7-source.zip -Algorithm SHA256).Hash.ToLower()
+Get-Content .\eh3d-node-pnp-head-0.0.7-source.zip.sha256
+```
+
+## 6. Primo avvio
+
+Estrarre l'archivio e, nella sua cartella, compilare ed eseguire la logica con il simulatore:
+
+```powershell
+cmake -S tests -B build/host
+cmake --build build/host
+ctest --test-dir build/host --output-on-failure
+```
+
+## 7. Come verificare
+
+`ctest` deve riportare che tutti i test passano. Questo verifica la logica su un computer, nulla dell'hardware. Le prove al banco da fare quando ci sarà l'hardware sono in [HARDWARE.md](HARDWARE.md).
+
+## 8. Cosa non si sa
+
+- La scheda, tutti i pin, le tensioni, i connettori e l'alimentazione.
+- I motori, sensori e driver, e quindi ogni valore che ne dipende.

@@ -2,6 +2,8 @@
 
 [English](USER_MANUAL.md) · [Español](USER_MANUAL_spa.md) · [Deutsch](USER_MANUAL_deu.md) · [Français](USER_MANUAL_fra.md) · **Italiano** · [日本語](USER_MANUAL_jpn.md) · [中文](USER_MANUAL_zho.md) · [Português](USER_MANUAL_por.md)
 
+**[Guida al cablaggio e alla programmazione](WIRING_AND_FLASHING_ita.md)**
+
 La logica di un nodo per la testa di una macchina pick and place: pompa a vuoto e una valvola per ugello (da 1 a 6), sensore di pressione o vacuostato, soffio d'aria, Z e rotazione di ogni ugello, due luci e gli interblocchi. Il programma pick and place pianifica; questo nodo eseguirebbe e rifiuta ciò che non è sicuro.
 
 Stato: **solo simulatore. Non c'è firmware da scrivere e nulla è stato collegato a pompa, valvola, sensore o motore.**
@@ -39,7 +41,7 @@ ctest --test-dir build/host --output-on-failure
 
 Questo nodo non ha pannello web né schermo.
 
-## Lo schermo non offre API. Chiama EH3D-SERVER (porta 18200) per flotta, lavori e arresti; tra le richieste:
+## Interfacce
 
 A queste richieste risponde la logica del nodo nel simulatore; nessun programma server né firmware le serve ancora. Una riga JSON per risposta; token come `Authorization: Bearer`. CONTRACT.md elenca tutti i campi.
 
@@ -151,6 +153,6 @@ Rifiuti delle richieste:
 - Il plugin del server non usa ancora il nodo; qui non c'è telecamera.
 - HTTP in chiaro: solo rete di officina.
 
-## Display, touch, audio, scheda, ingresso di arresto, rete, collegamento al server, aggiornamento e ritorno: nulla ha funzionato su un modulo.
+## Non provato su hardware
 
 Nulla. Le prove al banco H-01 - H-16 di HARDWARE.md dicono cosa eseguire sulla prima testa reale.

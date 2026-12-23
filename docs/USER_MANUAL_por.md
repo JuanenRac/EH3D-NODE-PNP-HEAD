@@ -2,6 +2,8 @@
 
 [English](USER_MANUAL.md) · [Español](USER_MANUAL_spa.md) · [Deutsch](USER_MANUAL_deu.md) · [Français](USER_MANUAL_fra.md) · [Italiano](USER_MANUAL_ita.md) · [日本語](USER_MANUAL_jpn.md) · [中文](USER_MANUAL_zho.md) · **Português**
 
+**[Guia de cablagem e gravação](WIRING_AND_FLASHING_por.md)**
+
 A lógica de um nó para a cabeça de uma máquina pick and place: bomba de vácuo e uma válvula por bocal (1 a 6), sensor de pressão ou vacuostato, sopro de ar, Z e rotação de cada bocal, duas luzes e os encravamentos. O programa pick and place planeia; este nó executaria e recusa o que não é seguro.
 
 Estado: **só simulador. Não há firmware para gravar e nada foi ligado a bomba, válvula, sensor ou motor.**
@@ -39,7 +41,7 @@ ctest --test-dir build/host --output-on-failure
 
 Este nó não tem painel web nem ecrã.
 
-## O ecrã não oferece API. Chama o EH3D-SERVER (porta 18200) para frota, trabalhos e paragens; entre os pedidos:
+## Interfaces
 
 Estes pedidos são respondidos pela lógica do nó no simulador; nenhum programa servidor nem firmware os serve ainda. Uma linha JSON por resposta; token como `Authorization: Bearer`. CONTRACT.md lista todos os campos.
 
@@ -151,6 +153,6 @@ Recusas dos pedidos:
 - O plugin do servidor ainda não usa este nó; aqui não há câmara.
 - HTTP em claro: só rede de oficina.
 
-## Imagem, toque, som, cartão, entrada de paragem, rede, ligação ao servidor, atualização e recuo: nada correu num módulo.
+## Não experimentado em hardware
 
 Nada. Os ensaios de bancada H-01 a H-16 em HARDWARE.md dizem o que executar na primeira cabeça real.

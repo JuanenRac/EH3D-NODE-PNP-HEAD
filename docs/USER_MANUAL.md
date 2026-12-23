@@ -2,6 +2,8 @@
 
 **English** · [Español](USER_MANUAL_spa.md) · [Deutsch](USER_MANUAL_deu.md) · [Français](USER_MANUAL_fra.md) · [Italiano](USER_MANUAL_ita.md) · [日本語](USER_MANUAL_jpn.md) · [中文](USER_MANUAL_zho.md) · [Português](USER_MANUAL_por.md)
 
+**[Wiring and flashing guide](WIRING_AND_FLASHING.md)**
+
 The logic of a node for the head of a pick-and-place machine: vacuum pump and one valve per nozzle (1 to 6), pressure sensor or vacuum switch, puff of air, Z and rotation of each nozzle, two lights and the interlocks. The pick-and-place program plans; this node would carry out and refuse what is unsafe.
 
 Status: **simulator only. There is no firmware to flash, and nothing has been connected to a pump, valve, sensor or motor.**
@@ -39,7 +41,7 @@ ctest --test-dir build/host --output-on-failure
 
 There is no web panel and no screen for this node.
 
-## The screen offers no API. It calls EH3D-SERVER (port 18200) for the fleet, jobs and stops; among its requests:
+## Interfaces
 
 These requests are answered by the node logic in the simulator; no server program or firmware serves them yet. One line of JSON per answer; token as `Authorization: Bearer`. CONTRACT.md lists every field.
 
@@ -151,6 +153,6 @@ Refusals of the requests:
 - The server plugin does not use this node yet; no camera here.
 - Plain HTTP: workshop network only.
 
-## Display, touch, sound, card, stop input, network, server connection, update and rollback: nothing has run on a module.
+## Not tried on hardware
 
 Nothing. Bench tests H-01 to H-16 in HARDWARE.md say what to run on the first real head.
