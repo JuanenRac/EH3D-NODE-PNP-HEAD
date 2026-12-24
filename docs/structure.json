@@ -5,7 +5,7 @@
   "exempt": [],
   "tagline": {
     "en": "Two levels: the folders, and the files that carry the logic.",
-    "es": "Dos niveles: las carpetas y los ficheros que llevan la lógica.",
+    "es": "Dos niveles: las carpetas y los archivos que llevan la lógica.",
     "de": "Zwei Ebenen: die Ordner und die Dateien, die die Logik tragen.",
     "fr": "Deux niveaux : les dossiers et les fichiers qui portent la logique.",
     "it": "Due livelli: le cartelle e i file che portano la logica.",
@@ -24,7 +24,7 @@
           "tree_name": "head_config.hpp cfg_text.hpp",
           "desc": {
             "en": "the settings file and its safe defaults",
-            "es": "el fichero de ajustes y sus valores seguros",
+            "es": "el archivo de ajustes y sus valores seguros",
             "de": "die Einstellungsdatei und ihre sicheren Standardwerte",
             "fr": "le fichier de réglages et ses valeurs sûres",
             "it": "il file delle impostazioni e i suoi valori sicuri",
@@ -122,7 +122,7 @@
           "name": "test_config.cpp",
           "desc": {
             "en": "the settings file, the filter and the calibration",
-            "es": "el fichero de ajustes, el filtro y la calibración",
+            "es": "el archivo de ajustes, el filtro y la calibración",
             "de": "die Einstellungsdatei, der Filter und die Kalibrierung",
             "fr": "le fichier de réglages, le filtre et l'étalonnage",
             "it": "il file delle impostazioni, il filtro e la calibrazione",
