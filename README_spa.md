@@ -138,14 +138,14 @@ La versión vive en `eh3d.project.json` y cada versión tiene su entrada en [CHA
 ```text
 EH3D-NODE-PNP-HEAD/
 ├── core/
-│   ├── head_config.hpp cfg_text.hpp                                                                                                         el fichero de ajustes y sus valores seguros
+│   ├── head_config.hpp cfg_text.hpp                                                                                                         el archivo de ajustes y sus valores seguros
 │   ├── head.hpp                                                                                                                             boquillas, bomba y ejes; vacío analógico o digital; el bloqueo X/Y
 │   ├── head_node.hpp version.hpp                                                                                                            las palabras del nodo en la red
 │   ├── head_sim.hpp                                                                                                                         un cabezal en un ordenador: bomba, válvulas, piezas, sensores y presostatos
 │   └── json.hpp auth.hpp semver.hpp backoff.hpp task_health.hpp stored_load.hpp memory_budget.hpp net_text.hpp node_id.hpp civil_time.hpp   ayudantes simples compartidos por los nodos, iguales gracias a una herramienta
 ├── tests/
 │   ├── check.hpp CMakeLists.txt                                                                                                             el armazón de las pruebas y cómo se compilan
-│   ├── test_config.cpp                                                                                                                      el fichero de ajustes, el filtro y la calibración
+│   ├── test_config.cpp                                                                                                                      el archivo de ajustes, el filtro y la calibración
 │   ├── test_head.cpp                                                                                                                        el cabezal con bomba y sensores simulados: recogidas, pérdidas, bloqueos, estado seguro
 │   ├── test_sensor.cpp                                                                                                                      vacío analógico y digital, alarmas y el bloqueo X/Y
 │   └── test_node.cpp                                                                                                                        las palabras de la red, el token, el estado seguro y la página del contrato
