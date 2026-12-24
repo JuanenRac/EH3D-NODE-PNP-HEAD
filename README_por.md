@@ -53,7 +53,7 @@ Cada linha é uma parte deste repositório e a luz diz até onde chega hoje. É 
 |---|---|---|
 | Lógica e simulador | 🟡 | As regras do nó correm contra um simulador com semente fixa; 145 testes passam num computador. |
 | Contrato de rede | 🟡 | As palavras do nó estão escritas em docs/CONTRACT.md e um teste falha quando a página e as respostas diferem; o plugin do servidor ainda não usa este nó. |
-| Firmware | 🟠 | O firmware da placa ainda não está escrito: só foram importados os auxiliares simples da base partilhada. |
+| Firmware | 🟠 | Ainda não é construída nenhuma imagem de firmware: a camada sobre os pinos da placa só corre com pinos simulados. |
 | Hardware real | 🔴 | Nada correu em uma bomba, uma válvula, um sensor de pressão ou um eixo. |
 
 ## 🎯 Visão geral
@@ -174,7 +174,7 @@ EH3D-NODE-PNP-HEAD/
 
 **Limites conhecidos hoje**
 
-* Não há firmware, saída de bomba ou válvula, leitura de pressão nem controlador de eixos escritos; o vácuo e o ruído simulados são inventados. Como o controlador da máquina sabe que os bicos estão levantados não está decidido.
+* Não há imagem de firmware: as saídas, a leitura dos sensores, a linha dos bicos levantados e o controlador de eixo só correm com pinos simulados, e o vácuo e o ruído simulados são inventados. A cablagem dessa linha é uma definição e nada está ligado.
 
 **A seguir**
 

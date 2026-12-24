@@ -26,7 +26,7 @@ It is for the assembly of boards and of their components. It is not for taking u
 * No decision about the limits of a machine, its interlocks or its emergency stop (see below).
 * No handling of objects, no arms and no robots: this is the head of a machine that places components on boards.
 * No camera: the camera and the ring of light that look at the part belong to the camera node of the head; this node only has the two lights of the head.
-* No driver for a pump, a valve, a sensor or a motor yet: that is the firmware, which is not written.
+* No pump, valve, sensor or motor is driven yet: there is no firmware image, and the layer over the pins runs only with simulated pins.
 
 ## What it never decides
 

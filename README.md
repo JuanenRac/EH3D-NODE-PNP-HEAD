@@ -53,7 +53,7 @@ Each line is one part of this repository and the light says how far it is today.
 |---|---|---|
 | Logic and simulator | 🟡 | The rules of the node run against a simulator with a fixed seed; 145 tests pass on a computer. |
 | Network contract | 🟡 | The words of the node are written in docs/CONTRACT.md and a test fails when the page and the answers differ; the server's plugin does not use this node yet. |
-| Firmware | 🟠 | The firmware for the board is not written yet: only the plain helpers of the shared base are imported. |
+| Firmware | 🟠 | No firmware image is built yet: the layer over the pins of the board runs only with simulated pins. |
 | Real hardware | 🔴 | Nothing has run on a pump, a valve, a pressure sensor or an axis. |
 
 ## 🎯 Overview
@@ -174,7 +174,7 @@ EH3D-NODE-PNP-HEAD/
 
 **Known limits today**
 
-* No firmware, pump or valve output, pressure reading or axis driver is written; the simulated vacuum and noise are made up. How the controller of the machine learns that the nozzles are lifted is not decided.
+* There is no firmware image: the outputs, the reading of the sensors, the line of the lifted nozzles and the axis driver run only with simulated pins, and the simulated vacuum and noise are made up. The wiring of that line is a setting and nothing is wired.
 
 **Next**
 

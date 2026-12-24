@@ -53,7 +53,7 @@ Cada línea es una parte de este repositorio y la luz dice hasta dónde llega ho
 |---|---|---|
 | Lógica y simulador | 🟡 | Las reglas del nodo se ejecutan contra un simulador con semilla fija; pasan 145 pruebas en un ordenador. |
 | Contrato de red | 🟡 | Las palabras del nodo están en docs/CONTRACT.md y una prueba falla si la página y las respuestas difieren; el plugin del servidor todavía no usa este nodo. |
-| Firmware | 🟠 | El firmware de la placa aún no está escrito: solo se han importado los ayudantes simples de la base compartida. |
+| Firmware | 🟠 | Todavía no se construye ninguna imagen de firmware: la capa sobre los pines de la placa solo funciona con pines simulados. |
 | Hardware real | 🔴 | Nada se ha ejecutado en una bomba, una válvula, un sensor de presión o un eje. |
 
 ## 🎯 Resumen
@@ -174,7 +174,7 @@ EH3D-NODE-PNP-HEAD/
 
 **Límites conocidos hoy**
 
-* No hay firmware, salida de bomba o válvula, lectura de presión ni controlador de eje escritos; el vacío y el ruido simulados son inventados. Cómo sabe el controlador de la máquina que las boquillas están levantadas no está decidido.
+* No hay imagen de firmware: las salidas, la lectura de los sensores, la línea de las boquillas levantadas y el controlador de eje solo funcionan con pines simulados, y el vacío y el ruido simulados son inventados. El cableado de esa línea es un ajuste y no hay nada cableado.
 
 **Siguiente**
 

@@ -53,7 +53,7 @@ Jede Zeile ist ein Teil dieses Repositorys, und die Ampel sagt, wie weit er heut
 |---|---|---|
 | Logik und Simulator | 🟡 | Die Regeln des Knotens laufen gegen einen Simulator mit festem Seed; 145 Tests bestehen auf einem Rechner. |
 | Netzwerkvertrag | 🟡 | Die Worte des Knotens stehen in docs/CONTRACT.md und ein Test schlägt fehl, wenn Seite und Antworten abweichen; das Plugin des Servers nutzt diesen Knoten noch nicht. |
-| Firmware | 🟠 | Die Firmware für die Platine ist noch nicht geschrieben: nur die einfachen Helfer der gemeinsamen Basis sind importiert. |
+| Firmware | 🟠 | Es wird noch kein Firmware-Abbild gebaut: die Schicht über den Pins der Platine läuft nur mit simulierten Pins. |
 | Echte Hardware | 🔴 | Auf einer Pumpe, einem Ventil, einem Drucksensor oder einer Achse ist noch nichts gelaufen. |
 
 ## 🎯 Überblick
@@ -174,7 +174,7 @@ EH3D-NODE-PNP-HEAD/
 
 **Bekannte Grenzen heute**
 
-* Es sind weder Firmware noch Pumpen- oder Ventilausgang, Druckmessung oder Achstreiber geschrieben; das simulierte Vakuum und das Rauschen sind erfunden. Wie die Steuerung der Maschine erfährt, dass die Düsen angehoben sind, ist nicht entschieden.
+* Es gibt kein Firmware-Abbild: die Ausgänge, das Lesen der Sensoren, die Leitung der angehobenen Düsen und der Achstreiber laufen nur mit simulierten Pins, und das simulierte Vakuum und das Rauschen sind erfunden. Die Verdrahtung dieser Leitung ist eine Einstellung, und nichts ist verdrahtet.
 
 **Als Nächstes**
 

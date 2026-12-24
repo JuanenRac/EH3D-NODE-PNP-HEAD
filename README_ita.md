@@ -53,7 +53,7 @@ Ogni riga è una parte di questo repository e il semaforo dice a che punto è og
 |---|---|---|
 | Logica e simulatore | 🟡 | Le regole del nodo girano contro un simulatore con seme fisso; 145 test superati su un computer. |
 | Contratto di rete | 🟡 | Le parole del nodo sono scritte in docs/CONTRACT.md e un test fallisce quando pagina e risposte differiscono; il plugin del server non usa ancora questo nodo. |
-| Firmware | 🟠 | Il firmware della scheda non è ancora scritto: sono importati solo gli aiuti semplici della base condivisa. |
+| Firmware | 🟠 | Non viene ancora costruita alcuna immagine del firmware: lo strato sopra i pin della scheda gira solo con pin simulati. |
 | Hardware reale | 🔴 | Nulla è girato su una pompa, una valvola, un sensore di pressione o un asse. |
 
 ## 🎯 Panoramica
@@ -174,7 +174,7 @@ EH3D-NODE-PNP-HEAD/
 
 **Limiti noti oggi**
 
-* Non sono scritti firmware, uscita di pompa o valvola, lettura di pressione né driver degli assi; il vuoto e il rumore simulati sono inventati. Come il controllore della macchina sappia che gli ugelli sono alzati non è deciso.
+* Non esiste un'immagine del firmware: le uscite, la lettura dei sensori, la linea degli ugelli alzati e il driver degli assi girano solo con pin simulati, e il vuoto e il rumore simulati sono inventati. Il cablaggio di quella linea è un'impostazione e nulla è cablato.
 
 **Prossimi passi**
 
