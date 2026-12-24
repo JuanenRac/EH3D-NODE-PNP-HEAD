@@ -34,6 +34,8 @@ public:
     virtual std::uint32_t now_ms() const = 0;
     virtual void wait(std::uint32_t ms) = 0;
     virtual void read_raw(double* raw, int n) = 0;
+    /// The level of the pin of the stop button: true while the loop is open (pressed or broken). A board that cannot read it answers true, the safe side.
+    virtual bool read_stop_level(int pin) { (void)pin; return true; }
     /// Called every 10 ms while a command waits (a move, a vacuum, a puff): the transport hands to Node::handle what arrived in the meantime, so that the server is heard
     /// during a long wait. A transport that delivers nothing here leaves the node deaf while it waits, and a wait longer than link_lost_ms ends in the safe state.
     virtual void listen() {}
@@ -65,6 +67,17 @@ public:
     bool stuck_on[kMaxNozzles] = {false, false, false, false, false, false};   // the switch says vacuum whatever the pressure is
     double sensor_zero = 0.0;     // the real zero and scale of the sensors (what a calibration finds)
     double sensor_scale = 0.1;
+    // the stop button: a normally closed contact to ground. Either of the two opens the loop
+    bool stop_button_pressed = false;
+    bool stop_wire_broken = false;
+    int stop_bounce_ms = 0;      // after a change the level flickers for this long
+
+    bool read_stop_level(int) override {
+        const bool open = stop_button_pressed || stop_wire_broken;
+        if (open != stop_was_open_) { stop_was_open_ = open; stop_changed_ms_ = now_; stop_changed_ = true; }
+        if (stop_changed_ && now_ - stop_changed_ms_ < static_cast<std::uint32_t>(stop_bounce_ms)) return (rng_.next() & 1u) != 0;
+        return open;
+    }
 
     std::uint32_t now_ms() const override { return now_; }
 
@@ -124,6 +137,9 @@ private:
     int bounce_left_[kMaxNozzles] = {0, 0, 0, 0, 0, 0};
     const Head* head_ = nullptr;
     std::uint32_t now_ = 1000;
+    bool stop_was_open_ = false;
+    bool stop_changed_ = false;
+    std::uint32_t stop_changed_ms_ = 0;
     double vac_[kMaxNozzles] = {0, 0, 0, 0, 0, 0};
     double last_[kMaxNozzles] = {0, 0, 0, 0, 0, 0};
 };

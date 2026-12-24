@@ -84,6 +84,7 @@ En `head.cfg`; un valor fuera de rango o una clave desconocida se informa y qued
 | `link_lost_ms` | `2000` | Silencio del servidor antes del estado seguro. |
 | `safe_vacuum / safe_z_retract` | `off / 1` | Vacío `off` o `hold`; subir boquillas. |
 | `open_stop / open_stop_gap_ms` | `1 / 250` | Parada sin token y su límite de frecuencia. |
+| `stop_input / stop_pin / stop_release_ms` | `off / -1 / 50` | Botón de parada: `off` o `nc` (un cable roto para), su pin y cuánto debe seguir cerrado el lazo. |
 | `token_brake_tries` | `5` | Tokens erróneos antes de bloquear un origen. |
 
 ## Seguridad y comportamiento de parada
@@ -93,6 +94,7 @@ En `head.cfg`; un valor fuera de rango o una clave desconocida se informa y qued
 - Una parada no suelta la pieza y por defecto no necesita token.
 - Una boquilla en fallo o en estado seguro nunca baja; subir está permitido.
 - El permiso de X e Y solo con todas las boquillas arriba; mientras tanto ninguna baja.
+- Botón de parada opcional (contacto NC, `stop_input = nc` y `stop_pin`, desactivado de fábrica): una pulsación o un cable roto pone el cabezal en estado seguro al instante, sin ningún movimiento, y queda enclavada hasta que el lazo se cierre y se envíe `POST /api/ack`. Solo en simulador: sin probar en placa.
 - **No es un sistema de seguridad**: el paro de emergencia y los límites son de la máquina.
 
 ## Códigos de error
@@ -115,6 +117,7 @@ Códigos de autocomprobación (en `selfcheck_codes`; el veredicto es `ok`, `warn
 | `HEAD-S02` | Sensor congelado; fallo. |
 | `HEAD-P01` | Bomba demasiado tiempo; fallo. |
 | `HEAD-L01` | Cabezal en estado seguro. |
+| `HEAD-E01` | Botón de parada pulsado o lazo abierto (enclavado). |
 | `HEAD-T01` | Comprobación inicial: sensor en reposo erróneo. |
 | `HEAD-T02` | Comprobación inicial: vacío insuficiente. |
 | `HEAD-T03` | Comprobación inicial: queda vacío al cerrar. |

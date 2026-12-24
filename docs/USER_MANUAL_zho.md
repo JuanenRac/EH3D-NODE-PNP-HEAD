@@ -84,6 +84,7 @@ ctest --test-dir build/host --output-on-failure
 | `link_lost_ms` | `2000` | 服务器静默多久进入安全状态。 |
 | `safe_vacuum / safe_z_retract` | `off / 1` | 真空 `off` 或 `hold`；抬起吸嘴。 |
 | `open_stop / open_stop_gap_ms` | `1 / 250` | 无令牌停止及其频率限制。 |
+| `stop_input / stop_pin / stop_release_ms` | `off / -1 / 50` | 停止按钮：`off` 或 `nc`（断线即停）、引脚，以及回路需保持闭合的时间。 |
 | `token_brake_tries` | `5` | 锁定前允许的错误令牌次数。 |
 
 ## 安全与停机行为
@@ -93,6 +94,7 @@ ctest --test-dir build/host --output-on-failure
 - 停止不会放掉元件，默认无需令牌。
 - 有故障或处于安全状态的吸嘴不会下降；上升允许。
 - 只有全部吸嘴抬起才允许 XY 移动；移动期间禁止下降。
+- 可选停止按钮（常闭触点，`stop_input = nc` 和 `stop_pin`，默认关闭）：按下或断线时机头立即进入安全状态且不做任何运动，并保持锁定，直到回路闭合并发送 `POST /api/ack`。仅在模拟器中验证，未在电路板上试过。
 - **不是安全系统**：急停和限位属于机器本身。
 
 ## 错误代码
@@ -115,6 +117,7 @@ ctest --test-dir build/host --output-on-failure
 | `HEAD-S02` | 传感器读数冻结；故障。 |
 | `HEAD-P01` | 泵运行过久；故障。 |
 | `HEAD-L01` | 机头处于安全状态。 |
+| `HEAD-E01` | 停止按钮被按下或回路断开（锁定）。 |
 | `HEAD-T01` | 开机检查：静止读数异常。 |
 | `HEAD-T02` | 开机检查：真空不足。 |
 | `HEAD-T03` | 开机检查：关阀后真空不消失。 |

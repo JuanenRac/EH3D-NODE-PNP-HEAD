@@ -21,6 +21,8 @@
 //    and gets it only when every nozzle is raised; while it has it, no nozzle is lowered under that height. rotate_min_z_mm is for turning and is not used for this.
 //  * When the server is not heard for link_lost_ms the head is in its safe state: the pump stops, the valves close (unless safe_vacuum is hold), any move stops, the nozzles
 //    go up and the lights go out, also in the middle of a command. Nothing moves down or takes a part until a person acknowledges.
+//  * The physical stop button (core/stop_input.hpp, off by default) puts the head in its safe state at once, with NO move at all: nothing goes up either and no puff is made.
+//    It stays so until the loop is closed again and a person acknowledges.
 #pragma once
 
 #include <cmath>
@@ -86,7 +88,7 @@ inline const char* alarm_code(Alarm a) {
 inline std::vector<const char*> all_alarm_codes() { return {"HEAD-V01", "HEAD-V02", "HEAD-S01", "HEAD-S02"}; }
 
 /// Every code a nozzle can hold, and the one of the safe state, for the page of the contract and its test.
-inline std::vector<const char*> all_fault_codes() { return {"HEAD-V02", "HEAD-P01", "HEAD-S01", "HEAD-S02", "HEAD-L01"}; }
+inline std::vector<const char*> all_fault_codes() { return {"HEAD-V02", "HEAD-P01", "HEAD-S01", "HEAD-S02", "HEAD-L01", "HEAD-E01"}; }
 
 struct Result {
     bool ok = true;
@@ -138,6 +140,15 @@ public:
     int light_down() const { return light_down_; }
     bool calibrated() const { return calibrated_; }
     std::uint32_t pump_run_ms() const { return pump_run_ms_; }
+    bool stop_open() const { return stop_.open(); }
+    bool stop_latched() const { return stop_.latched(); }
+
+    /// A reading of the stop button (true: the loop is open). The first open reading trips the stop.
+    void stop_reading(bool level_high, std::uint32_t now_ms) {
+        if (!stop_.update(level_high, now_ms, static_cast<std::uint32_t>(cfg_.stop_release_ms))) return;
+        xy_moving_ = false;
+        enter_safe("stop_input");
+    }
 
     /// The server was heard (a request with the token): from now on its silence is watched. The silence before it is judged first: an order that arrives after a gap that was
     /// already too long (the task that watches did not run) does not hide the loss.
@@ -205,6 +216,7 @@ public:
     Result move_z(int n, double mm) {
         if (!valid(n)) return no("bad_nozzle");
         if (!(mm >= cfg_.z_min_mm && mm <= cfg_.z_max_mm)) return no("out_of_range");
+        if (stop_.latched()) return no("safe_state");  // a physical stop: no move, not even up
         Nozzle& z = at(n);
         const bool down = mm < z.z_target - 1e-9;
         // while the machine moves in X and Y with the nozzles up, none of them goes under the height where they count as raised
@@ -279,7 +291,9 @@ public:
     Result ack(int n, std::uint32_t now) {
         if (n == 0) {
             if (!safe_) return Result{true, "not_held"};
+            if (stop_.open()) return no("stop_pressed");
             if (!watching_ || now - last_heard_ > static_cast<std::uint32_t>(cfg_.link_lost_ms)) return no("still_active");
+            stop_.reset();
             safe_ = false;
             safe_reason_ = "none";
             xy_moving_ = false;  // a person has looked at the head: the permission to move in X and Y is asked for again
@@ -437,8 +451,9 @@ private:
                 z.valve = false;
                 z.blow = false;
             }
-            // whatever was moving stops where it is; only the way up to the safe height goes on
-            z.z_target = cfg_.safe_z_retract && z.z < cfg_.z_safe_mm ? cfg_.z_safe_mm : z.z;
+            // whatever was moving stops where it is; only the way up to the safe height goes on, and not after a physical stop
+            z.z_target = cfg_.safe_z_retract && !stop_.latched() && z.z < cfg_.z_safe_mm ? cfg_.z_safe_mm : z.z;
+            if (stop_.latched()) z.blow = false;
             z.a_target = z.a;
         }
         light_up_ = 0;
@@ -498,6 +513,7 @@ private:
     int light_up_ = 0, light_down_ = 0;
     bool calibrated_ = false;
     bool xy_moving_ = false;
+    StopInput stop_;
 };
 
 }  // namespace pnp_head

@@ -84,6 +84,7 @@ In `head.cfg`; un valore fuori intervallo o una chiave ignota è segnalato e res
 | `link_lost_ms` | `2000` | Silenzio del server prima dello stato sicuro. |
 | `safe_vacuum / safe_z_retract` | `off / 1` | Vuoto `off` o `hold`; alzare gli ugelli. |
 | `open_stop / open_stop_gap_ms` | `1 / 250` | Arresto senza token e limite di frequenza. |
+| `stop_input / stop_pin / stop_release_ms` | `off / -1 / 50` | Pulsante di arresto: `off` o `nc` (un filo rotto ferma), il suo pin e per quanto l'anello deve restare chiuso. |
 | `token_brake_tries` | `5` | Token errati prima del blocco. |
 
 ## Sicurezza e comportamento all'arresto
@@ -93,6 +94,7 @@ In `head.cfg`; un valore fuori intervallo o una chiave ignota è segnalato e res
 - Un arresto non fa cadere il pezzo e di fabbrica non richiede token.
 - Un ugello guasto o in stato sicuro non scende mai; salire è consentito.
 - Permesso X/Y solo con tutti gli ugelli alzati; intanto nessuno scende.
+- Pulsante di arresto facoltativo (contatto NC, `stop_input = nc` e `stop_pin`, spento di fabbrica): una pressione o un filo rotto porta subito la testa nello stato sicuro, senza alcun movimento, e resta memorizzato finché l'anello non è chiuso e non si invia `POST /api/ack`. Solo simulatore: non provato su scheda.
 - **Non è un sistema di sicurezza**: arresto di emergenza e limiti sono della macchina.
 
 ## Codici di errore
@@ -115,6 +117,7 @@ Codici di autodiagnosi (in `selfcheck_codes`; il verdetto è `ok`, `warn` o `fai
 | `HEAD-S02` | Sensore bloccato; guasto. |
 | `HEAD-P01` | Pompa troppo a lungo; guasto. |
 | `HEAD-L01` | Testa in stato sicuro. |
+| `HEAD-E01` | Pulsante di arresto premuto o anello aperto (memorizzato). |
 | `HEAD-T01` | Controllo iniziale: sensore a riposo errato. |
 | `HEAD-T02` | Controllo iniziale: vuoto insufficiente. |
 | `HEAD-T03` | Controllo iniziale: vuoto resta dopo la chiusura. |

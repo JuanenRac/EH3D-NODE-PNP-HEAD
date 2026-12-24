@@ -29,11 +29,13 @@ Das Folgende ist die vorläufige Form der Hardware ([HARDWARE.md](HARDWARE.md)),
 | Z und Drehung je Düse | Motoren nicht gewählt |
 | Licht oben und unten | PWM-LED-Treiber |
 
-Die einzigen Pinnummern in den Einstellungen (`actuator_1_pin` bis `actuator_4_pin`, `xy_clear_pin`, alle `-1`) steuern noch nichts.
+Die einzigen Pinnummern in den Einstellungen (`actuator_1_pin` bis `actuator_4_pin`, `xy_clear_pin`, `stop_pin`, alle `-1`) steuern noch nichts.
 
 ## 4. Physischer Stopp
 
-- **Es ist kein physischer Stoppeingang definiert.** Stoppbefehl und sicherer Zustand sind Software in einem Simulator.
+- **Optionaler Stopptaster, ab Werk aus.** `stop_input = nc` und `stop_pin = <GPIO>` (ab Werk `off` und `-1`). Einen Öffner (NC) zwischen diesen Pin und GND schalten; der Pin braucht einen Pull-up (3,3 V). Kreis geschlossen: der Knoten arbeitet. Taster gedrückt, Kabelbruch oder Stecker gezogen: der Knoten stoppt.
+- Beim Auslösen bleibt jede Bewegung stehen, wo sie ist (auch nichts fährt hoch), die Ventile schließen und die Pumpe stoppt (außer bei `safe_vacuum = hold`), Luftstöße enden, Aktoren, Dosierer und Licht gehen aus, und der Stopp bleibt verriegelt. Das Loslassen quittiert nichts: den Kreis `stop_release_ms` (50) lang geschlossen lassen und `POST /api/ack` mit Token senden.
+- Mit `stop_input = nc` ohne Pin bleibt der Knoten gestoppt. **Nie auf einer Platine erprobt, und es gibt noch keine Firmware, heute wird also kein Pin gelesen**; nur der Simulator hat es ausgeführt. Der Prüfstandstest ist H-17 in [HARDWARE.md](HARDWARE.md).
 - An einer echten Maschine muss der Hardware-Not-Halt Motoren, Pumpe und Antriebe selbst abschalten.
 
 ## 5. Flashen

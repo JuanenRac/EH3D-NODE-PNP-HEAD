@@ -84,6 +84,7 @@ In `head.cfg`; a value out of range or an unknown key is reported and the defaul
 | `link_lost_ms` | `2000` | Silence of the server before the safe state. |
 | `safe_vacuum / safe_z_retract` | `off / 1` | `off` or `hold` the vacuum; raise the nozzles. |
 | `open_stop / open_stop_gap_ms` | `1 / 250` | Stop without token and its rate limit. |
+| `stop_input / stop_pin / stop_release_ms` | `off / -1 / 50` | Stop button: `off` or `nc` (broken wire stops), its pin, and how long the loop must stay closed. |
 | `token_brake_tries` | `5` | Wrong tokens before a source is blocked. |
 
 ## Safety and stop behaviour
@@ -93,6 +94,7 @@ In `head.cfg`; a value out of range or an unknown key is reported and the defaul
 - A stop does not drop a part and by default needs no token.
 - A faulted or safe nozzle is never lowered; going up is allowed.
 - X and Y permission only with every nozzle raised; meanwhile no nozzle is lowered.
+- Optional stop button (NC contact, `stop_input = nc` and `stop_pin`, off by default): a press or a broken wire puts the head in its safe state at once, with no move at all, and latches until the loop is closed and `POST /api/ack` is sent. Simulator only: not tried on a board.
 - **Not a safety system**: the emergency stop and limits belong to the machine.
 
 ## Error codes
@@ -115,6 +117,7 @@ Self-check codes (in `selfcheck_codes`; the verdict is `ok`, `warn` or `fail`):
 | `HEAD-S02` | Sensor frozen; fault. |
 | `HEAD-P01` | Pump ran too long; fault. |
 | `HEAD-L01` | Head in safe state. |
+| `HEAD-E01` | Stop button pressed or its loop open (latched). |
 | `HEAD-T01` | Start check: sensor at rest wrong. |
 | `HEAD-T02` | Start check: not enough vacuum. |
 | `HEAD-T03` | Start check: vacuum stays after closing. |

@@ -16,8 +16,12 @@ Always answered, with or without the token. One line of JSON.
 | `version` | text | the version of the firmware |
 | `nozzle_count` | number | the nozzles of the head, from the settings |
 | `safe` | bool | the head is in its safe state: it lost the server and moves nothing down or takes nothing until a person acknowledges |
-| `safe_reason` | text | `server_lost`, or `none` |
-| `safe_code` | text | `HEAD-L01` while the head is safe, else `none` |
+| `safe_reason` | text | `server_lost`, `stop_input`, or `none` |
+| `safe_code` | text | `HEAD-E01` while the physical stop is latched, `HEAD-L01` while the head is safe for another reason, else `none` |
+| `stop_input` | text | the setting of the stop button: `off` or `nc` |
+| `stop_pin` | number | its pin, -1 for none |
+| `stop_open` | bool | the loop counts as open now: pressed, broken, or closed for less than `stop_release_ms` |
+| `stop_latched` | bool | the physical stop was tripped and nobody has reset it |
 | `link_lost_ms` | number | milliseconds without a request with the token after which the head is safe: the setting `link_lost_ms` it runs with (500 to 600000), said with or without the token |
 | `pump` | bool | the pump is running |
 | `pump_run_s` | number | seconds the pump has run without a stop |
@@ -150,6 +154,7 @@ A nozzle that holds a fault takes no pick and no turn, and is not lowered, until
 | `HEAD-S01` | the sensor reads what cannot be real: a number out of range, or a level that is neither high nor low |
 | `HEAD-S02` | the sensor is frozen: a number that does not change at all for `pressure_stuck_ms` while its valve is open, or a switch that says vacuum with nothing pulling |
 | `HEAD-L01` | not a fault of a nozzle: the code of the safe state of the head, given as `safe_code` |
+| `HEAD-E01` | not a fault of a nozzle: the physical stop button was tripped, given as `safe_code` |
 
 ## The interlocks and the safe state
 
@@ -161,6 +166,15 @@ A nozzle that holds a fault takes no pick and no turn, and is not lowered, until
 * A move, a pick or a puff that lasts longer than `link_lost_ms` does not by itself make the head safe: while the node waits it goes on listening, and a request with the token (a read on a second connection) counts as the server being heard. The watch is the same: if nothing is heard for `link_lost_ms` in the middle of an order, the head is safe at once, the move stops there (the nozzle only goes on up to `z_safe_mm`, unless `safe_z_retract` is off) and the order is answered `safe_state`. A task that did not run for that long is judged the same way before anything new is heard. It is also judged before a request counts: the order that ends a silence that was already too long is refused like any other in the safe state.
 * While an order waits, reads are answered, `POST /api/stop` and `POST /api/xy?moving=0` are carried out, and any other order is answered `409` with `busy`.
 * The firmware is not written yet: the way it must serve the network while it waits (`Io::listen` in `core/head_sim.hpp`) has only run in the simulator.
+
+## The physical stop button
+
+`stop_input` is `off` (the default) or `nc`: a normally closed contact from `stop_pin` to ground, read through a pull-up, so a press, a broken wire and an unplugged connector all read as an open loop. A value of `stop_input` that cannot be read counts as `nc`, and `nc` with no pin holds the head stopped. The pin of the button is taken from any actuator or from the line of the lifted nozzles that named it.
+
+* An open loop trips at the first reading: the head is safe (`safe_reason` `stop_input`), every move stops where it is (nothing goes up either), the puffs end, the valves close and the pump stops (unless `safe_vacuum` is `hold`), the actuators, the dispenser and the lights go off, and no order that moves or energizes something is accepted.
+* The trip is latched. `POST /api/ack` (with no `n`) resets it, and is refused with `stop_pressed` until the loop has been closed for `stop_release_ms`.
+* The pin is read at the start, every 10 ms while time passes and before every request. It is not a safety system: the cut of the power of the machine must not depend on this node.
+* Checked on the simulator only: no board has read this pin.
 
 ## The simulator
 

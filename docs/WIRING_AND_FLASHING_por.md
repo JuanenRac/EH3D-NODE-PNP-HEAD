@@ -29,11 +29,13 @@ O que se segue é a forma preliminar do hardware ([HARDWARE.md](HARDWARE.md)), n
 | Z e rotação por bico | motores por escolher |
 | Luzes superior e inferior | controladores LED por PWM |
 
-Os únicos números de pino nas definições (`actuator_1_pin` a `actuator_4_pin`, `xy_clear_pin`, todos `-1`) ainda não comandam nada.
+Os únicos números de pino nas definições (`actuator_1_pin` a `actuator_4_pin`, `xy_clear_pin`, `stop_pin`, todos `-1`) ainda não comandam nada.
 
 ## 4. Paragem física
 
-- **Não está definida nenhuma entrada de paragem física.** O pedido de paragem e o estado seguro são software, executado num simulador.
+- **Botão de paragem opcional, desligado de origem.** `stop_input = nc` e `stop_pin = <GPIO>` (de origem `off` e `-1`). Ligue um contacto normalmente fechado (NC) entre esse pino e GND; o pino precisa de pull-up (3,3 V). Circuito fechado: o nó trabalha. Botão premido, fio partido ou conector solto: o nó para.
+- Ao disparar, todo o movimento para onde está (nada sobe), as válvulas fecham e a bomba para (salvo `safe_vacuum = hold`), os sopros terminam, atuadores, doseador e luzes apagam-se e a paragem fica retida. Largar o botão não reconhece nada: mantenha o circuito fechado durante `stop_release_ms` (50) e envie `POST /api/ack` com o token.
+- Com `stop_input = nc` e sem pino, o nó fica parado. **Nunca foi experimentado numa placa e ainda não há firmware, por isso hoje não se lê nenhum pino**; só o simulador o executou. O ensaio de bancada é o H-17 de [HARDWARE.md](HARDWARE.md).
 - Numa máquina real a paragem de emergência física tem de cortar motores, bomba e variadores por si mesma.
 
 ## 5. Gravação do firmware

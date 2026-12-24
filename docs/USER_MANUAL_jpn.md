@@ -84,6 +84,7 @@ ctest --test-dir build/host --output-on-failure
 | `link_lost_ms` | `2000` | 安全状態に入るまでのサーバー無通信時間。 |
 | `safe_vacuum / safe_z_retract` | `off / 1` | 真空 `off` か `hold`。ノズルを上げる。 |
 | `open_stop / open_stop_gap_ms` | `1 / 250` | トークンなし停止と頻度制限。 |
+| `stop_input / stop_pin / stop_release_ms` | `off / -1 / 50` | 停止ボタン：`off` または `nc`（断線で停止）、ピン、回路が閉じている必要がある時間。 |
 | `token_brake_tries` | `5` | ロックするまでの誤トークン数。 |
 
 ## 安全と停止時の動作
@@ -93,6 +94,7 @@ ctest --test-dir build/host --output-on-failure
 - 停止では部品を離さず、初期状態ではトークン不要です。
 - 故障または安全状態のノズルは下降しません。上昇は可能です。
 - XY 移動の許可は全ノズルが上がっている場合のみ。その間は下降できません。
+- 任意の停止ボタン（NC 接点、`stop_input = nc` と `stop_pin`、初期状態は無効）：押下や断線でヘッドは一切動かずに直ちに安全状態となり、回路を閉じて `POST /api/ack` を送るまで保持されます。シミュレーターのみで、基板では未試験です。
 - **安全システムではありません。** 非常停止と限界は機械側のものです。
 
 ## エラーコード
@@ -115,6 +117,7 @@ ctest --test-dir build/host --output-on-failure
 | `HEAD-S02` | センサー値が固着。故障。 |
 | `HEAD-P01` | ポンプの長時間運転。故障。 |
 | `HEAD-L01` | ヘッドは安全状態。 |
+| `HEAD-E01` | 停止ボタンが押されたか回路が開いています（保持）。 |
 | `HEAD-T01` | 起動検査: 静止時の値が不正。 |
 | `HEAD-T02` | 起動検査: 真空不足。 |
 | `HEAD-T03` | 起動検査: 閉じても真空が残る。 |

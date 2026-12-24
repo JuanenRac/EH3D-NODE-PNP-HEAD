@@ -63,6 +63,11 @@ link_lost_ms = 2000           # 500 to 600000; the server keeps asking more ofte
 safe_z_retract = 1            # go up to z_safe_mm in the safe state
 safe_vacuum = off             # off: the pump stops and the valves close (a part may fall); hold: they stay as they were
 
+# --- the physical stop button (off until it is wired and a pin is named): a normally closed (NC) contact from the pin to GND with a pull-up; a press or a broken wire stops the node, and the stop is latched ---
+stop_input = off              # off or nc (with nc and no pin the node stays stopped)
+stop_pin = -1                 # -1 (none) to 48: the pin of the loop
+stop_release_ms = 50          # 0 to 5000: how long the loop must stay closed before the reset is taken
+
 # --- generic actuators (a clamp, a fan, a lamp): none exists until a pin is named; every one starts off and the safe state switches them all off. The pins must differ ---
 actuator_1_pin = -1           # -1 (none) to 48: the pin it sits on
 actuator_1_mode = onoff       # onoff or pwm
