@@ -84,6 +84,7 @@ Dans `head.cfg` ; une valeur hors plage ou une clé inconnue est signalée et le
 | `link_lost_ms` | `2000` | Silence du serveur avant l'état sûr. |
 | `safe_vacuum / safe_z_retract` | `off / 1` | Vide `off` ou `hold` ; lever les buses. |
 | `open_stop / open_stop_gap_ms` | `1 / 250` | Arrêt sans jeton et sa cadence limite. |
+| `stop_input / stop_pin / stop_release_ms` | `off / -1 / 50` | Bouton d'arrêt : `off` ou `nc` (un fil coupé arrête), sa broche et la durée de boucle fermée exigée. |
 | `token_brake_tries` | `5` | Mauvais jetons avant blocage. |
 
 ## Sécurité et comportement à l'arrêt
@@ -93,6 +94,7 @@ Dans `head.cfg` ; une valeur hors plage ou une clé inconnue est signalée et le
 - Un arrêt ne lâche pas la pièce et ne demande pas de jeton par défaut.
 - Une buse en défaut ou en état sûr ne descend jamais ; monter reste permis.
 - Permission X/Y seulement toutes buses levées ; aucune ne descend pendant ce temps.
+- Bouton d'arrêt facultatif (contact NC, `stop_input = nc` et `stop_pin`, désactivé par défaut) : un appui ou un fil coupé met aussitôt la tête en état sûr, sans aucun mouvement, verrouillé jusqu'à ce que la boucle soit fermée et `POST /api/ack` envoyé. Simulateur seulement : non essayé sur une carte.
 - **Pas un système de sécurité** : arrêt d'urgence et limites appartiennent à la machine.
 
 ## Codes d'erreur
@@ -115,6 +117,7 @@ Codes d'auto-contrôle (dans `selfcheck_codes` ; le verdict est `ok`, `warn` ou 
 | `HEAD-S02` | Capteur figé ; défaut. |
 | `HEAD-P01` | Pompe trop longtemps ; défaut. |
 | `HEAD-L01` | Tête en état sûr. |
+| `HEAD-E01` | Bouton d'arrêt enfoncé ou boucle ouverte (verrouillé). |
 | `HEAD-T01` | Contrôle initial : capteur au repos faux. |
 | `HEAD-T02` | Contrôle initial : vide insuffisant. |
 | `HEAD-T03` | Contrôle initial : vide persistant après fermeture. |

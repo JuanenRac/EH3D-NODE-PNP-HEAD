@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "cfg_text.hpp"
+#include "stop_input.hpp"
 
 namespace pnp_head {
 
@@ -107,6 +108,10 @@ struct Settings {
     int link_lost_ms = 2000;            // 500..600000
     bool safe_z_retract = true;         // go up to z_safe_mm in the safe state
     SafeVacuum safe_vacuum = SafeVacuum::Off;  // off: the pump stops and the valves close (a part may fall); hold: they stay as they were
+    // the physical stop button (core/stop_input.hpp): off until a person says that it is wired and on which pin
+    StopMode stop_input = StopMode::Off;     // off or nc (a normally closed contact to ground: pressed or a broken wire stops). A value that cannot be read counts as nc, the safe side
+    int stop_pin = -1;                       // -1..48: -1 is "none"; nc with no pin holds the node stopped
+    int stop_release_ms = 50;                // 0..5000: how long the loop must stay closed before it counts as closed again
 };
 
 struct Problem {
@@ -233,6 +238,12 @@ inline std::vector<Problem> parse_settings(const std::string& text, Settings& s)
             else if (key == "light_up_pct") detail::set_int(key, v, 0, 100, s.light_up_pct, out);
             else if (key == "light_down_pct") detail::set_int(key, v, 0, 100, s.light_down_pct, out);
             else if (key == "link_lost_ms") detail::set_int(key, v, 500, 600000, s.link_lost_ms, out);
+            else if (key == "stop_input") {
+                if (v == "off") s.stop_input = StopMode::Off;
+                else { if (v != "nc") out.push_back({key, "bad_value"}); s.stop_input = StopMode::Nc; }   // a typing mistake must not switch a stop button off
+            }
+            else if (key == "stop_pin") { long long pin = 0; if (cfg::parse_int(v, -1, kMaxPin, pin)) s.stop_pin = static_cast<int>(pin); else out.push_back({key, "out_of_range"}); }
+            else if (key == "stop_release_ms") detail::set_int(key, v, 0, 5000, s.stop_release_ms, out);
             else if (key == "safe_z_retract") detail::set_bool(key, v, s.safe_z_retract, out);
             else if (key == "safe_vacuum") { if (v == "off") s.safe_vacuum = SafeVacuum::Off; else if (v == "hold") s.safe_vacuum = SafeVacuum::Hold; else out.push_back({key, "bad_value"}); }
             else out.push_back({key, "unknown_key"});
@@ -241,6 +252,15 @@ inline std::vector<Problem> parse_settings(const std::string& text, Settings& s)
     }
     // the settings must also agree with each other; a group that does not goes back to the defaults, the safe way
     Settings d;
+    if (s.stop_input == StopMode::Nc) {
+        if (s.stop_pin < 0) out.push_back({"stop_pin", "out_of_range"});   // asked for with no pin to read: the node stays stopped
+        else {
+            // nothing may drive the pin of the stop button: whatever else named it goes back to "none"
+            for (int i = 0; i < kMaxActuators; ++i)
+                if (s.actuator[i].pin == s.stop_pin) { out.push_back({"actuator_" + std::to_string(i + 1) + "_pin", "out_of_range"}); s.actuator[i].pin = -1; }
+            if (s.xy_clear_pin == s.stop_pin) { out.push_back({"xy_clear_pin", "out_of_range"}); s.xy_clear_pin = -1; }
+        }
+    }
     // two actuators on one pin would fight: the later one goes back to "none"
     for (int i = 0; i < kMaxActuators; ++i)
         for (int j = 0; j < i; ++j)
@@ -298,6 +318,9 @@ inline std::string settings_text(const Settings& s) {
     std::snprintf(g, sizeof g, "token_brake_tries = %d\ntoken_brake_first_wait_ms = %d\ntoken_brake_max_wait_ms = %d\nopen_stop = %d\nopen_stop_gap_ms = %d\n", s.token_brake_tries,
                   s.token_brake_first_wait_ms, s.token_brake_max_wait_ms, s.open_stop ? 1 : 0, s.open_stop_gap_ms);
     text += g;
+    char p[120];
+    std::snprintf(p, sizeof p, "stop_input = %s\nstop_pin = %d\nstop_release_ms = %d\n", stop_mode_text(s.stop_input), s.stop_pin, s.stop_release_ms);
+    text += p;
     return text;
 }
 

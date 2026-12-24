@@ -190,6 +190,7 @@ public:
     void start() {
         started_ = io_.now_ms();
         head_.heard(started_);
+        poll_stop();
     }
 
     /// Lets time pass in steps of 10 ms: the sensors are read and the head decides. The firmware calls this all the time; the commands call it while they wait.
@@ -197,6 +198,7 @@ public:
         while (ms > 0) {
             std::uint32_t dt = ms > 10 ? 10 : ms;
             io_.wait(dt);
+            poll_stop();  // before the tick: nothing moves on in a tick after the button was seen
             double raw[kMaxNozzles] = {0, 0, 0, 0, 0, 0};
             io_.read_raw(raw, head_.count());
             head_.tick(io_.now_ms(), dt, raw);
@@ -217,6 +219,7 @@ public:
     Response handle(const std::string& request_line, const std::string& bearer, std::uint32_t source = 0) {
         Request r;
         if (!parse_request_line(request_line, r)) return {400, error_body("bad_request")};
+        poll_stop();  // every order is judged with a fresh reading of the stop button
         const bool status = r.path == "/api/status";
         if (status && r.method != "GET") return {405, error_body("bad_method")};
         if (!status && !known(r)) return {404, error_body("not_found")};
@@ -384,7 +387,9 @@ public:
         eh3d::json::Writer w;
         w.begin_object();
         w.field("node", head_.settings().name).field("version", kVersion).field("nozzle_count", head_.count());
-        w.field("safe", head_.safe()).field("safe_reason", head_.safe_reason()).field("safe_code", head_.safe() ? "HEAD-L01" : "none");
+        w.field("safe", head_.safe()).field("safe_reason", head_.safe_reason()).field("safe_code", head_.stop_latched() ? "HEAD-E01" : head_.safe() ? "HEAD-L01" : "none");
+        w.field("stop_input", stop_mode_text(head_.settings().stop_input)).field("stop_pin", head_.settings().stop_pin);
+        w.field("stop_open", head_.stop_open()).field("stop_latched", head_.stop_latched());
         // the time of the watch over the server, from the settings the head runs with: whoever asks can tell how often it has to
         w.field("link_lost_ms", head_.settings().link_lost_ms);
         w.field("pump", head_.pump()).field("pump_run_s", static_cast<long long>(head_.pump_run_ms() / 1000u));
@@ -442,6 +447,18 @@ private:
         waiting_ = true;
         step(ms);
         waiting_ = false;
+    }
+
+    /// Reads the stop button, when the settings have one. With no pin to read the loop counts as open.
+    void poll_stop() {
+        const Settings& c = head_.settings();
+        if (c.stop_input == StopMode::Off) return;
+        const bool level_high = c.stop_pin < 0 || io_.read_stop_level(c.stop_pin);
+        head_.stop_reading(level_high, io_.now_ms());
+        if (head_.stop_latched()) {  // at once, not at the next tick
+            acts_.enter_safe();
+            disp_.stop();
+        }
     }
 
     static bool known(const Request& r) {

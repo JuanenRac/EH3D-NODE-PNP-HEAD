@@ -2,7 +2,7 @@
 
 This register is the single source of the state of each capability: `STATUS.md`, the README files and the capability matrix of the documentation hub cite it and never state a state that it does not. A state is one of `planned`, `prototype`, `implemented` and `validated`. `validated` means that a person has run the capability on real hardware and the evidence of the manifest says `bench` or `field`; nothing here is validated, because nothing of this node has run on a board.
 
-The register has 98 requirements: 92 implemented, 6 prototype, 0 planned and 0 validated. By progress: 92 done, 6 partial, 0 pending and 0 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
+The register has 107 requirements: 101 implemented, 6 prototype, 0 planned and 0 validated. By progress: 101 done, 6 partial, 0 pending and 0 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
 
 ## How to read the register
 
@@ -152,3 +152,12 @@ The check is `tools/test_node.py`: it reads this table, finds each test and fail
 | PNPH-096 | The self-check finds a vacuum that does not fall after the valve closes (HEAD-T03), a part under the nozzle (HEAD-T04), and does not start with a nozzle in fault. | implemented | done | simulator | `test_actuators::the_self_check_finds_a_vacuum_that_does_not_fall_a_sensor_that_is_off_and_a_part_under_the_nozzle` | The sensor that is off (HEAD-T01) is stopped earlier by the fault the head already holds. |
 | PNPH-097 | The self-check does not start in the safe state or with a nozzle busy and touches nothing; a vacuum switch's valve is reported as not measurable. | implemented | done | simulator | `test_actuators::the_self_check_does_not_start_in_the_safe_state_or_with_a_nozzle_busy_and_touches_nothing` | - |
 | PNPH-098 | Every code of the self-check is different from the others and from the codes of the alarms and faults. | implemented | done | host-test | `test_actuators::every_code_of_the_self_check_is_different_and_has_the_form_of_a_code` | - |
+| PNPH-099 | The physical stop input is off by default: a board without the button is not stopped by an open pin. | implemented | done | simulator | `test_stop::the_stop_input_is_off_by_default_and_an_open_pin_does_not_stop_the_head` | Simulator only; no board has read the pin. |
+| PNPH-100 | A pressed button puts the node in its safe state at once, latched until a person resets it; releasing it resets nothing and the reset is refused while pressed. | implemented | done | simulator | `test_stop::a_pressed_button_puts_the_outputs_safe_with_no_move_and_stays_until_a_reset` | Simulator only; no board has read the pin. |
+| PNPH-101 | A broken wire stops the node like a press. | implemented | done | simulator | `test_stop::a_broken_wire_stops_the_head_like_a_press` | Simulator only; no board has read the pin. |
+| PNPH-102 | A loop that is open at power-up holds the node from the start. | implemented | done | simulator | `test_stop::a_wire_broken_at_power_up_holds_the_head_from_the_start` | Simulator only; no board has read the pin. |
+| PNPH-103 | A press counts at once even with bounce, and a release counts only after the loop has stayed closed. | implemented | done | simulator | `test_stop::a_bouncing_press_stops_once_and_a_bouncing_release_is_not_taken_early` | Simulator only; no board has read the pin. |
+| PNPH-104 | A press in the middle of an order ends it. | implemented | done | simulator | `test_stop::a_press_during_a_pick_ends_the_pick` | Simulator only; no board has read the pin. |
+| PNPH-105 | `nc` with no pin holds the node stopped. | implemented | done | simulator | `test_stop::nc_with_no_pin_holds_the_head_stopped` | Simulator only; no board has read the pin. |
+| PNPH-106 | The settings of the stop input are read, written and bounded, and a typing mistake does not switch it off. | implemented | done | simulator | `test_stop::the_settings_of_the_stop_input_are_read_bounded_and_keep_its_pin_to_itself` | Simulator only; no board has read the pin. |
+| PNPH-107 | A closed loop lets the node work. | implemented | done | simulator | `test_stop::a_closed_loop_lets_the_head_work` | Simulator only; no board has read the pin. |

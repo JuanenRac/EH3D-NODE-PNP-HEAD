@@ -84,6 +84,7 @@ Em `head.cfg`; um valor fora do intervalo ou uma chave desconhecida é comunicad
 | `link_lost_ms` | `2000` | Silêncio do servidor antes do estado seguro. |
 | `safe_vacuum / safe_z_retract` | `off / 1` | Vácuo `off` ou `hold`; subir os bocais. |
 | `open_stop / open_stop_gap_ms` | `1 / 250` | Paragem sem token e o seu limite. |
+| `stop_input / stop_pin / stop_release_ms` | `off / -1 / 50` | Botão de paragem: `off` ou `nc` (um fio partido para), o seu pino e quanto tempo o circuito tem de ficar fechado. |
 | `token_brake_tries` | `5` | Tokens errados antes de bloquear. |
 
 ## Segurança e comportamento de paragem
@@ -93,6 +94,7 @@ Em `head.cfg`; um valor fora do intervalo ou uma chave desconhecida é comunicad
 - Uma paragem não larga a peça e por predefinição não precisa de token.
 - Um bocal em falha ou em estado seguro nunca desce; subir é permitido.
 - Permissão X/Y só com todos os bocais em cima; entretanto nenhum desce.
+- Botão de paragem opcional (contacto NC, `stop_input = nc` e `stop_pin`, desligado de origem): premir ou um fio partido põe logo a cabeça em estado seguro, sem qualquer movimento, e fica retida até o circuito fechar e se enviar `POST /api/ack`. Apenas no simulador: não experimentado numa placa.
 - **Não é um sistema de segurança**: a paragem de emergência e os limites são da máquina.
 
 ## Códigos de erro
@@ -115,6 +117,7 @@ Códigos de autoverificação (em `selfcheck_codes`; o veredicto é `ok`, `warn`
 | `HEAD-S02` | Sensor bloqueado; falha. |
 | `HEAD-P01` | Bomba tempo demais; falha. |
 | `HEAD-L01` | Cabeça em estado seguro. |
+| `HEAD-E01` | Botão de paragem premido ou circuito aberto (retido). |
 | `HEAD-T01` | Verificação inicial: sensor em repouso errado. |
 | `HEAD-T02` | Verificação inicial: vácuo insuficiente. |
 | `HEAD-T03` | Verificação inicial: fica vácuo ao fechar. |

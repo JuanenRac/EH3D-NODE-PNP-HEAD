@@ -84,6 +84,7 @@ In `head.cfg`; Werte außerhalb des Bereichs oder unbekannte Schlüssel werden g
 | `link_lost_ms` | `2000` | Stille des Servers bis zum sicheren Zustand. |
 | `safe_vacuum / safe_z_retract` | `off / 1` | Vakuum `off` oder `hold`; Düsen heben. |
 | `open_stop / open_stop_gap_ms` | `1 / 250` | Stopp ohne Token und seine Ratengrenze. |
+| `stop_input / stop_pin / stop_release_ms` | `off / -1 / 50` | Stopptaster: `off` oder `nc` (Kabelbruch stoppt), sein Pin und wie lange der Kreis geschlossen bleiben muss. |
 | `token_brake_tries` | `5` | Falsche Tokens bis zur Sperre. |
 
 ## Sicherheit und Stoppverhalten
@@ -93,6 +94,7 @@ In `head.cfg`; Werte außerhalb des Bereichs oder unbekannte Schlüssel werden g
 - Ein Stopp lässt kein Teil fallen und braucht ab Werk kein Token.
 - Eine Düse mit Fehler oder im sicheren Zustand wird nie gesenkt; Heben ist erlaubt.
 - X/Y-Erlaubnis nur mit allen Düsen oben; währenddessen wird keine gesenkt.
+- Optionaler Stopptaster (Öffner, `stop_input = nc` und `stop_pin`, ab Werk aus): Drücken oder Kabelbruch versetzt den Kopf sofort und ohne jede Bewegung in den sicheren Zustand, verriegelt, bis der Kreis geschlossen ist und `POST /api/ack` gesendet wird. Nur im Simulator: nicht auf einer Platine erprobt.
 - **Kein Sicherheitssystem**: Not-Halt und Grenzen gehören zur Maschine.
 
 ## Fehlercodes
@@ -115,6 +117,7 @@ Codes der Selbstprüfung (in `selfcheck_codes`; das Urteil ist `ok`, `warn` oder
 | `HEAD-S02` | Sensor eingefroren; Fehler. |
 | `HEAD-P01` | Pumpe lief zu lang; Fehler. |
 | `HEAD-L01` | Kopf im sicheren Zustand. |
+| `HEAD-E01` | Stopptaster gedrückt oder Kreis offen (verriegelt). |
 | `HEAD-T01` | Startprüfung: Ruhewert falsch. |
 | `HEAD-T02` | Startprüfung: zu wenig Vakuum. |
 | `HEAD-T03` | Startprüfung: Vakuum bleibt nach Schließen. |
