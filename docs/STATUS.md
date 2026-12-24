@@ -2,7 +2,7 @@
 
 ## Current state
 
-EH3D-NODE-PNP-HEAD is the logic of a node, tested against a simulator. It has a settings file, the rules of the head, the words of the node on the network and a simulator, the interlocks of the head, two ways to sense the vacuum of each nozzle and the permission for the machine to move in X and Y. The tests run on Windows and Linux in the CI. Nothing has moved a real head: the firmware is not written, and nothing has been connected to a motor, a pump, a valve or a sensor.
+EH3D-NODE-PNP-HEAD is the logic of a node, tested against a simulator. It has a settings file, the rules of the head, the words of the node on the network and a simulator, the interlocks of the head, two ways to sense the vacuum of each nozzle and the permission for the machine to move in X and Y. The tests run on Windows and Linux in the CI. Nothing has moved a real head: there is no firmware image (the layer over the pins runs only with simulated pins), and nothing has been connected to a motor, a pump, a valve or a sensor.
 
 ## Capabilities
 
