@@ -21,7 +21,8 @@
 //   GET/POST /api/actuator?id=I[&percent=P] one generic actuator (1 to 4): its state, or set it (0 or 100; 0 to 100 for a PWM one)
 //   GET /api/dispenser, POST /api/dispenser/pulse|prime|stop   the paste dispenser profile, on the actuator that the settings name
 // The words are built here so that the server, the desktop programs and the tests read the same ones. A node without a token refuses every request that moves or changes
-// something. If the server is not heard for `link_lost_ms` the head goes to its safe state (see head.hpp).
+// something. If the server is not heard for `link_lost_ms` the head goes to its safe state (see head.hpp),
+// and leaves it only after a run of reads of the status with the token (`ack_min_heartbeats`, `ack_min_window_ms`).
 #pragma once
 
 #include <cstdint>
@@ -234,6 +235,7 @@ public:
         const bool authorized = !locked && !cfg.token.empty() && eh3d::auth::same_text(cfg.token, bearer);   // only the header: a token in the address would stay in logs and proxies
         if (authorized) {
             head_.heard(now);
+            if (status) head_.heartbeat(now);  // only the reads of the status show that the server is there: an acknowledgement is not proof of itself
             brake_.succeeded(source);
         } else if (!locked && !cfg.token.empty() && !bearer.empty()) {
             brake_.failed(source, now);   // a token was presented and it is wrong: that is a guess

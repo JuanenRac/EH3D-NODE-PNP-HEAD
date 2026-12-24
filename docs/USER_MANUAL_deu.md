@@ -82,6 +82,7 @@ In `head.cfg`; Werte außerhalb des Bereichs oder unbekannte Schlüssel werden g
 | `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (Rohwert - Null) x Faktor. |
 | `calibration_enabled` | `0` | Kalibrierung erlauben. |
 | `link_lost_ms` | `2000` | Stille des Servers bis zum sicheren Zustand. |
+| `ack_min_heartbeats / ack_min_window_ms` | `3 / 3000` | Folge von Statusabfragen, die vor dem Aufheben des sicheren Zustands nötig ist; `0 / 0` verlangt keine. |
 | `safe_vacuum / safe_z_retract` | `off / 1` | Vakuum `off` oder `hold`; Düsen heben. |
 | `open_stop / open_stop_gap_ms` | `1 / 250` | Stopp ohne Token und seine Ratengrenze. |
 | `stop_input / stop_pin / stop_release_ms` | `off / -1 / 50` | Stopptaster: `off` oder `nc` (Kabelbruch stoppt), sein Pin und wie lange der Kreis geschlossen bleiben muss. |
@@ -90,7 +91,7 @@ In `head.cfg`; Werte außerhalb des Bereichs oder unbekannte Schlüssel werden g
 ## Sicherheit und Stoppverhalten
 
 - Ohne Befehl ist die Pumpe aus und die Ventile zu.
-- Keine Token-Anfrage für `link_lost_ms`: sicherer Zustand. Pumpe aus, Ventile zu (ein Teil kann fallen, außer `safe_vacuum = hold`), Düsen oben, Licht aus, bis quittiert. Weiter abfragen, auch während ein Befehl läuft.
+- Keine Token-Anfrage für `link_lost_ms`: sicherer Zustand. Pumpe aus, Ventile zu (ein Teil kann fallen, außer `safe_vacuum = hold`), Düsen oben, Licht aus, bis quittiert. Weiter abfragen, auch während ein Befehl läuft. Bevor `POST /api/ack` den sicheren Zustand aufhebt, etwa drei Sekunden lang einmal pro Sekunde `GET /api/status` mit Token abfragen (`ack_min_heartbeats`, `ack_min_window_ms`); bis dahin lautet die Antwort `still_active`.
 - Ein Stopp lässt kein Teil fallen und braucht ab Werk kein Token.
 - Eine Düse mit Fehler oder im sicheren Zustand wird nie gesenkt; Heben ist erlaubt.
 - X/Y-Erlaubnis nur mit allen Düsen oben; währenddessen wird keine gesenkt.
@@ -143,7 +144,7 @@ Ablehnungen der Anfragen:
 | Symptom | Was prüfen oder tun |
 |---|---|
 | Alles wird mit 401 abgelehnt. | Token mit mindestens 8 Zeichen setzen und im Header senden. |
-| Der Kopf geht immer wieder in den sicheren Zustand. | Häufiger als `link_lost_ms` mit Token anfragen, dann `POST /api/ack`. |
+| Der Kopf geht immer wieder in den sicheren Zustand. | Häufiger als `link_lost_ms` mit Token anfragen, dann `POST /api/ack`. Vorher etwa drei Sekunden lang einmal pro Sekunde `GET /api/status` mit Token abfragen, sonst lautet die Antwort `still_active`. |
 | Immer `vacuum_not_reached`. | Real: Dichtung, Schlauch, Zielwert prüfen; im Simulator die eingespielten Fehler. |
 | Fehler lässt sich nicht löschen. | `still_active`: der Sensor liest noch falsch. |
 | Einstellung wirkt nicht. | Außerhalb des Bereichs oder im Widerspruch; die Gruppe fiel auf die Vorgaben zurück. |

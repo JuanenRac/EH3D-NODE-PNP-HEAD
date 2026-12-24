@@ -82,6 +82,7 @@ In `head.cfg`; un valore fuori intervallo o una chiave ignota è segnalato e res
 | `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (grezzo - zero) x scala. |
 | `calibration_enabled` | `0` | Consentire la calibrazione. |
 | `link_lost_ms` | `2000` | Silenzio del server prima dello stato sicuro. |
+| `ack_min_heartbeats / ack_min_window_ms` | `3 / 3000` | Serie di letture dello stato richiesta prima di poter uscire dallo stato sicuro; `0 / 0` non ne richiede. |
 | `safe_vacuum / safe_z_retract` | `off / 1` | Vuoto `off` o `hold`; alzare gli ugelli. |
 | `open_stop / open_stop_gap_ms` | `1 / 250` | Arresto senza token e limite di frequenza. |
 | `stop_input / stop_pin / stop_release_ms` | `off / -1 / 50` | Pulsante di arresto: `off` o `nc` (un filo rotto ferma), il suo pin e per quanto l'anello deve restare chiuso. |
@@ -90,7 +91,7 @@ In `head.cfg`; un valore fuori intervallo o una chiave ignota è segnalato e res
 ## Sicurezza e comportamento all'arresto
 
 - Senza ordini la pompa è spenta e le valvole chiuse.
-- Nessuna richiesta con token per `link_lost_ms`: stato sicuro. Pompa spenta, valvole chiuse (un pezzo può cadere, salvo `safe_vacuum = hold`), ugelli alzati, luci spente, fino al riconoscimento. Continuare a interrogare, anche durante un ordine.
+- Nessuna richiesta con token per `link_lost_ms`: stato sicuro. Pompa spenta, valvole chiuse (un pezzo può cadere, salvo `safe_vacuum = hold`), ugelli alzati, luci spente, fino al riconoscimento. Continuare a interrogare, anche durante un ordine. Prima che `POST /api/ack` chiuda lo stato sicuro, leggere `GET /api/status` con il token circa una volta al secondo per tre secondi (`ack_min_heartbeats`, `ack_min_window_ms`); fino ad allora la risposta è `still_active`.
 - Un arresto non fa cadere il pezzo e di fabbrica non richiede token.
 - Un ugello guasto o in stato sicuro non scende mai; salire è consentito.
 - Permesso X/Y solo con tutti gli ugelli alzati; intanto nessuno scende.
@@ -143,7 +144,7 @@ Rifiuti delle richieste:
 | Sintomo | Cosa controllare o fare |
 |---|---|
 | Tutto rifiutato con 401. | Impostare un token di almeno 8 caratteri e inviarlo nell'intestazione. |
-| La testa torna di continuo in stato sicuro. | Interrogare con token più spesso di `link_lost_ms`, poi `POST /api/ack`. |
+| La testa torna di continuo in stato sicuro. | Interrogare con token più spesso di `link_lost_ms`, poi `POST /api/ack`. Prima leggere `GET /api/status` con il token circa una volta al secondo per tre secondi, altrimenti la risposta è `still_active`. |
 | Sempre `vacuum_not_reached`. | Dal vero controllare tenuta, tubo e soglia; nel simulatore i guasti inseriti. |
 | Un guasto non si cancella. | `still_active`: il sensore legge ancora male. |
 | Un'impostazione non ha effetto. | Fuori intervallo o in conflitto; il gruppo è tornato ai predefiniti. |

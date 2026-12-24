@@ -100,6 +100,19 @@ TEST(the_guard_on_the_token_is_read_in_range_and_written_back) {
     }
 }
 
+TEST(the_run_of_reads_before_an_acknowledgement_is_read_in_range_and_written_back) {
+    Settings s;
+    CHECK(s.ack_min_heartbeats == 3 && s.ack_min_window_ms == 3000);
+    CHECK(parse_settings("ack_min_heartbeats = 0\nack_min_window_ms = 600000\n", s).empty() && s.ack_min_heartbeats == 0 && s.ack_min_window_ms == 600000);
+    Settings back;
+    CHECK(parse_settings(settings_text(s), back).empty() && back.ack_min_heartbeats == 0 && back.ack_min_window_ms == 600000);
+    for (const char* bad : {"ack_min_heartbeats = -1", "ack_min_heartbeats = 101", "ack_min_window_ms = -1", "ack_min_window_ms = 600001", "ack_min_window_ms = soon"}) {
+        Settings t;
+        CHECK(!parse_settings(bad, t).empty());
+        CHECK(settings_text(t) == settings_text(Settings()));   // a value that is refused leaves the default
+    }
+}
+
 TEST(a_head_with_no_command_does_nothing) {
     Settings s;
     Head h(s);

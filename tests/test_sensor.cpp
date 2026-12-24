@@ -427,6 +427,10 @@ TEST(the_permission_to_move_in_xy_is_released_by_a_person_after_the_safe_state) 
     CHECK(r.post("/api/xy?moving=1").status == 200);
     r.run_for(static_cast<std::uint32_t>(r.s.link_lost_ms) + 500);   // the server went quiet
     CHECK(r.head().safe() && r.head().xy_moving() && r.head().xy_clear());   // the nozzles went up; the permission is not taken away behind the machine's back
+    for (int i = 0; i < 4; ++i) {   // the server comes back and reads the status for three seconds
+        if (i > 0) r.run_for(1000);
+        r.node.handle("GET /api/status HTTP/1.1", "tok");
+    }
     CHECK(r.post("/api/ack").status == 200);
     CHECK(!r.head().safe() && !r.head().xy_moving());
 }

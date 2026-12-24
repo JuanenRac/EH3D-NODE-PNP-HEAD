@@ -34,7 +34,7 @@ Los únicos números de pin de los ajustes (`actuator_1_pin` a `actuator_4_pin`,
 ## 4. Parada física
 
 - **Botón de parada opcional, desactivado de fábrica.** `stop_input = nc` y `stop_pin = <GPIO>` (de fábrica `off` y `-1`). Conecte un contacto normalmente cerrado (NC) entre ese pin y GND; el pin necesita pull-up (3,3 V). Lazo cerrado: el nodo trabaja. Botón pulsado, cable roto o conector suelto: el nodo se para.
-- Al dispararse detiene todo movimiento donde está (tampoco sube nada), cierra las válvulas y para la bomba (salvo `safe_vacuum = hold`), corta los soplos, apaga actuadores, dosificador y luces, y queda enclavada. Soltar el botón no rearma nada: deje el lazo cerrado durante `stop_release_ms` (50) y envíe `POST /api/ack` con el token.
+- Al dispararse detiene todo movimiento donde está (tampoco sube nada), cierra las válvulas y para la bomba (salvo `safe_vacuum = hold`), corta los soplos, apaga actuadores, dosificador y luces, y queda enclavada. Soltar el botón no rearma nada: deje el lazo cerrado durante `stop_release_ms` (50) y envíe `POST /api/ack` con el token. Antes lea `GET /api/status` con el token alrededor de una vez por segundo durante tres segundos; si no, la respuesta es `still_active`.
 - Con `stop_input = nc` y sin pin, el nodo queda parado. **Nunca se ha probado en una placa y todavía no hay firmware, así que hoy no se lee ningún pin**; solo lo ha ejecutado el simulador. La prueba de banco es la H-17 de [HARDWARE.md](HARDWARE.md).
 - En una máquina real la parada de emergencia física debe cortar motores, bomba y variadores por sí misma.
 

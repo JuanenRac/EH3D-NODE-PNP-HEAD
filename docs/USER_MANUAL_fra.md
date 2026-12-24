@@ -82,6 +82,7 @@ Dans `head.cfg` ; une valeur hors plage ou une clé inconnue est signalée et le
 | `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (brut - zéro) x échelle. |
 | `calibration_enabled` | `0` | Autoriser l'étalonnage. |
 | `link_lost_ms` | `2000` | Silence du serveur avant l'état sûr. |
+| `ack_min_heartbeats / ack_min_window_ms` | `3 / 3000` | Suite de lectures de l'état exigée avant de pouvoir lever l'état sûr ; `0 / 0` n'en exige aucune. |
 | `safe_vacuum / safe_z_retract` | `off / 1` | Vide `off` ou `hold` ; lever les buses. |
 | `open_stop / open_stop_gap_ms` | `1 / 250` | Arrêt sans jeton et sa cadence limite. |
 | `stop_input / stop_pin / stop_release_ms` | `off / -1 / 50` | Bouton d'arrêt : `off` ou `nc` (un fil coupé arrête), sa broche et la durée de boucle fermée exigée. |
@@ -90,7 +91,7 @@ Dans `head.cfg` ; une valeur hors plage ou une clé inconnue est signalée et le
 ## Sécurité et comportement à l'arrêt
 
 - Sans ordre, pompe coupée et vannes fermées.
-- Aucune requête avec jeton pendant `link_lost_ms` : état sûr. Pompe coupée, vannes fermées (une pièce peut tomber, sauf `safe_vacuum = hold`), buses levées, lumières éteintes, jusqu'à acquittement. Continuer d'interroger, même pendant un ordre.
+- Aucune requête avec jeton pendant `link_lost_ms` : état sûr. Pompe coupée, vannes fermées (une pièce peut tomber, sauf `safe_vacuum = hold`), buses levées, lumières éteintes, jusqu'à acquittement. Continuer d'interroger, même pendant un ordre. Avant que `POST /api/ack` lève l'état sûr, lire `GET /api/status` avec le jeton environ une fois par seconde pendant trois secondes (`ack_min_heartbeats`, `ack_min_window_ms`) ; d'ici là la réponse est `still_active`.
 - Un arrêt ne lâche pas la pièce et ne demande pas de jeton par défaut.
 - Une buse en défaut ou en état sûr ne descend jamais ; monter reste permis.
 - Permission X/Y seulement toutes buses levées ; aucune ne descend pendant ce temps.
@@ -143,7 +144,7 @@ Refus des requêtes :
 | Symptôme | Que vérifier ou faire |
 |---|---|
 | Tout est refusé en 401. | Définir un jeton d'au moins 8 caractères et l'envoyer en en-tête. |
-| La tête repasse sans cesse en état sûr. | Interroger avec jeton plus souvent que `link_lost_ms`, puis `POST /api/ack`. |
+| La tête repasse sans cesse en état sûr. | Interroger avec jeton plus souvent que `link_lost_ms`, puis `POST /api/ack`. Lisez d'abord `GET /api/status` avec le jeton environ une fois par seconde pendant trois secondes, sinon la réponse est `still_active`. |
 | Toujours `vacuum_not_reached`. | En réel vérifier joint, tuyau et seuil ; en simulateur les défauts injectés. |
 | Un défaut ne s'efface pas. | `still_active` : le capteur lit encore faux. |
 | Un réglage sans effet. | Hors plage ou en conflit ; le groupe est revenu aux défauts. |

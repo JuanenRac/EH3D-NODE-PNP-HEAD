@@ -82,6 +82,7 @@ In `head.cfg`; a value out of range or an unknown key is reported and the defaul
 | `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (raw - zero) x scale. |
 | `calibration_enabled` | `0` | Allow calibration. |
 | `link_lost_ms` | `2000` | Silence of the server before the safe state. |
+| `ack_min_heartbeats / ack_min_window_ms` | `3 / 3000` | Run of status reads needed before the safe state can be cleared; `0 / 0` asks for none. |
 | `safe_vacuum / safe_z_retract` | `off / 1` | `off` or `hold` the vacuum; raise the nozzles. |
 | `open_stop / open_stop_gap_ms` | `1 / 250` | Stop without token and its rate limit. |
 | `stop_input / stop_pin / stop_release_ms` | `off / -1 / 50` | Stop button: `off` or `nc` (broken wire stops), its pin, and how long the loop must stay closed. |
@@ -90,7 +91,7 @@ In `head.cfg`; a value out of range or an unknown key is reported and the defaul
 ## Safety and stop behaviour
 
 - With no order the pump is off and valves closed.
-- No token request for `link_lost_ms`: safe state. Pump off and valves closed (a held part may fall, unless `safe_vacuum = hold`), nozzles up, lights off, until acknowledged. Keep polling, also while an order waits.
+- No token request for `link_lost_ms`: safe state. Pump off and valves closed (a held part may fall, unless `safe_vacuum = hold`), nozzles up, lights off, until acknowledged. Keep polling, also while an order waits. Before `POST /api/ack` clears the safe state, read `GET /api/status` with the token about once a second for three seconds (`ack_min_heartbeats`, `ack_min_window_ms`); until then it answers `still_active`.
 - A stop does not drop a part and by default needs no token.
 - A faulted or safe nozzle is never lowered; going up is allowed.
 - X and Y permission only with every nozzle raised; meanwhile no nozzle is lowered.
@@ -143,7 +144,7 @@ Refusals of the requests:
 | Symptom | What to check or do |
 |---|---|
 | Everything is refused with 401. | Set a token of 8 or more characters and send it in the header. |
-| The head keeps going safe. | Send a request with the token more often than `link_lost_ms`, then `POST /api/ack`. |
+| The head keeps going safe. | Send a request with the token more often than `link_lost_ms`, then `POST /api/ack`. First read `GET /api/status` with the token about once a second for three seconds, or the answer is `still_active`. |
 | Always `vacuum_not_reached`. | In a real setup check seal, hose and target; in the simulator check the injected faults. |
 | A fault does not clear. | `still_active`: the sensor still reads wrong. |
 | A setting has no effect. | It was out of range or clashed with another; the group went back to defaults. |

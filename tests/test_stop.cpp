@@ -24,6 +24,13 @@ struct Rig {
     Response get(const std::string& target) { return node.handle("GET " + target + " HTTP/1.1", "secret-token"); }
     Response post(const std::string& target) { return node.handle("POST " + target + " HTTP/1.1", "secret-token"); }
     bool says(const std::string& piece) { return get("/api/status").body.find(piece) != std::string::npos; }
+    // the server reads the status for three seconds, as it does before a person acknowledges
+    void server_returns() {
+        for (int i = 0; i < 4; ++i) {
+            if (i > 0) node.step(1000);
+            get("/api/status");
+        }
+    }
 };
 
 Settings wired() {
@@ -89,6 +96,8 @@ TEST(a_pressed_button_puts_the_outputs_safe_with_no_move_and_stays_until_a_reset
     r.node.step(200);
     CHECK(r.node.head().safe() && r.node.head().stop_latched() && !r.node.head().stop_open());   // releasing the button resets nothing
     CHECK(r.says("\"stop_latched\":true"));
+    CHECK(r.post("/api/ack").body.find("still_active") != std::string::npos);   // the loop is closed, but no run of reads yet
+    r.server_returns();
     CHECK(r.post("/api/ack").status == 200);
     CHECK(!r.node.head().safe() && !r.node.head().stop_latched());
     CHECK(r.post("/api/z?n=2&mm=30").status == 200);
@@ -127,6 +136,7 @@ TEST(a_bouncing_press_stops_once_and_a_bouncing_release_is_not_taken_early) {
     CHECK(r.post("/api/ack").status == 409);
     r.node.step(200);
     CHECK(!r.node.head().stop_open() && r.node.head().stop_latched());
+    r.server_returns();
     CHECK(r.post("/api/ack").status == 200);
 }
 

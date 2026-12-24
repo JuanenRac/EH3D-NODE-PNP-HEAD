@@ -32,7 +32,7 @@ The only pin numbers in the settings (`actuator_1_pin` to `actuator_4_pin`, `xy_
 ## 4. Physical stop
 
 - **Optional stop button, off by default.** `stop_input = nc` and `stop_pin = <GPIO>` (`off` and `-1` out of the box). Wire a normally closed (NC) contact between that pin and GND; the pin needs a pull-up (3.3 V). Closed loop: the node works. Button pressed, broken wire or unplugged connector: the node stops.
-- A trip stops every move where it is (nothing goes up either), closes the valves and stops the pump (unless `safe_vacuum = hold`), ends the puffs, switches the actuators, the dispenser and the lights off, and is latched. Releasing the button clears nothing: close the loop for `stop_release_ms` (50) and send `POST /api/ack` with the token.
+- A trip stops every move where it is (nothing goes up either), closes the valves and stops the pump (unless `safe_vacuum = hold`), ends the puffs, switches the actuators, the dispenser and the lights off, and is latched. Releasing the button clears nothing: close the loop for `stop_release_ms` (50) and send `POST /api/ack` with the token. First read `GET /api/status` with the token about once a second for three seconds, or the answer is `still_active`.
 - With `stop_input = nc` and no pin, the node stays stopped. **Never tried on a board, and there is no firmware yet, so no pin is read today**; only the simulator has run it. The bench test is H-17 of [HARDWARE.md](HARDWARE.md).
 - In a real machine the hardware emergency stop must cut motors, pump and drives by itself.
 
