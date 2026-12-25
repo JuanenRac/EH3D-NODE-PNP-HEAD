@@ -6,7 +6,7 @@
 
 La logica di un nodo per la testa di una macchina pick and place: pompa a vuoto e una valvola per ugello (da 1 a 6), sensore di pressione o vacuostato, soffio d'aria, Z e rotazione di ogni ugello, due luci e gli interblocchi. Il programma pick and place pianifica; questo nodo eseguirebbe e rifiuta ciò che non è sicuro.
 
-Stato: **solo simulatore. Non c'è firmware da scrivere e nulla è stato collegato a pompa, valvola, sensore o motore.**
+Stato: **la parte macchina funziona solo nel simulatore. Il firmware contiene pannello, rete e aggiornamento firmato; non ha mai girato su una scheda, non aziona alcuna uscita e nulla è stato collegato a pompa, valvola, sensore o motore.**
 
 ## Cablaggio
 
@@ -152,7 +152,7 @@ Rifiuti delle richieste:
 
 ## Limiti
 
-- Niente firmware, driver o finecorsa.
+- Nessun firmware per la parte macchina (pin, driver, finecorsa).
 - Vuoto, rumore e ritardi simulati sono inventati; nulla è tarato.
 - Il plugin del server non usa ancora il nodo; qui non c'è telecamera.
 - HTTP in chiaro: solo rete di officina.

@@ -6,7 +6,7 @@
 
 La lógica de un nodo para el cabezal de una máquina pick and place: bomba de vacío y una válvula por boquilla (1 a 6), sensor de presión o vacuostato, soplo de aire, Z y giro de cada boquilla, dos luces y los enclavamientos. El programa pick and place planifica; este nodo ejecutaría y rechaza lo que no es seguro.
 
-Estado: **solo simulador. No hay firmware que grabar, y no se ha conectado a ninguna bomba, válvula, sensor ni motor.**
+Estado: **la parte de máquina funciona solo en el simulador. El firmware lleva el panel, la red y la actualización firmada; nunca se ha ejecutado en una placa, no acciona ninguna salida y no se ha conectado a ningún bomba, válvula, sensor ni motor.**
 
 ## Cableado
 
@@ -152,7 +152,7 @@ Rechazos de las peticiones:
 
 ## Límites
 
-- Sin firmware, drivers ni finales de carrera.
+- Sin firmware para la parte de máquina (pines, drivers, finales de carrera).
 - Vacío, ruido y retardos simulados son inventados; ningún valor está ajustado.
 - El plugin del servidor aún no usa este nodo; aquí no hay cámara.
 - HTTP en claro: solo red de taller.

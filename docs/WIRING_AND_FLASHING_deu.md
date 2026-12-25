@@ -16,7 +16,7 @@ Die Logik des Knotens für den Kopf eines Bestückautomaten.
 
 ## 2. Platine und Versorgung
 
-**Für diesen Knoten gibt es keine Firmware: noch nichts zu flashen und nichts zu verdrahten.** Steuerplatine (vorgesehen ist ein ESP32-S3-Modul), Treiber, Motoren, Sensoren und Netzteil sind nicht gewählt, und es wurde keine Platine gebaut.
+**Die Firmware dieses Knotens enthält nur Panel, Netzwerk, WLAN-Einrichtung über USB und signierte Aktualisierung ([FIRMWARE.md](FIRMWARE.md)): Sie schaltet keinen Ausgang, liest keinen Sensor und lief nie auf einer Platine.** Die Platine ist vorgeschlagen (ESP32-S3-WROOM-1 N16R8 oder Waveshare ESP32-S3-ETH mit Kabel); Treiber, Motoren, Sensoren und Netzteil sind nicht gewählt.
 
 ## 3. Verdrahtung: Ein- und Ausgänge
 
@@ -31,11 +31,27 @@ Das Folgende ist die vorläufige Form der Hardware ([HARDWARE.md](HARDWARE.md)),
 
 Die einzigen Pinnummern in den Einstellungen (`actuator_1_pin` bis `actuator_4_pin`, `xy_clear_pin`, `stop_pin`, alle `-1`) steuern noch nichts.
 
+**Vorgeschlagene Pins, auf keiner Platine geprüft.** Sie sind in beiden Platinenprofilen frei, wenn weder Kamera noch SD-Karte genutzt wird. Die Firmware konfiguriert keinen davon.
+
+| Signal | GPIO |
+|---|---|
+| Vakuumpumpe | 15 |
+| Ventil, Düsen 1 / 2 | 16 / 17 |
+| Vakuumsensor (analog), Düsen 1 / 2 | 1 / 2 |
+| Z Schritt / Richtung, Düse 1 | 4 / 5 |
+| Z Schritt / Richtung, Düse 2 | 6 / 7 |
+| Drehung Schritt / Richtung, Düse 1 | 39 / 40 |
+| Drehung Schritt / Richtung, Düse 2 | 41 / 42 |
+| Freigabe der Motortreiber | 8 |
+| Licht oben / unten | 18 / 21 |
+| Stopptaster (`stop_pin`) | 38 |
+| Düsen oben (`xy_clear_pin`) | 47 |
+
 ## 4. Physischer Stopp
 
 - **Optionaler Stopptaster, ab Werk aus.** `stop_input = nc` und `stop_pin = <GPIO>` (ab Werk `off` und `-1`). Einen Öffner (NC) zwischen diesen Pin und GND schalten; der Pin braucht einen Pull-up (3,3 V). Kreis geschlossen: der Knoten arbeitet. Taster gedrückt, Kabelbruch oder Stecker gezogen: der Knoten stoppt.
 - Beim Auslösen bleibt jede Bewegung stehen, wo sie ist (auch nichts fährt hoch), die Ventile schließen und die Pumpe stoppt (außer bei `safe_vacuum = hold`), Luftstöße enden, Aktoren, Dosierer und Licht gehen aus, und der Stopp bleibt verriegelt. Das Loslassen quittiert nichts: den Kreis `stop_release_ms` (50) lang geschlossen lassen und `POST /api/ack` mit Token senden. Vorher etwa drei Sekunden lang einmal pro Sekunde `GET /api/status` mit Token abfragen, sonst lautet die Antwort `still_active`.
-- Mit `stop_input = nc` ohne Pin bleibt der Knoten gestoppt. **Nie auf einer Platine erprobt, und es gibt noch keine Firmware, heute wird also kein Pin gelesen**; nur der Simulator hat es ausgeführt. Der Prüfstandstest ist H-17 in [HARDWARE.md](HARDWARE.md).
+- Mit `stop_input = nc` ohne Pin bleibt der Knoten gestoppt. **Nie auf einer Platine erprobt, und die Firmware liest noch keinen Pin**; nur der Simulator hat es ausgeführt. Der Prüfstandstest ist H-17 in [HARDWARE.md](HARDWARE.md).
 - An einer echten Maschine muss der Hardware-Not-Halt Motoren, Pumpe und Antriebe selbst abschalten.
 
 ## 5. Flashen

@@ -4,7 +4,7 @@ Good ideas that are not in the current version. Writing them here keeps anybody 
 
 | Idea | Why not yet | Revisit when |
 |---|---|---|
-| The firmware for the board | The logic and the layer over the pins (`core/head_firmware.hpp`: the words of the network, the outputs with a read-back, the line of the lifted nozzles and the reading of the sensors with the middle value) run on a computer with simulated pins; the panel and update parts of the shared base are imported when the firmware is built | the first board is chosen |
+| The machine part of the firmware for the board | The logic and the layer over the pins (`core/head_firmware.hpp`: the words of the network, the outputs with a read-back, the line of the lifted nozzles and the reading of the sensors with the middle value) run on a computer with simulated pins; the panel and network parts of the shared base are in `main/` (`FIRMWARE.md`); the machine part is not | the first board is chosen |
 | Drivers for the pump, the valves and the sensors | They need the real parts on a bench to be tuned | a bench with one nozzle is there |
 | Drivers for the Z and rotation motors with homing without end stops on a real board | The driver of an axis with its stall homing runs on simulated pins (`core/head_axes.hpp`); it needs the motors, the UART of the driver and the settings file and the network do not know it | the motors are chosen |
 | The camera and the ring of light that look at the part | They belong to the camera node of the head | that node has a profile for a head |

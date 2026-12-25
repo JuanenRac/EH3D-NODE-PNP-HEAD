@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **A web administration panel, the Wi-Fi set-up over USB (Improv) and a signed firmware update, in a new panel firmware for the ESP32-S3:** `main/`, `panel/` (eight languages) and the shared base of the suite, with users, sign-in (with limits on wrong passwords), network and access point settings, restart, factory reset and log, over HTTP or HTTPS and for private networks only. An uploaded image is installed only with the signature of the EH3D release key, for this node and board and with a newer version. The firmware configures no output of the machine and does not serve the words of the contract. It builds with ESP-IDF 5.5.5 and **has never run on a board**. See `docs/FIRMWARE.md`.
+- **Proposed pins for the machine part** in the wiring guide (eight languages): proposed, not verified on any board.
+
 ### Security
 
 - **The safe state is cleared only after the server has been reading the status:** `POST /api/ack` (without `n`) answers `still_active` until there have been `ack_min_heartbeats` (3) reads of `GET /api/status` with the token since the head became safe, none further apart than `link_lost_ms`, the first at least `ack_min_window_ms` (3000 ms) old. The request that acknowledges, other reads and stops do not count; 0 and 0 asks for no run. **A program that acknowledges must poll the status for that time first.** It shows that a program is polling, not that a person is at the machine. Six new tests, on the simulator only.
