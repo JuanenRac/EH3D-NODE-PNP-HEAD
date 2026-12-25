@@ -16,7 +16,7 @@ La logique du nœud de la tête d'une machine de placement.
 
 ## 2. Carte et alimentation
 
-**Il n'existe aucun firmware pour ce nœud : rien à flasher ni à câbler pour l'instant.** La carte de commande (un module ESP32-S3 est prévu), les pilotes, moteurs, capteurs et l'alimentation ne sont pas choisis, et aucune carte n'a été construite.
+**Le firmware de ce nœud ne contient que le panneau, le réseau, la configuration Wi-Fi par USB et la mise à jour signée ([FIRMWARE.md](FIRMWARE.md)) : il ne pilote aucune sortie, ne lit aucun capteur et n'a jamais tourné sur une carte.** La carte est proposée (ESP32-S3-WROOM-1 N16R8, ou Waveshare ESP32-S3-ETH avec câble) ; les pilotes, moteurs, capteurs et l'alimentation ne sont pas choisis.
 
 ## 3. Câblage : entrées et sorties
 
@@ -31,11 +31,27 @@ Ce qui suit est la forme préliminaire du matériel ([HARDWARE.md](HARDWARE.md))
 
 Les seuls numéros de broche des réglages (`actuator_1_pin` à `actuator_4_pin`, `xy_clear_pin`, `stop_pin`, tous à `-1`) ne pilotent encore rien.
 
+**Broches proposées, vérifiées sur aucune carte.** Elles sont libres dans les deux profils de carte si ni caméra ni carte SD ne sont utilisées. Le firmware n'en configure aucune.
+
+| Signal | GPIO |
+|---|---|
+| Pompe à vide | 15 |
+| Vanne, buses 1 / 2 | 16 / 17 |
+| Capteur de vide (analogique), buses 1 / 2 | 1 / 2 |
+| Z pas / sens, buse 1 | 4 / 5 |
+| Z pas / sens, buse 2 | 6 / 7 |
+| Rotation pas / sens, buse 1 | 39 / 40 |
+| Rotation pas / sens, buse 2 | 41 / 42 |
+| Activation des pilotes moteur | 8 |
+| Éclairages haut / bas | 18 / 21 |
+| Bouton d'arrêt (`stop_pin`) | 38 |
+| Buses relevées (`xy_clear_pin`) | 47 |
+
 ## 4. Arrêt physique
 
 - **Bouton d'arrêt facultatif, désactivé par défaut.** `stop_input = nc` et `stop_pin = <GPIO>` (`off` et `-1` d'origine). Câblez un contact normalement fermé (NC) entre cette broche et GND ; la broche demande un pull-up (3,3 V). Boucle fermée : le nœud travaille. Bouton enfoncé, fil coupé ou connecteur débranché : le nœud s'arrête.
 - Au déclenchement, tout mouvement s'arrête sur place (rien ne remonte non plus), les vannes se ferment et la pompe s'arrête (sauf `safe_vacuum = hold`), les souffles cessent, actionneurs, doseur et lumières s'éteignent, et l'arrêt reste verrouillé. Relâcher le bouton n'acquitte rien : laissez la boucle fermée pendant `stop_release_ms` (50) puis envoyez `POST /api/ack` avec le jeton. Lisez d'abord `GET /api/status` avec le jeton environ une fois par seconde pendant trois secondes, sinon la réponse est `still_active`.
-- Avec `stop_input = nc` et sans broche, le nœud reste arrêté. **Jamais essayé sur une carte, et il n'y a pas encore de firmware : aucune broche n'est lue aujourd'hui** ; seul le simulateur l'a exécuté. L'essai sur banc est H-17 de [HARDWARE.md](HARDWARE.md).
+- Avec `stop_input = nc` et sans broche, le nœud reste arrêté. **Jamais essayé sur une carte, et le firmware ne lit encore aucune broche** ; seul le simulateur l'a exécuté. L'essai sur banc est H-17 de [HARDWARE.md](HARDWARE.md).
 - Sur une machine réelle, l'arrêt d'urgence matériel doit couper moteurs, pompe et variateurs par lui-même.
 
 ## 5. Flashage

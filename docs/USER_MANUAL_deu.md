@@ -6,7 +6,7 @@
 
 Die Logik eines Knotens für den Kopf einer Bestückungsmaschine: Vakuumpumpe und ein Ventil je Düse (1 bis 6), Drucksensor oder Vakuumschalter, Blasstoß, Z und Drehung jeder Düse, zwei Lichter und Verriegelungen. Das Bestückprogramm plant; dieser Knoten würde ausführen und Unsicheres ablehnen.
 
-Stand: **nur Simulator. Es gibt keine Firmware zum Flashen, und nichts war an Pumpe, Ventil, Sensor oder Motor angeschlossen.**
+Stand: **der Maschinenteil läuft nur im Simulator. Die Firmware enthält Panel, Netzwerk und signierte Aktualisierung; sie lief nie auf einer Platine, schaltet keinen Ausgang, und nichts war an Pumpe, Ventil, Sensor oder Motor angeschlossen.**
 
 ## Verdrahtung
 
@@ -152,7 +152,7 @@ Ablehnungen der Anfragen:
 
 ## Grenzen
 
-- Keine Firmware, Treiber oder Endschalter.
+- Keine Firmware für den Maschinenteil (Pins, Treiber, Endschalter).
 - Simuliertes Vakuum, Rauschen und Verzögerungen sind erfunden; nichts ist abgestimmt.
 - Das Server-Plugin nutzt den Knoten noch nicht; keine Kamera hier.
 - Unverschlüsseltes HTTP: nur Werkstattnetz.

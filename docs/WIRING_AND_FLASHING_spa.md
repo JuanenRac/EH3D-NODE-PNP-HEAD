@@ -16,7 +16,7 @@ La lógica del nodo del cabezal de una máquina pick and place.
 
 ## 2. Placa y alimentación
 
-**No hay firmware para este nodo: todavía no hay nada que grabar ni que cablear.** La placa controladora (se prevé un módulo ESP32-S3), los controladores, motores, sensores y fuente no están elegidos, y no se ha construido ninguna placa.
+**El firmware de este nodo solo lleva el panel, la red, la configuración Wi-Fi por USB y la actualización firmada ([FIRMWARE.md](FIRMWARE.md)): no acciona ninguna salida, no lee ningún sensor y nunca se ha ejecutado en una placa.** La placa está propuesta (ESP32-S3-WROOM-1 N16R8, o Waveshare ESP32-S3-ETH con cable); los controladores, motores, sensores y fuente no están elegidos.
 
 ## 3. Cableado: entradas y salidas
 
@@ -31,11 +31,27 @@ Lo que sigue es la forma preliminar del hardware ([HARDWARE.md](HARDWARE.md)), n
 
 Los únicos números de pin de los ajustes (`actuator_1_pin` a `actuator_4_pin`, `xy_clear_pin`, `stop_pin`, todos `-1`) todavía no gobiernan nada.
 
+**Pines propuestos, sin verificar en ninguna placa.** Están libres en los dos perfiles de placa si no se usa cámara ni tarjeta SD. El firmware no configura ninguno.
+
+| Señal | GPIO |
+|---|---|
+| Bomba de vacío | 15 |
+| Válvula, boquillas 1 / 2 | 16 / 17 |
+| Sensor de vacío (analógico), boquillas 1 / 2 | 1 / 2 |
+| Z paso / sentido, boquilla 1 | 4 / 5 |
+| Z paso / sentido, boquilla 2 | 6 / 7 |
+| Giro paso / sentido, boquilla 1 | 39 / 40 |
+| Giro paso / sentido, boquilla 2 | 41 / 42 |
+| Habilitación de los controladores de motor | 8 |
+| Luces superior / inferior | 18 / 21 |
+| Botón de parada (`stop_pin`) | 38 |
+| Boquillas arriba (`xy_clear_pin`) | 47 |
+
 ## 4. Parada física
 
 - **Botón de parada opcional, desactivado de fábrica.** `stop_input = nc` y `stop_pin = <GPIO>` (de fábrica `off` y `-1`). Conecte un contacto normalmente cerrado (NC) entre ese pin y GND; el pin necesita pull-up (3,3 V). Lazo cerrado: el nodo trabaja. Botón pulsado, cable roto o conector suelto: el nodo se para.
 - Al dispararse detiene todo movimiento donde está (tampoco sube nada), cierra las válvulas y para la bomba (salvo `safe_vacuum = hold`), corta los soplos, apaga actuadores, dosificador y luces, y queda enclavada. Soltar el botón no rearma nada: deje el lazo cerrado durante `stop_release_ms` (50) y envíe `POST /api/ack` con el token. Antes lea `GET /api/status` con el token alrededor de una vez por segundo durante tres segundos; si no, la respuesta es `still_active`.
-- Con `stop_input = nc` y sin pin, el nodo queda parado. **Nunca se ha probado en una placa y todavía no hay firmware, así que hoy no se lee ningún pin**; solo lo ha ejecutado el simulador. La prueba de banco es la H-17 de [HARDWARE.md](HARDWARE.md).
+- Con `stop_input = nc` y sin pin, el nodo queda parado. **Nunca se ha probado en una placa y el firmware todavía no lee ningún pin**; solo lo ha ejecutado el simulador. La prueba de banco es la H-17 de [HARDWARE.md](HARDWARE.md).
 - En una máquina real la parada de emergencia física debe cortar motores, bomba y variadores por sí misma.
 
 ## 5. Grabación del firmware

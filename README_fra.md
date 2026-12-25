@@ -18,14 +18,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-C%2B%2B17%20%2B%20Python-blue.svg" alt="C++17 and Python">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-165-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-185-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.8-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**Vérification d'honnêteté - ce qui tourne aujourd'hui :** un nœud qui fonctionne en simulation : une logique réelle et testée, sans firmware et sans matériel. Les règles du nœud s'exécutent sur un ordinateur contre un simulateur (165 tests réussis), mais rien ici n'a été compilé en firmware, flashé ni relié à une pompe, une vanne, un capteur de pression ou un axe.
+**Vérification d'honnêteté - ce qui tourne aujourd'hui :** un nœud qui fonctionne en simulation : une logique réelle et testée, avec un firmware de panneau qui se compile mais n'a jamais tourné sur une carte, et sans matériel. Les règles du nœud s'exécutent sur un ordinateur contre un simulateur (185 tests réussis), mais rien ici n'a été flashé ni relié à une pompe, une vanne, un capteur de pression ou un axe.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Version | `0.0.8` |
 | Maturité | Échafaudage |
-| Tests | 165 |
+| Tests | 185 |
 | Pile technique | C++17 (host tests), Python 3.10+ |
 | Sur du matériel réel | Pas encore exécuté sur du matériel |
 
@@ -51,9 +51,9 @@ Chaque ligne est une partie de ce dépôt et le feu dit où elle en est aujourd'
 
 | Domaine | État | Ce que cela veut dire ici |
 |---|---|---|
-| Logique et simulateur | 🟡 | Les règles du nœud s'exécutent contre un simulateur à graine fixe ; 165 tests réussissent sur un ordinateur. |
+| Logique et simulateur | 🟡 | Les règles du nœud s'exécutent contre un simulateur à graine fixe ; 185 tests réussissent sur un ordinateur. |
 | Contrat réseau | 🟡 | Les mots du nœud sont écrits dans docs/CONTRACT.md et un test échoue quand la page et les réponses diffèrent ; le plugin du serveur n'utilise pas encore ce nœud. |
-| Firmware | 🟠 | Aucune image de firmware n'est encore construite : la couche au-dessus des broches de la carte ne tourne qu'avec des broches simulées. |
+| Firmware | 🟠 | Le firmware du panneau (panneau web, réseau, configuration Wi-Fi par USB et mise à jour signée) se compile pour l'ESP32-S3 et n'a jamais tourné sur une carte ; il ne pilote aucune sortie de la machine. |
 | Matériel réel | 🔴 | Rien n'a tourné sur une pompe, une vanne, un capteur de pression ou un axe. |
 
 ## 🎯 Présentation
@@ -120,11 +120,11 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🧪 Tests
 
-165 tests : tests C++ sur ordinateur à graine fixe (ils font tourner le simulateur et les mots du réseau et comparent la page du contrat aux réponses) et tests Python du dépôt. La CI exécute aussi les tests C++ avec AddressSanitizer et UBSan.
+185 tests : tests C++ sur ordinateur à graine fixe (ils font tourner le simulateur et les mots du réseau et comparent la page du contrat aux réponses) et tests Python du dépôt. La CI exécute aussi les tests C++ avec AddressSanitizer et UBSan.
 
 ## 🏗️ Compilation et publication
 
-La version vit dans `eh3d.project.json` et chaque version a son entrée dans [CHANGELOG.md](CHANGELOG.md). Il n'y a pas encore de compilation du firmware ; quand il existera, il sera compilé seulement dans GitHub Actions. Le logiciel est sous GPL-3.0-or-later ; les pièces mécaniques du nœud seront publiées sous CC-BY-SA et son électronique sous CERN-OHL-S (voir [docs/HARDWARE.md](docs/HARDWARE.md)).
+La version vit dans `eh3d.project.json` et chaque version a son entrée dans [CHANGELOG.md](CHANGELOG.md). Le firmware du panneau (voir [docs/FIRMWARE.md](docs/FIRMWARE.md)) se compile avec ESP-IDF 5.5.5, aussi par un workflow lancé à la main ; aucun binaire n'est publié. Le logiciel est sous GPL-3.0-or-later ; les pièces mécaniques du nœud seront publiées sous CC-BY-SA et son électronique sous CERN-OHL-S (voir [docs/HARDWARE.md](docs/HARDWARE.md)).
 
 ## 📂 Structure du dépôt
 
@@ -143,6 +143,11 @@ EH3D-NODE-PNP-HEAD/
 │   ├── head_node.hpp version.hpp                                                                                                            les mots du nœud sur le réseau
 │   ├── head_sim.hpp                                                                                                                         une tête sur ordinateur : pompe, vannes, pièces, capteurs et pressostats
 │   └── json.hpp auth.hpp semver.hpp backoff.hpp task_health.hpp stored_load.hpp memory_budget.hpp net_text.hpp node_id.hpp civil_time.hpp   utilitaires simples partagés par les nœuds, gardés identiques par un outil
+├── main/
+│   ├── app_main.cpp web_server.cpp                                                                                                          le firmware du panneau et son serveur web
+│   └── network.cpp improv_serial.cpp                                                                                                        le réseau et la configuration Wi-Fi par USB
+├── panel/
+│   └── index.html app.js text.js style.css                                                                                                  la page du panneau, en huit langues
 ├── tests/
 │   ├── check.hpp CMakeLists.txt                                                                                                             le cadre des tests et leur compilation
 │   ├── test_config.cpp                                                                                                                      le fichier de réglages, le filtre et l'étalonnage
@@ -158,6 +163,11 @@ EH3D-NODE-PNP-HEAD/
 ├── tools/                                                                                                                                   le contrôle du dépôt, ses tests et les outils des images
 ├── images/                                                                                                                                  bannière et images d'Architecture et de Structure du dépôt
 ├── .github/                                                                                                                                 workflows de CI et du tableau de bord, modèles d'issues et de pull requests
+├── CMakeLists.txt                                                                                                                           la compilation
+├── partitions.csv                                                                                                                           le découpage flash
+├── sdkconfig.defaults                                                                                                                       réglages
+├── sdkconfig.board.s3-eth                                                                                                                   carte à câble
+├── sdkconfig.board.s3-wifi                                                                                                                  carte Wi-Fi
 ├── eh3d.project.json                                                                                                                        manifeste : version, rôle, maturité et commande de compilation
 ├── head.cfg.example                                                                                                                         tous les réglages avec leurs valeurs par défaut et plages
 ├── VERSION                                                                                                                                  la version du dépôt
@@ -174,7 +184,7 @@ EH3D-NODE-PNP-HEAD/
 
 **Limites connues aujourd'hui**
 
-* Il n'y a pas d'image de firmware : les sorties, la lecture des capteurs, la ligne des buses relevées et le pilote d'axe ne tournent qu'avec des broches simulées, et le vide et le bruit simulés sont inventés. Le câblage de cette ligne est un réglage et rien n'est câblé.
+* La partie machine n'a pas de firmware : sorties, capteurs et bus ne tournent qu'avec des broches simulées. Le firmware du panneau ne pilote aucune broche de la machine et n'a jamais tourné sur une carte ; les broches du guide de câblage sont une proposition.
 
 **Ensuite**
 

@@ -6,7 +6,7 @@
 
 La logique d'un nœud pour la tête d'une machine de placement : pompe à vide et une vanne par buse (1 à 6), capteur de pression ou vacuostat, souffle d'air, Z et rotation de chaque buse, deux lumières et les interverrouillages. Le programme de placement planifie ; ce nœud exécuterait et refuse ce qui n'est pas sûr.
 
-État : **simulateur seulement. Aucun firmware à flasher, et rien n'a été relié à une pompe, une vanne, un capteur ou un moteur.**
+État : **la partie machine ne fonctionne qu'en simulateur. Le firmware contient le panneau, le réseau et la mise à jour signée ; il n'a jamais tourné sur une carte, ne pilote aucune sortie, et rien n'a été relié à une pompe, une vanne, un capteur ou un moteur.**
 
 ## Câblage
 
@@ -152,7 +152,7 @@ Refus des requêtes :
 
 ## Limites
 
-- Ni firmware, ni drivers, ni fins de course.
+- Pas de firmware pour la partie machine (broches, drivers, fins de course).
 - Vide, bruit et délais simulés sont inventés ; rien n'est réglé.
 - Le module du serveur n'utilise pas encore ce nœud ; pas de caméra ici.
 - HTTP en clair : réseau d'atelier seulement.

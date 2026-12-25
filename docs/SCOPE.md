@@ -1,6 +1,6 @@
 # EH3D-NODE-PNP-HEAD: scope
 
-Status: **simulator**. EH3D-NODE-PNP-HEAD is the logic of a node for the control of the head of a pick-and-place machine: the vacuum pump and the valve of each nozzle with a pressure sensor or a vacuum switch, the puff of air that lets a part go, the Z axis and the rotation of each nozzle, the two lights, and the interlocks that keep a part from being dropped or a nozzle from being turned where it could hit something. It is written in C++17 for the ESP32-S3 and is tried today only on a computer, against a simulator. It has not been built into firmware, flashed or connected to anything.
+Status: **simulator**. EH3D-NODE-PNP-HEAD is the logic of a node for the control of the head of a pick-and-place machine: the vacuum pump and the valve of each nozzle with a pressure sensor or a vacuum switch, the puff of air that lets a part go, the Z axis and the rotation of each nozzle, the two lights, and the interlocks that keep a part from being dropped or a nozzle from being turned where it could hit something. It is written in C++17 for the ESP32-S3 and is tried today only on a computer, against a simulator. Its panel firmware (`FIRMWARE.md`) builds for the ESP32-S3 and has never been flashed or connected to anything, and no firmware runs the machine part.
 
 ## Purpose
 
@@ -26,7 +26,7 @@ It is for the assembly of boards and of their components. It is not for taking u
 * No decision about the limits of a machine, its interlocks or its emergency stop (see below).
 * No handling of objects, no arms and no robots: this is the head of a machine that places components on boards.
 * No camera: the camera and the ring of light that look at the part belong to the camera node of the head; this node only has the two lights of the head.
-* No pump, valve, sensor or motor is driven yet: there is no firmware image, and the layer over the pins runs only with simulated pins.
+* No driver for a pump, a valve, a sensor or a motor yet: that is the machine part of the firmware, which is not written.
 
 ## What it never decides
 
@@ -36,5 +36,5 @@ The stop, the limits of the axes, the interlocks and the emergency stop of the m
 
 * **EH3D-PHOENIX-PNP** plans the jobs and describes the nodes; its register already waits for this node.
 * **EH3D-SERVER** has a plugin for pick-and-place machines that today simulates them; this node is what will stand behind it.
-* **EH3D-COMMON** holds the firmware base (the plain helpers of every node) that this repository takes ten files from.
+* **EH3D-COMMON** holds the firmware base (the plain helpers of every node) that this repository takes its plain helpers and its panel and network firmware files from.
 * **EH3D-NODE-PNP-FEEDER** is the other half: the node of the feeders.

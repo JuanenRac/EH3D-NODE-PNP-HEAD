@@ -16,7 +16,7 @@ A lógica do nó da cabeça de uma máquina pick and place.
 
 ## 2. Placa e alimentação
 
-**Não há firmware para este nó: ainda não há nada para gravar nem para ligar.** A placa de controlo (prevê-se um módulo ESP32-S3), os controladores, motores, sensores e fonte não estão escolhidos, e nenhuma placa foi construída.
+**O firmware deste nó tem apenas o painel, a rede, a configuração Wi-Fi por USB e a atualização assinada ([FIRMWARE.md](FIRMWARE.md)): não aciona nenhuma saída, não lê nenhum sensor e nunca correu numa placa.** A placa é proposta (ESP32-S3-WROOM-1 N16R8, ou Waveshare ESP32-S3-ETH com cabo); os controladores, motores, sensores e fonte não estão escolhidos.
 
 ## 3. Cablagem: entradas e saídas
 
@@ -31,11 +31,27 @@ O que se segue é a forma preliminar do hardware ([HARDWARE.md](HARDWARE.md)), n
 
 Os únicos números de pino nas definições (`actuator_1_pin` a `actuator_4_pin`, `xy_clear_pin`, `stop_pin`, todos `-1`) ainda não comandam nada.
 
+**Pinos propostos, não verificados em nenhuma placa.** Estão livres nos dois perfis de placa se não se usar câmara nem cartão SD. O firmware não configura nenhum.
+
+| Sinal | GPIO |
+|---|---|
+| Bomba de vácuo | 15 |
+| Válvula, bicos 1 / 2 | 16 / 17 |
+| Sensor de vácuo (analógico), bicos 1 / 2 | 1 / 2 |
+| Z passo / direção, bico 1 | 4 / 5 |
+| Z passo / direção, bico 2 | 6 / 7 |
+| Rotação passo / direção, bico 1 | 39 / 40 |
+| Rotação passo / direção, bico 2 | 41 / 42 |
+| Ativação dos controladores de motor | 8 |
+| Luzes superior / inferior | 18 / 21 |
+| Botão de paragem (`stop_pin`) | 38 |
+| Bicos levantados (`xy_clear_pin`) | 47 |
+
 ## 4. Paragem física
 
 - **Botão de paragem opcional, desligado de origem.** `stop_input = nc` e `stop_pin = <GPIO>` (de origem `off` e `-1`). Ligue um contacto normalmente fechado (NC) entre esse pino e GND; o pino precisa de pull-up (3,3 V). Circuito fechado: o nó trabalha. Botão premido, fio partido ou conector solto: o nó para.
 - Ao disparar, todo o movimento para onde está (nada sobe), as válvulas fecham e a bomba para (salvo `safe_vacuum = hold`), os sopros terminam, atuadores, doseador e luzes apagam-se e a paragem fica retida. Largar o botão não reconhece nada: mantenha o circuito fechado durante `stop_release_ms` (50) e envie `POST /api/ack` com o token. Antes disso, leia `GET /api/status` com o token cerca de uma vez por segundo durante três segundos, ou a resposta é `still_active`.
-- Com `stop_input = nc` e sem pino, o nó fica parado. **Nunca foi experimentado numa placa e ainda não há firmware, por isso hoje não se lê nenhum pino**; só o simulador o executou. O ensaio de bancada é o H-17 de [HARDWARE.md](HARDWARE.md).
+- Com `stop_input = nc` e sem pino, o nó fica parado. **Nunca foi experimentado numa placa e o firmware ainda não lê nenhum pino**; só o simulador o executou. O ensaio de bancada é o H-17 de [HARDWARE.md](HARDWARE.md).
 - Numa máquina real a paragem de emergência física tem de cortar motores, bomba e variadores por si mesma.
 
 ## 5. Gravação do firmware

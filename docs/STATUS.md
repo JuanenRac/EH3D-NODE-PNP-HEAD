@@ -2,11 +2,11 @@
 
 ## Current state
 
-EH3D-NODE-PNP-HEAD is the logic of a node, tested against a simulator. It has a settings file, the rules of the head, the words of the node on the network and a simulator, the interlocks of the head, two ways to sense the vacuum of each nozzle and the permission for the machine to move in X and Y. The tests run on Windows and Linux in the CI. Nothing has moved a real head: there is no firmware image (the layer over the pins runs only with simulated pins), and nothing has been connected to a motor, a pump, a valve or a sensor.
+EH3D-NODE-PNP-HEAD is the logic of a node, tested against a simulator. It has a settings file, the rules of the head, the words of the node on the network and a simulator, the interlocks of the head, two ways to sense the vacuum of each nozzle and the permission for the machine to move in X and Y. The tests run on Windows and Linux in the CI. Nothing has moved a real head: the only firmware image is the panel one (`FIRMWARE.md`: web panel, network, Wi-Fi set-up over USB and signed update; it has never run on a board), the layer over the pins of the machine runs only with simulated pins, and nothing has been connected to a motor, a pump, a valve or a sensor.
 
 ## Capabilities
 
-The official state of each capability is in `REQUIREMENTS.md`. The register has 108 requirements: 102 implemented, 6 prototype, 0 planned and 0 validated. By progress: 102 done, 6 partial, 0 pending and 0 blocked. This page never states a state that `REQUIREMENTS.md` does not.
+The official state of each capability is in `REQUIREMENTS.md`. The register has 115 requirements: 107 implemented, 8 prototype, 0 planned and 0 validated. By progress: 107 done, 8 partial, 0 pending and 0 blocked. This page never states a state that `REQUIREMENTS.md` does not.
 
 ## What is simulated
 
