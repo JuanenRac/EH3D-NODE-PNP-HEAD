@@ -16,6 +16,7 @@ All notable changes to this project are documented here.
 
 ### Security
 
+- **CHANGE OF BEHAVIOUR: the panel update refuses a firmware image that names no board (`wrong_firmware`; tested on a computer, not on a board):** `kRequireMark` is on. No release has published an image of this node; images built from source before the mark was kept in them are refused and can only be put on a node by cable (see the wiring and flashing guide). `main/node_guard.cpp` now keeps the mark in the image by itself (`start()` reads it through a volatile pointer, so the linker cannot drop it) and refuses to compile when the mark and the board of the build differ.
 - **The safe state is cleared only after the server has been reading the status:** `POST /api/ack` (without `n`) answers `still_active` until there have been `ack_min_heartbeats` (3) reads of `GET /api/status` with the token since the head became safe, none further apart than `link_lost_ms`, the first at least `ack_min_window_ms` (3000 ms) old. The request that acknowledges, other reads and stops do not count; 0 and 0 asks for no run. **A program that acknowledges must poll the status for that time first.** It shows that a program is polling, not that a person is at the machine. Six new tests, on the simulator only.
 
 ## [0.0.8] - Physical stop input, off by default, and documentation
