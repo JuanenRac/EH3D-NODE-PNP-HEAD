@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.0.9] - Experimental first release, not tried on a board
+
 ### Fixed
 
 - **The image now carries the mark of its board:** the text `EH3D-BOARD-MARK:<board>` was declared but referenced by nothing, so the linker left it out and the panel update accepted the image of the other board profile (`s3-eth` on `s3-wifi` and the reverse) as one with no mark. The start-up log now says it, and `firmware-build.yml` fails when an image does not name its own board. Images built before this change carry no mark. Never run on a board.
