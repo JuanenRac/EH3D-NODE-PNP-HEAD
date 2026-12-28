@@ -56,13 +56,13 @@ Os únicos números de pino nas definições (`actuator_1_pin` a `actuator_4_pin
 
 ## 5. Gravação do firmware
 
-Não se publica nenhum binário. A release 0.0.7 contém o código-fonte: transfira `eh3d-node-pnp-head-0.0.7-source.zip` e `eh3d-node-pnp-head-0.0.7-source.zip.sha256` da última release deste repositório.
+Não se publica nenhum binário. Cada release contém o código-fonte: transfira `eh3d-node-pnp-head-<version>-source.zip` e `eh3d-node-pnp-head-<version>-source.zip.sha256` da última release deste repositório.
 
 Verifique a transferência no PowerShell. Os dois valores têm de ser iguais; caso contrário não use o ficheiro.
 
 ```powershell
-(Get-FileHash .\eh3d-node-pnp-head-0.0.7-source.zip -Algorithm SHA256).Hash.ToLower()
-Get-Content .\eh3d-node-pnp-head-0.0.7-source.zip.sha256
+(Get-FileHash .\eh3d-node-pnp-head-*-source.zip -Algorithm SHA256).Hash.ToLower()
+Get-Content .\eh3d-node-pnp-head-*-source.zip.sha256
 ```
 
 ## 6. Primeiro arranque

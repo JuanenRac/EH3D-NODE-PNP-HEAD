@@ -54,13 +54,13 @@ The only pin numbers in the settings (`actuator_1_pin` to `actuator_4_pin`, `xy_
 
 ## 5. Flashing
 
-No binary is published. Release 0.0.7 holds the source code: download `eh3d-node-pnp-head-0.0.7-source.zip` and `eh3d-node-pnp-head-0.0.7-source.zip.sha256` from the latest release of this repository.
+No binary is published. Each release holds the source code: download `eh3d-node-pnp-head-<version>-source.zip` and `eh3d-node-pnp-head-<version>-source.zip.sha256` from the latest release of this repository.
 
 Check the download in PowerShell. The two values must be equal; if not, do not use the file.
 
 ```powershell
-(Get-FileHash .\eh3d-node-pnp-head-0.0.7-source.zip -Algorithm SHA256).Hash.ToLower()
-Get-Content .\eh3d-node-pnp-head-0.0.7-source.zip.sha256
+(Get-FileHash .\eh3d-node-pnp-head-*-source.zip -Algorithm SHA256).Hash.ToLower()
+Get-Content .\eh3d-node-pnp-head-*-source.zip.sha256
 ```
 
 ## 6. First start

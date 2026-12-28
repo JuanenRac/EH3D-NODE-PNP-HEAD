@@ -56,13 +56,13 @@ Gli unici numeri di pin nelle impostazioni (`actuator_1_pin` - `actuator_4_pin`,
 
 ## 5. Programmazione del firmware
 
-Non si pubblica alcun binario. La release 0.0.7 contiene il codice sorgente: scaricare `eh3d-node-pnp-head-0.0.7-source.zip` e `eh3d-node-pnp-head-0.0.7-source.zip.sha256` dall'ultima release di questo repository.
+Non si pubblica alcun binario. Ogni release contiene il codice sorgente: scaricare `eh3d-node-pnp-head-<version>-source.zip` e `eh3d-node-pnp-head-<version>-source.zip.sha256` dall'ultima release di questo repository.
 
 Verificare il download in PowerShell. I due valori devono essere uguali; altrimenti non usare il file.
 
 ```powershell
-(Get-FileHash .\eh3d-node-pnp-head-0.0.7-source.zip -Algorithm SHA256).Hash.ToLower()
-Get-Content .\eh3d-node-pnp-head-0.0.7-source.zip.sha256
+(Get-FileHash .\eh3d-node-pnp-head-*-source.zip -Algorithm SHA256).Hash.ToLower()
+Get-Content .\eh3d-node-pnp-head-*-source.zip.sha256
 ```
 
 ## 6. Primo avvio

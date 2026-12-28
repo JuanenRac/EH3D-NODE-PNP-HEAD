@@ -56,13 +56,13 @@ Les seuls numéros de broche des réglages (`actuator_1_pin` à `actuator_4_pin`
 
 ## 5. Flashage
 
-Aucun binaire n'est publié. La release 0.0.7 contient le code source : téléchargez `eh3d-node-pnp-head-0.0.7-source.zip` et `eh3d-node-pnp-head-0.0.7-source.zip.sha256` depuis la dernière release de ce dépôt.
+Aucun binaire n'est publié. Chaque release contient le code source : téléchargez `eh3d-node-pnp-head-<version>-source.zip` et `eh3d-node-pnp-head-<version>-source.zip.sha256` depuis la dernière release de ce dépôt.
 
 Vérifiez le téléchargement dans PowerShell. Les deux valeurs doivent être égales ; sinon, n'utilisez pas le fichier.
 
 ```powershell
-(Get-FileHash .\eh3d-node-pnp-head-0.0.7-source.zip -Algorithm SHA256).Hash.ToLower()
-Get-Content .\eh3d-node-pnp-head-0.0.7-source.zip.sha256
+(Get-FileHash .\eh3d-node-pnp-head-*-source.zip -Algorithm SHA256).Hash.ToLower()
+Get-Content .\eh3d-node-pnp-head-*-source.zip.sha256
 ```
 
 ## 6. Premier démarrage
