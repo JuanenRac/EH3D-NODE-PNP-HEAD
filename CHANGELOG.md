@@ -6,6 +6,10 @@ All notable changes to this project are documented here.
 
 ## [0.0.9] - Experimental first release, not tried on a board
 
+### Changed
+
+- **The releases carry firmware images (experimental, never tried on a board):** `firmware-build.yml` makes for `s3-eth` and `s3-wifi` the `-app.bin` and `-complete.bin` images, unsigned and each naming its board, with `SHA256SUMS`, a build manifest and a build-provenance attestation; they are signed outside GitHub. The flashing guide (eight languages) and the README say how to check and write them.
+
 ### Fixed
 
 - **The image now carries the mark of its board:** the text `EH3D-BOARD-MARK:<board>` was declared but referenced by nothing, so the linker left it out and the panel update accepted the image of the other board profile (`s3-eth` on `s3-wifi` and the reverse) as one with no mark. The start-up log now says it, and `firmware-build.yml` fails when an image does not name its own board. Images built before this change carry no mark. Never run on a board.
