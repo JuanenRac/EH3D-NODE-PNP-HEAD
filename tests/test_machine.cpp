@@ -69,6 +69,16 @@ TEST(with_no_pin_named_nothing_is_set_up_and_every_order_that_needs_hardware_is_
     CHECK(rig.board.outputs.empty());
 }
 
+TEST(the_check_of_the_head_is_refused_while_the_vacuum_of_a_nozzle_is_not_wired) {
+    std::string text = kWired;
+    text.erase(text.find("pin_valve_2 = 6\n"), 16);
+    Rig rig(text);
+    CHECK(rig.setup.ok());
+    CHECK(has(rig.ask("POST /api/selftest"), "not_wired"));
+    CHECK(!rig.board.outputs[4]);
+    CHECK(!rig.board.outputs[5]);
+}
+
 TEST(a_pin_of_the_board_a_strapping_pin_a_pin_named_twice_and_a_wrong_line_are_refused) {
     CHECK(refused("pin_pump = 19\n", "pin_pump"));
     CHECK(refused("pin_pump = 33\n", "pin_pump"));

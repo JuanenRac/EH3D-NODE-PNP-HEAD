@@ -318,6 +318,10 @@ public:
         if (r.path == "/api/nozzle/place" && n > 0) return vacuum_wired(p, n) && p.nozzle[n - 1].blow >= 0 ? "" : "not_wired";
         if (r.path == "/api/nozzle/blow" && n > 0) return p.nozzle[n - 1].blow >= 0 ? "" : "not_wired";
         if (r.path == "/api/vacuum/calibrate" && n > 0) return p.nozzle[n - 1].sensor >= 0 ? "" : "not_wired";
+        if (r.path == "/api/selftest") {   // the check opens every valve and runs the pump, so it needs the whole vacuum of every nozzle
+            for (int i = 1; i <= count; ++i)
+                if (!vacuum_wired(p, i)) return "not_wired";
+        }
         if (r.path == "/api/light") {
             const std::string up = query_value(r.query, "up"), down = query_value(r.query, "down");
             if ((p.light_up < 0 && !up.empty() && up != "0") || (p.light_down < 0 && !down.empty() && down != "0")) return "not_wired";

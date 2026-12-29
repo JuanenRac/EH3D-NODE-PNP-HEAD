@@ -86,7 +86,7 @@ They need the token (a node with no token refuses them with `401`). A word that 
 
 ## The token and the guard on it
 
-The machine part of the firmware (`FIRMWARE.md`) answers these words on its own port (8080 by default) and refuses with a `409` what its hardware cannot do: `not_wired` (no pin was named for it), `no_motor` (the motor is not wired or the nozzles were not declared parked) and `motor_fault` (a stall was seen on the diagnostic line; restart the node).
+The machine part of the firmware (`FIRMWARE.md`) answers these words on its own port (8080 by default) and refuses with a `409` what its hardware cannot do: `not_wired` (no pin was named for it; the check of the head, `POST /api/selftest`, needs the pump, the valve and the sensor of every nozzle), `no_motor` (the motor is not wired or the nozzles were not declared parked) and `motor_fault` (a stall was seen on the diagnostic line; restart the node).
 
 The token is 8 to 64 characters (a shorter one is refused when the settings are read: `out_of_range`); with none the node refuses every order that moves or changes something. The token travels in a header of plain HTTP, so the node is meant for the network of the workshop, not for the Internet.
 
@@ -106,7 +106,7 @@ The node judges itself and says it in `selfcheck` and `selfcheck_codes`. It neve
 
 ## The check at the start and the generic actuators
 
-`core/head_selftest.hpp` is a second check, one that touches the outputs, and the node does not run it by itself: it opens each valve on purpose. It needs the nozzles free and refuses to start (touching nothing) in the safe state, with a nozzle busy or in fault. For each nozzle it reads the sensor at rest, makes a pick over nothing (some vacuum of at least `selftest_min_kpa` must appear), and waits `selftest_release_ms` for the vacuum to fall again after the valve closes; then it sets both lights to 100 and reads the order back, and puts them as they were. A vacuum switch cannot measure how much vacuum a valve makes, so its valve is reported as `valve_not_measurable`. There are no end stops in this head yet.
+`core/head_selftest.hpp` is a second check, one that touches the outputs, and the node does not run it by itself: it opens each valve on purpose, so it runs only when a program with the token asks with `POST /api/selftest`. The answer is `{"ok","why","ran","lights_ok","lights_code","checks":[{"n","ok","code","result"}]}`: `200` when it ran to its end (`why` is `ok` or `failed`), `409` when it did not start (`safe_state`, `busy`, `fault`, nothing touched) or was cut short (`safe_state`, or `stopped` when a `POST /api/stop` arrived in the middle). The check can last longer than `link_lost_ms`: whoever asks has to keep being heard with the token while it waits for the answer (the server does, with its own poll), or the head goes safe and the check is cut short. It has only run in the simulator. It needs the nozzles free and refuses to start (touching nothing) in the safe state, with a nozzle busy or in fault. For each nozzle it reads the sensor at rest, makes a pick over nothing (some vacuum of at least `selftest_min_kpa` must appear), and waits `selftest_release_ms` for the vacuum to fall again after the valve closes; then it sets both lights to 100 and reads the order back, and puts them as they were. A vacuum switch cannot measure how much vacuum a valve makes, so its valve is reported as `valve_not_measurable`. There are no end stops in this head yet.
 
 | Code | Raised when |
 |---|---|

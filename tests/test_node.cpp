@@ -271,12 +271,36 @@ TEST(every_code_is_in_the_page_and_every_code_of_the_page_exists) {
 TEST(every_route_and_every_refusal_is_in_the_page) {
     std::string page = read_file("docs/CONTRACT.md");
     for (const char* route : {"/api/status", "/api/nozzle?n=N", "/api/nozzle/pick", "/api/nozzle/place", "/api/nozzle/blow", "/api/z", "/api/rotate", "/api/light", "/api/stop", "/api/ack",
-                              "/api/vacuum/calibrate", "/api/xy", "/api/actuator", "/api/dispenser", "/api/dispenser/pulse", "/api/dispenser/prime", "/api/dispenser/stop"})
+                              "/api/vacuum/calibrate", "/api/xy", "/api/actuator", "/api/dispenser", "/api/dispenser/pulse", "/api/dispenser/prime", "/api/dispenser/stop", "/api/selftest"})
         CHECK(page.find(route) != std::string::npos);
     for (const char* why : {"bad_nozzle", "out_of_range", "safe_state", "fault", "busy", "not_holding", "holding", "interlock_release_high", "interlock_rotate_low", "disabled", "still_active",
                             "no_reading", "bad_reading", "vacuum_not_reached", "held", "placed", "not_analog", "interlock_xy_nozzle_low", "interlock_xy_moving",
                             "part_lost", "sensor_out_of_range", "sensor_frozen", "not_configured", "bad_argument", "timed_out", "no_priming", "bad_actuator"})
         CHECK(page.find(std::string("`") + why + "`") != std::string::npos);
+}
+
+TEST(the_check_of_the_head_runs_only_when_it_is_asked_for_and_only_with_the_token) {
+    Settings s = with_token();
+    s.link_lost_ms = 600000;   // the check lasts longer than the default watch; a real caller keeps being heard while it runs
+    Rig r(s);
+    r.node.step(100);
+    CHECK(!r.node.head().pump());   // nothing is opened at the start
+    CHECK(r.post("/api/selftest", false).status == 401);
+    CHECK(r.get("/api/selftest").status == 405);
+    Response a = r.post("/api/selftest");
+    CHECK(a.status == 200);
+    eh3d::json::Value v;
+    CHECK(parse(a.body, v));
+    CHECK(v.bool_or("ran", false) && v.bool_or("ok", false) && v.bool_or("lights_ok", false) && v.string_or("why", "") == "ok");
+    const eh3d::json::Value* checks = v.get("checks");
+    CHECK(checks != nullptr && checks->is_array() && checks->items.size() == 2);
+    CHECK(checks->items[0].string_or("result", "") == "ok" && checks->items[0].string_or("code", "") == "none");
+    CHECK(!r.node.head().pump() && !r.node.head().nozzle(1).valve && !r.node.head().nozzle(2).valve);
+    Rig q(with_token());
+    q.node.step(static_cast<std::uint32_t>(q.s.link_lost_ms) + 500);
+    a = q.node.handle("POST /api/selftest HTTP/1.1", "tok");
+    CHECK(a.status == 409);
+    CHECK(parse(a.body, v) && !v.bool_or("ran", true) && v.string_or("why", "") == "safe_state");
 }
 
 TEST(the_version_of_the_firmware_is_the_one_of_the_manifest) {

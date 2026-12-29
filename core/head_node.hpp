@@ -20,6 +20,7 @@
 //   POST /api/xy?moving=1|0                the machine asks to move in X and Y (granted only while every nozzle is raised to z_safe_mm) or says it stopped
 //   GET/POST /api/actuator?id=I[&percent=P] one generic actuator (1 to 4): its state, or set it (0 or 100; 0 to 100 for a PWM one)
 //   GET /api/dispenser, POST /api/dispenser/pulse|prime|stop   the paste dispenser profile, on the actuator that the settings name
+//   POST /api/selftest                     the check of the head on itself (head_selftest.hpp): it opens each valve, so it runs only when it is asked for
 // The words are built here so that the server, the desktop programs and the tests read the same ones. A node without a token refuses every request that moves or changes
 // something. If the server is not heard for `link_lost_ms` the head goes to its safe state (see head.hpp),
 // and leaves it only after a run of reads of the status with the token (`ack_min_heartbeats`, `ack_min_window_ms`).
@@ -35,6 +36,7 @@
 #include "head.hpp"
 #include "head_actuators.hpp"
 #include "head_dispenser.hpp"
+#include "head_selftest_report.hpp"
 #include "head_sim.hpp"
 #include "json.hpp"
 #include "version.hpp"
@@ -221,6 +223,8 @@ public:
     /// Lets time pass while a command waits: the transport hears the server in the meantime (a stop gets through, and a wait does not hide a lost server).
     void wait(std::uint32_t ms) { wait_for(ms); }
     std::uint32_t now_ms() const { return io_.now_ms(); }
+    /// How many stops were taken since the start: something long that waits can tell that one arrived.
+    std::uint32_t stops() const { return stops_; }
 
     /// `source` is the address the request came from (as a number; 0 when the transport does not say): the brake on wrong tokens is kept for each source.
     Response handle(const std::string& request_line, const std::string& bearer, std::uint32_t source = 0) {
@@ -253,6 +257,7 @@ public:
                 return {429, error_body("too_many_requests")};
             open_stop_seen_ = true;
             open_stop_at_ = now;
+            ++stops_;
             disp_.stop();
             return finish(head_.stop(), 0);
         }
@@ -277,6 +282,7 @@ public:
             if (why != nullptr && *why != '\0') return finish(Result{false, why}, 0);
         }
         if (r.path == "/api/stop") {
+            ++stops_;
             disp_.stop();  // a dispenser that runs is stopped by a stop too (the vacuum is not)
             return finish(head_.stop(), 0);
         }
@@ -293,6 +299,11 @@ public:
             if (r.path == "/api/dispenser/stop") disp_.stop();
             else d = r.path == "/api/dispenser/pulse" ? disp_.pulse(io_.now_ms()) : disp_.prime(io_.now_ms());
             return {act_status(d.why, d.ok), dispenser_body(d.ok, d.why)};
+        }
+        if (r.path == "/api/selftest") {
+            const SelfTestReport rep = self_test(*this);
+            // a check that ran to its end is a 200 also when something failed; one that did not start or was cut short is a 409
+            return {rep.why == "ok" || rep.why == "failed" ? 200 : 409, selftest_json(rep)};
         }
         if (r.path == "/api/light") {
             long long up = -1, down = -1;
@@ -453,6 +464,20 @@ public:
         return w.str();
     }
 
+    static std::string selftest_json(const SelfTestReport& rep) {
+        eh3d::json::Writer w;
+        w.begin_object().field("ok", rep.ok).field("why", rep.why.c_str()).field("ran", rep.ran);
+        w.field("lights_ok", rep.lights_ok).field("lights_code", rep.lights_code.c_str());
+        w.key("checks").begin_array();
+        for (const NozzleCheck& c : rep.nozzles) {
+            eh3d::json::Writer one;
+            one.begin_object().field("n", c.nozzle).field("ok", c.ok).field("code", c.code.c_str()).field("result", c.result.c_str()).end_object();
+            w.raw(one.str());
+        }
+        w.end_array().end_object();
+        return w.str();
+    }
+
 private:
     /// Time passing inside a command: the same as step(), and the node goes on listening.
     void wait_for(std::uint32_t ms) {
@@ -475,7 +500,7 @@ private:
 
     static bool known(const Request& r) {
         static const char* paths[] = {"/api/nozzle", "/api/nozzle/pick", "/api/nozzle/place", "/api/nozzle/blow", "/api/z", "/api/rotate", "/api/light", "/api/stop", "/api/ack",
-                                      "/api/vacuum/calibrate", "/api/xy", "/api/actuator", "/api/dispenser", "/api/dispenser/pulse", "/api/dispenser/prime", "/api/dispenser/stop"};
+                                      "/api/vacuum/calibrate", "/api/xy", "/api/actuator", "/api/dispenser", "/api/dispenser/pulse", "/api/dispenser/prime", "/api/dispenser/stop", "/api/selftest"};
         for (const char* p : paths) if (r.path == p) return true;
         return false;
     }
@@ -540,6 +565,7 @@ private:
     Dispenser disp_;
     Io& io_;
     SourceBrake brake_;
+    std::uint32_t stops_ = 0;
     std::uint32_t open_stop_at_ = 0;     // when the last stop with no token was taken
     bool open_stop_seen_ = false;
     std::uint32_t started_ = 0;
@@ -548,3 +574,5 @@ private:
 };
 
 }  // namespace pnp_head
+
+#include "head_selftest.hpp"

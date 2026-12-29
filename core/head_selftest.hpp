@@ -21,26 +21,19 @@ namespace pnp_head {
 /// The codes of the self-check, for the page of the contract and its test.
 inline std::vector<const char*> all_selftest_codes() { return {"HEAD-T01", "HEAD-T02", "HEAD-T03", "HEAD-T04", "HEAD-T05"}; }
 
-struct NozzleCheck {
-    int nozzle = 0;
-    bool ok = true;
-    std::string code = "none";    // HEAD-T01 .. HEAD-T04, or none
-    std::string result = "ok";    // ok, sensor_reads_vacuum_at_rest, sensor_out_of_range, valve_makes_no_vacuum, vacuum_stays_after_close, part_under_nozzle, valve_not_measurable
-};
-
-struct SelfTestReport {
-    bool ran = false;             // false: it did not start, `why` says why (nothing was touched)
-    std::string why = "ok";       // ok, safe_state, busy, fault
-    bool ok = false;              // it ran and nothing failed
-    bool lights_ok = true;
-    std::string lights_code = "none";
-    std::vector<NozzleCheck> nozzles;
-};
-
+/// A stop that arrives in the middle of the check ends it: nothing more is opened.
 inline SelfTestReport self_test(Node& node) {
     SelfTestReport rep;
     Head& head = node.head();
     const Settings& cfg = head.settings();
+    const std::uint32_t stops = node.stops();
+    const auto cut = [&]() {
+        if (head.safe()) rep.why = "safe_state";          // the server was lost or the stop button was pressed: what was measured is not to be trusted
+        else if (node.stops() != stops) rep.why = "stopped";
+        else return false;
+        rep.ok = false;
+        return true;
+    };
     if (head.safe()) { rep.why = "safe_state"; return rep; }
     for (int n = 1; n <= head.count(); ++n) {
         if (head.nozzle(n).phase == Phase::Fault) { rep.why = "fault"; return rep; }
@@ -54,6 +47,7 @@ inline SelfTestReport self_test(Node& node) {
         const bool digital = cfg.sensor[n - 1] == SensorKind::Digital;
         // 1. the sensor at rest, with the valve closed
         node.wait(60);
+        if (cut()) return rep;
         const Nozzle& z = head.nozzle(n);
         if (z.phase == Phase::Fault) { c.ok = false; c.code = "HEAD-T01"; c.result = "sensor_out_of_range"; }
         else if (digital ? z.level_ok : z.kpa >= cfg.selftest_min_kpa) { c.ok = false; c.code = "HEAD-T01"; c.result = "sensor_reads_vacuum_at_rest"; }
@@ -66,10 +60,7 @@ inline SelfTestReport self_test(Node& node) {
             node.wait(10);
             if (head.nozzle(n).kpa > top) top = head.nozzle(n).kpa;
         }
-        if (head.safe()) {  // the server was lost in the middle: whatever was measured is not to be trusted, and nothing is called a failure of the valve
-            rep.ok = false; rep.why = "safe_state";
-            return rep;
-        }
+        if (cut()) return rep;  // nothing is called a failure of the valve; a pick that found nothing has closed its valve by itself
         if (head.nozzle(n).phase == Phase::Holding) {
             c.ok = false; c.code = "HEAD-T04"; c.result = "part_under_nozzle";   // the valve works, but a part is held: the check needs the nozzles free
             rep.nozzles.push_back(c);
@@ -82,6 +73,7 @@ inline SelfTestReport self_test(Node& node) {
         // 3. the vacuum must fall once the valve is closed
         if (c.ok && !digital) {
             node.wait(static_cast<std::uint32_t>(cfg.selftest_release_ms));
+            if (cut()) return rep;
             if (head.nozzle(n).kpa >= cfg.selftest_min_kpa) { c.ok = false; c.code = "HEAD-T03"; c.result = "vacuum_stays_after_close"; }
         }
         head.ack(n, node.now_ms());  // the alarm of the pick that found nothing was made by the check itself
@@ -89,6 +81,7 @@ inline SelfTestReport self_test(Node& node) {
         if (!c.ok) all_ok = false;
     }
     // 4. the lights: the order is taken and read back (nothing reads the light itself yet)
+    if (cut()) return rep;
     const int up = head.light_up(), down = head.light_down();
     Result lit = head.set_light(100, 100);
     if (!lit.ok || head.light_up() != 100 || head.light_down() != 100) { rep.lights_ok = false; rep.lights_code = "HEAD-T05"; all_ok = false; }
