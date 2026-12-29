@@ -16,7 +16,7 @@ Die Logik des Knotens für den Kopf eines Bestückautomaten.
 
 ## 2. Platine und Versorgung
 
-**Die Firmware dieses Knotens enthält nur Panel, Netzwerk, WLAN-Einrichtung über USB und signierte Aktualisierung ([FIRMWARE.md](FIRMWARE.md)): Sie schaltet keinen Ausgang, liest keinen Sensor und lief nie auf einer Platine.** Die Platine ist vorgeschlagen (ESP32-S3-WROOM-1 N16R8 oder Waveshare ESP32-S3-ETH mit Kabel); Treiber, Motoren, Sensoren und Netzteil sind nicht gewählt.
+**Die Firmware dieses Knotens enthält Panel, Netzwerk, WLAN-Einrichtung über USB, signierte Aktualisierung und den Maschinenteil ([FIRMWARE.md](FIRMWARE.md)). Der Maschinenteil ist aus, bis er eingeschaltet wird, steuert nur benannte Pins an und lief nie auf einer Platine.** Die Platine ist vorgeschlagen (ESP32-S3-WROOM-1 N16R8 oder Waveshare ESP32-S3-ETH mit Kabel); Treiber, Motoren, Sensoren und Netzteil sind nicht gewählt.
 
 ## 3. Verdrahtung: Ein- und Ausgänge
 
@@ -29,9 +29,9 @@ Das Folgende ist die vorläufige Form der Hardware ([HARDWARE.md](HARDWARE.md)),
 | Z und Drehung je Düse | Motoren nicht gewählt |
 | Licht oben und unten | PWM-LED-Treiber |
 
-Die einzigen Pinnummern in den Einstellungen (`actuator_1_pin` bis `actuator_4_pin`, `xy_clear_pin`, `stop_pin`, alle `-1`) steuern noch nichts.
+Ab Werk benennen die Einstellungen keinen Pin. Die Pins des Maschinenteils sind eigene Einstellungen (siehe [FIRMWARE.md](FIRMWARE.md)); sie werden nur angesteuert, solange der Maschinenteil eingeschaltet ist. Beim Reset hängen alle Pins in der Luft: Die Treiber von Pumpe, Ventilen und Motoren brauchen eigene Widerstände, um aus zu bleiben.
 
-**Vorgeschlagene Pins, auf keiner Platine geprüft.** Sie sind in beiden Platinenprofilen frei, wenn weder Kamera noch SD-Karte genutzt wird. Die Firmware konfiguriert keinen davon.
+**Vorgeschlagene Pins, auf keiner Platine geprüft.** Sie sind in beiden Platinenprofilen frei, wenn weder Kamera noch SD-Karte genutzt wird. Ab Werk konfiguriert die Firmware keinen davon: jeder ist eine Einstellung des Maschinenteils.
 
 | Signal | GPIO |
 |---|---|
@@ -51,7 +51,7 @@ Die einzigen Pinnummern in den Einstellungen (`actuator_1_pin` bis `actuator_4_p
 
 - **Optionaler Stopptaster, ab Werk aus.** `stop_input = nc` und `stop_pin = <GPIO>` (ab Werk `off` und `-1`). Einen Öffner (NC) zwischen diesen Pin und GND schalten; der Pin braucht einen Pull-up (3,3 V). Kreis geschlossen: der Knoten arbeitet. Taster gedrückt, Kabelbruch oder Stecker gezogen: der Knoten stoppt.
 - Beim Auslösen bleibt jede Bewegung stehen, wo sie ist (auch nichts fährt hoch), die Ventile schließen und die Pumpe stoppt (außer bei `safe_vacuum = hold`), Luftstöße enden, Aktoren, Dosierer und Licht gehen aus, und der Stopp bleibt verriegelt. Das Loslassen quittiert nichts: den Kreis `stop_release_ms` (50) lang geschlossen lassen und `POST /api/ack` mit Token senden. Vorher etwa drei Sekunden lang einmal pro Sekunde `GET /api/status` mit Token abfragen, sonst lautet die Antwort `still_active`.
-- Mit `stop_input = nc` ohne Pin bleibt der Knoten gestoppt. **Nie auf einer Platine erprobt, und die Firmware liest noch keinen Pin**; nur der Simulator hat es ausgeführt. Der Prüfstandstest ist H-17 in [HARDWARE.md](HARDWARE.md).
+- Mit `stop_input = nc` ohne Pin bleibt der Knoten gestoppt. **Nie auf einer Platine erprobt**; die Firmware liest den Pin nur bei eingeschaltetem Maschinenteil; nur der Simulator hat es ausgeführt. Der Prüfstandstest ist H-17 in [HARDWARE.md](HARDWARE.md).
 - An einer echten Maschine muss der Hardware-Not-Halt Motoren, Pumpe und Antriebe selbst abschalten.
 
 ## 5. Flashen

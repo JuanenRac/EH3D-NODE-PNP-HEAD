@@ -1,14 +1,33 @@
-# The panel firmware
+# The firmware
 
-This firmware carries the administration panel and the network of the node. **It drives no pump, valve, motor or sensor and does not run the machine rules of `core/`**, not even against the simulator: the machine part is not written. It builds for the ESP32-S3 with ESP-IDF 5.5.5 (profiles `s3-eth` and `s3-wifi`) and **has never run on a board**.
+This firmware carries the administration panel and the network of the node, and the machine part: the rules of `core/` over the pins of the board. **The machine part is off until it is switched on, and it has never run on a board**: it has run only against the simulated board of the tests (`core/head_twin.hpp`, `tests/test_machine.cpp`). It builds for the ESP32-S3 with ESP-IDF 5.5.5 (profiles `s3-eth` and `s3-wifi`).
 
-## What it has
+## The machine part
+
+In the panel, System page, card "Machine" (administrators; `PUT /api/v1/config` with `machine.enabled`, `machine.config` and `machine.token`): a switch (off), a token of 8 to 64 characters (stored in the node, never read back) and the settings as `key = value` lines: the keys of `head.cfg.example` plus the pins below. A change applies after a restart. **If any line has a problem, nothing is driven at all.** The words of `CONTRACT.md` are then answered on their own port (`port`, 8080 unless the settings say otherwise; plain HTTP, with its own token, only for `admin_sources`).
+
+| Setting | What it is |
+|---|---|
+| `pin_pump`, `pin_valve_N`, `pin_blow_N` | the pump, the valve and the puff of each nozzle |
+| `pin_light_up`, `pin_light_down` | the two lights (PWM) |
+| `pin_sensor_N` | the pressure sensor (analog: GPIO 1 to 10) or the vacuum switch of each nozzle |
+| `pin_z_step_N`, `pin_z_dir_N`, `pin_r_step_N`, `pin_r_dir_N`, `z_invert_N`, `r_invert_N` | the step and direction of the height and turn motors |
+| `pin_motor_enable`, `motor_enable_active_low`, `pin_motor_diag` | the common enable and the stall line of the drivers |
+| `pin_uart_tx`, `z_uart_addr_N`, `r_uart_addr_N`, `motor_uart_baud`, `motor_current_pct`, `motor_microsteps`, `motor_stall_threshold` | the set-up of TMC2209-class drivers over one wire (from the public data sheet; not checked on a driver) |
+| `z_steps_per_mm`, `rot_steps_per_deg` | how many steps make a millimetre and a degree |
+| `motors_start_parked` | a person declares that every start finds the nozzles parked: without it no motor is driven, because there is no homing |
+
+All pins default to none. Pins of the flash, the PSRAM, USB, the cable chip of `s3-eth` and the boot pins are refused, and so is a pin named twice. An order for hardware that is not wired is refused (`not_wired`, `no_motor`); a stall on the diagnostic line releases the motors until a restart (`motor_fault`). The stop button, the generic actuators and the line of the lifted nozzles use their keys of `head.cfg.example`. At reset every pin floats: the drivers need their own pull resistors.
+
+Not there yet: homing, the rack and the nozzle changer, the check at the start.
+
+## What the panel has
 
 * **Web panel** on port 80 (and HTTPS on 443 with a certificate the node makes for itself), in eight languages: first set-up with the code of the USB console, users (administrator and viewer), network (cable or Wi-Fi, fixed or DHCP address, own access point, search of networks), restart, factory reset and log. The panel answers private networks only, unless `admin_sources` says more.
 * **Wi-Fi set-up over USB** with Improv (ESP Web Tools): it takes a network only while the node has no user yet.
 * **Recovery:** with no user the node opens the access point `EH3D-SETUP-...` (password: the set-up code); without an address for 90 s it opens it again; holding BOOT for 8 s in the first 30 s after power-up erases settings and users.
 * **Signed firmware update** (administrators, System page): the image and its `.sig` of the EH3D release key (`ssh-keygen -Y sign -n eh3d-release`) are sent; the node installs it only when the signature covers it, it is the firmware of this node for this board and its version is newer. An image built for the other board profile is refused by the board mark it carries; an image with no mark (built before the mark was kept in the image) is refused too, and can only be put on a node by cable (see [WIRING_AND_FLASHING.md](WIRING_AND_FLASHING.md)). There is no setting that accepts an unsigned image. A new image that does not confirm itself is rolled back by the boot loader. The public key is in `core/release_sig.hpp`; the private key is not in any repository.
-* **Not there:** update from the releases on GitHub (the node does not look for them; an image is uploaded by hand), change of slot from the panel, and the words of `CONTRACT.md` (the machine routes).
+* **Not there:** update from the releases on GitHub (the node does not look for them; an image is uploaded by hand), change of slot from the panel. The words of `CONTRACT.md` are not on the port of the panel: the machine part answers them on its own port.
 
 ## Boards and build
 
@@ -26,10 +45,10 @@ Write the `-complete.bin` image of your board at address `0x0` with `esptool` (s
 
 ## Files of the shared base
 
-These are copies of `EH3D-COMMON/firmware_base`, changed there and not here: `core/{admin_sources,board_mark,board_s3,config_common,improv,netplan,node_guard,node_settings,web_policy}.hpp`, the `main/` files `api_shared`, `board_ethernet`, `clock_sync`, `entropy`, `log_buffer`, `network`, `node_guard`, `node_store`, `psram_mem`, `task_health`, `tls_cert` (sources and headers), `main/improv_serial.hpp` and `tools/pack_panel.py`. The files of this node are `core/board.hpp`, `core/node_config.hpp`, `main/app_main.cpp`, `core/{ed25519_verify,release_sig,upload_sig,ota_slot}.hpp`, `main/slot_flash.hpp`, `main/web_server.*`, `main/improv_serial.cpp` and `panel/`.
+These are copies of `EH3D-COMMON/firmware_base`, changed there and not here: `core/{admin_sources,board_mark,board_s3,config_common,improv,netplan,node_guard,node_settings,web_policy}.hpp`, the `main/` files `api_shared`, `board_ethernet`, `clock_sync`, `entropy`, `log_buffer`, `network`, `node_guard`, `node_store`, `psram_mem`, `task_health`, `tls_cert` (sources and headers), `main/improv_serial.hpp` and `tools/pack_panel.py`. The files of this node are `core/board.hpp`, `core/node_config.hpp`, `main/app_main.cpp`, `core/{ed25519_verify,release_sig,upload_sig,ota_slot}.hpp`, `main/slot_flash.hpp`, `main/web_server.*`, `main/improv_serial.cpp`, `main/machine_board.*`, `core/{head_machine,motor_uart,head_twin}.hpp` and `panel/`.
 
 ## To check on a board
 
-The set-up over the access point and over USB, a signed update and a refused one, the way back after a bad image, the cable and the Wi-Fi, HTTPS, the BOOT button, a long run and the free memory.
+The set-up over the access point and over USB, a signed update and a refused one, the way back after a bad image, the cable and the Wi-Fi, HTTPS, the BOOT button, a long run and the free memory. Of the machine part, everything: each pin and its level at reset and at the start, each pump, valve, sensor, light and motor, the step timing, the bytes to the drivers, the stall line, the stop button and the safe state when the server is lost.
 
-The proposed pins of the machine part are in [WIRING_AND_FLASHING.md](WIRING_AND_FLASHING.md): proposed, not verified on any board, and not configured by this firmware.
+The proposed pins of the machine part are in [WIRING_AND_FLASHING.md](WIRING_AND_FLASHING.md): proposed, not verified on any board, and not set by default.

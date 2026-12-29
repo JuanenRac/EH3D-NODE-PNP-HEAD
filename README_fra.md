@@ -18,14 +18,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-C%2B%2B17%20%2B%20Python-blue.svg" alt="C++17 and Python">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-186-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-202-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.9-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**Vérification d'honnêteté - ce qui tourne aujourd'hui :** un nœud qui fonctionne en simulation : une logique réelle et testée, avec un firmware de panneau qui se compile mais n'a jamais tourné sur une carte, et sans matériel. Les règles du nœud s'exécutent sur un ordinateur contre un simulateur (186 tests réussis), mais rien ici n'a été flashé ni relié à une pompe, une vanne, un capteur de pression ou un axe.
+**Vérification d'honnêteté - ce qui tourne aujourd'hui :** un nœud qui fonctionne en simulation : une logique réelle et testée, avec un firmware de panneau qui se compile mais n'a jamais tourné sur une carte, et sans matériel. Les règles du nœud s'exécutent sur un ordinateur contre un simulateur (202 tests réussis), mais rien ici n'a été flashé ni relié à une pompe, une vanne, un capteur de pression ou un axe.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Version | `0.0.9` |
 | Maturité | Échafaudage |
-| Tests | 186 |
+| Tests | 202 |
 | Pile technique | C++17 (host tests), Python 3.10+ |
 | Sur du matériel réel | Pas encore exécuté sur du matériel |
 
@@ -51,9 +51,9 @@ Chaque ligne est une partie de ce dépôt et le feu dit où elle en est aujourd'
 
 | Domaine | État | Ce que cela veut dire ici |
 |---|---|---|
-| Logique et simulateur | 🟡 | Les règles du nœud s'exécutent contre un simulateur à graine fixe ; 186 tests réussissent sur un ordinateur. |
+| Logique et simulateur | 🟡 | Les règles du nœud s'exécutent contre un simulateur à graine fixe ; 202 tests réussissent sur un ordinateur. |
 | Contrat réseau | 🟡 | Les mots du nœud sont écrits dans docs/CONTRACT.md et un test échoue quand la page et les réponses diffèrent ; le plugin du serveur n'utilise pas encore ce nœud. |
-| Firmware | 🟠 | Le firmware du panneau (panneau web, réseau, configuration Wi-Fi par USB et mise à jour signée) se compile pour l'ESP32-S3 et n'a jamais tourné sur une carte ; il ne pilote aucune sortie de la machine. |
+| Firmware | 🟠 | Le firmware (panneau web, réseau, configuration Wi-Fi par USB, mise à jour signée et la partie machine, éteinte tant qu'elle n'est pas activée) se compile pour l'ESP32-S3 et n'a jamais tourné sur une carte. |
 | Matériel réel | 🔴 | Rien n'a tourné sur une pompe, une vanne, un capteur de pression ou un axe. |
 
 ## 🎯 Présentation
@@ -120,7 +120,7 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🧪 Tests
 
-186 tests : tests C++ sur ordinateur à graine fixe (ils font tourner le simulateur et les mots du réseau et comparent la page du contrat aux réponses) et tests Python du dépôt. La CI exécute aussi les tests C++ avec AddressSanitizer et UBSan.
+202 tests : tests C++ sur ordinateur à graine fixe (ils font tourner le simulateur et les mots du réseau et comparent la page du contrat aux réponses) et tests Python du dépôt. La CI exécute aussi les tests C++ avec AddressSanitizer et UBSan.
 
 ## 🏗️ Compilation et publication
 
@@ -141,11 +141,13 @@ EH3D-NODE-PNP-HEAD/
 │   ├── head_config.hpp cfg_text.hpp                                                                                                         le fichier de réglages et ses valeurs sûres
 │   ├── head.hpp                                                                                                                             buses, pompe et axes ; vide analogique ou numérique ; le verrou X/Y
 │   ├── head_node.hpp version.hpp                                                                                                            les mots du nœud sur le réseau
+│   ├── head_machine.hpp motor_uart.hpp head_twin.hpp                                                                                        les règles sur les broches
 │   ├── head_sim.hpp                                                                                                                         une tête sur ordinateur : pompe, vannes, pièces, capteurs et pressostats
 │   └── json.hpp auth.hpp semver.hpp backoff.hpp task_health.hpp stored_load.hpp memory_budget.hpp net_text.hpp node_id.hpp civil_time.hpp   utilitaires simples partagés par les nœuds, gardés identiques par un outil
 ├── main/
 │   ├── app_main.cpp web_server.cpp                                                                                                          le firmware du panneau et son serveur web
-│   └── network.cpp improv_serial.cpp                                                                                                        le réseau et la configuration Wi-Fi par USB
+│   ├── network.cpp improv_serial.cpp                                                                                                        le réseau et la configuration Wi-Fi par USB
+│   └── machine_board.cpp                                                                                                                    la partie machine sur la carte, éteinte d'origine
 ├── panel/
 │   └── index.html app.js text.js style.css                                                                                                  la page du panneau, en huit langues
 ├── tests/
@@ -153,7 +155,8 @@ EH3D-NODE-PNP-HEAD/
 │   ├── test_config.cpp                                                                                                                      le fichier de réglages, le filtre et l'étalonnage
 │   ├── test_head.cpp                                                                                                                        la tête avec pompe et capteurs simulés : prises, pertes, verrouillages, état sûr
 │   ├── test_sensor.cpp                                                                                                                      vide analogique et numérique, alarmes et verrou X/Y
-│   └── test_node.cpp                                                                                                                        les mots du réseau, le jeton, l'état sûr et la page du contrat
+│   ├── test_node.cpp                                                                                                                        les mots du réseau, le jeton, l'état sûr et la page du contrat
+│   └── test_machine.cpp                                                                                                                     la partie machine sur une carte simulée
 ├── docs/
 │   ├── CONTRACT.md                                                                                                                          ce que dit le nœud sur le réseau (et sur la chaîne)
 │   ├── REQUIREMENTS.md                                                                                                                      chaque exigence et le test qui la montre
@@ -184,11 +187,11 @@ EH3D-NODE-PNP-HEAD/
 
 **Limites connues aujourd'hui**
 
-* La partie machine n'a pas de firmware : sorties, capteurs et bus ne tournent qu'avec des broches simulées. Le firmware du panneau ne pilote aucune broche de la machine et n'a jamais tourné sur une carte ; les broches du guide de câblage sont une proposition.
+* La partie machine du firmware (`main/machine_board.cpp`) est éteinte tant qu'elle n'est pas activée et que des broches ne sont pas nommées, et n'a tourné que contre des broches simulées : aucune broche, aucun pilote, moteur, pompe, vanne ou capteur n'a été essayé sur une carte ; il n'y a pas de prise d'origine ; les broches du guide de câblage sont une proposition.
 
 **Ensuite**
 
-* Le firmware ESP-IDF sur la base commune, les sorties de la pompe et des vannes et la lecture des capteurs de pression, puis un premier essai sur banc d'une buse.
+* Un premier essai sur banc de la partie machine avec une buse, puis la prise d'origine des moteurs et le contrôle au démarrage.
 
 ## 🌍 Langues
 

@@ -2,6 +2,34 @@
 # The settings of the node, one `key = value` per line, `#` for a comment. The values below are the defaults: a file with only the lines you change is enough.
 # A value out of its range, or a key nobody knows, is reported and the default stays; a group of settings that disagrees goes back to the defaults.
 
+# --- the machine part of the firmware (off until it is switched on in the panel; its settings are this file's lines plus the pins below; see docs/FIRMWARE.md) ---
+# Every pin is -1 (none) by default and nothing is driven without one. N is the nozzle, 1 to 6.
+# pin_pump = -1
+# pin_light_up = -1
+# pin_light_down = -1
+# pin_valve_N = -1
+# pin_blow_N = -1
+# pin_sensor_N = -1             # analog sensors: GPIO 1 to 10
+# pin_z_step_N = -1
+# pin_z_dir_N = -1
+# pin_r_step_N = -1
+# pin_r_dir_N = -1
+# z_invert_N = 0
+# r_invert_N = 0
+# pin_motor_enable = -1
+# motor_enable_active_low = 1
+# pin_motor_diag = -1
+# pin_uart_tx = -1
+# z_uart_addr_N = -1            # 0 to 3
+# r_uart_addr_N = -1            # 0 to 3
+# motor_uart_baud = 115200      # 9600 to 500000
+# motor_current_pct = 30        # 1 to 80
+# motor_microsteps = 16
+# motor_stall_threshold = 0
+# z_steps_per_mm = 80           # 1 to 2000
+# rot_steps_per_deg = 8.889     # 0.1 to 200
+# motors_start_parked = 0       # 1 only if every start finds the nozzles parked: without it no motor is driven
+
 # --- the link ---
 name = pnp-head               # lower case letters, digits and hyphens, up to 32
 port = 80                     # 1 to 65535

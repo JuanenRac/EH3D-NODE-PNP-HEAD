@@ -6,7 +6,12 @@ All notable changes to this project are documented here.
 
 ### Added
 
-- **The check of the head can be asked for over the network:** `POST /api/selftest`, with the token, runs the check that was already in `core/head_selftest.hpp` and answers with the result of each nozzle and of the lights. Nothing runs it by itself: it opens each valve. It does not start in the safe state or with a nozzle busy or in fault, and a `POST /api/stop` or the loss of the server cuts it short. Simulator only: no board and no valve have run it.
+- **The check of the head can be asked for over the network:** `POST /api/selftest`, with the token, runs the check that was already in `core/head_selftest.hpp` and answers with the result of each nozzle and of the lights. Nothing runs it by itself: it opens each valve. It does not start in the safe state or with a nozzle busy or in fault, and a `POST /api/stop` or the loss of the server cuts it short. On the machine part it is refused (`not_wired`) unless the pump, the valve and the sensor of every nozzle are wired. Simulator only: no board and no valve have run it.
+- **The machine part of the firmware, off by default and never run on a board:** `main/machine_board.cpp` runs the rules of `core/` over pins named in the settings (panel, System page, eight languages): pump, valves, lights, sensors, step and direction motors with their drivers set over a UART, stop button and actuators. Every output starts off, a settings text with any problem drives nothing, orders for unwired hardware are refused (`not_wired`, `no_motor`, `motor_fault`) and motors move only if a person declares the nozzles parked (no homing). The words of the contract are answered on their own port (8080) with their own token. It builds, and has run only against the simulated board (`core/head_twin.hpp`, thirteen new tests). The wiring guide and the user manual say so in the eight languages, and the scope, contract, requirements and architecture pages no longer say that it is not written. `main/CMakeLists.txt` names the ESP-IDF components that the machine part needs.
+
+### Fixed
+
+- The number of tests in the eight READMEs was one behind the code; a test of the repository now counts them and fails when a README is left behind.
 
 ## [0.0.9] - Experimental first release, not tried on a board
 

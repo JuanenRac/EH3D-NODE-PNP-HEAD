@@ -6,11 +6,11 @@
 
 The logic of a node for the head of a pick-and-place machine: vacuum pump and one valve per nozzle (1 to 6), pressure sensor or vacuum switch, puff of air, Z and rotation of each nozzle, two lights and the interlocks. The pick-and-place program plans; this node would carry out and refuse what is unsafe.
 
-Status: **the machine part runs in the simulator only. The firmware carries the panel, the network and the signed update; it has never run on a board, drives no output, and nothing has been connected to a pump, valve, sensor or motor.**
+Status: **the machine part has run in the simulator only. The firmware carries the panel, the network, the signed update and the machine part, which is off until it is switched on; it has never run on a board and nothing has been connected to a pump, valve, sensor or motor.**
 
 ## Wiring
 
-**The code defines no wiring.** Only optional pin numbers exist as settings, and they drive nothing yet. The parts below are preliminary and unverified.
+**The code defines no wiring.** Pin numbers are settings, none by default; the machine part drives them only when it is switched on. The parts below are preliminary and unverified.
 
 | Part | Meaning |
 |---|---|
@@ -152,7 +152,7 @@ Refusals of the requests:
 
 ## Limits
 
-- No firmware for the machine part (pins, drivers, end stops).
+- The machine part of the firmware is off until switched on and has never run on a board (no homing, rack, changer or check at start).
 - Simulated vacuum, noise and delays are invented; no value is tuned.
 - The server plugin does not use this node yet; no camera here.
 - Plain HTTP: workshop network only.

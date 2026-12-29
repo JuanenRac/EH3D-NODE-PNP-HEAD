@@ -16,7 +16,7 @@ La lógica del nodo del cabezal de una máquina pick and place.
 
 ## 2. Placa y alimentación
 
-**El firmware de este nodo solo lleva el panel, la red, la configuración Wi-Fi por USB y la actualización firmada ([FIRMWARE.md](FIRMWARE.md)): no acciona ninguna salida, no lee ningún sensor y nunca se ha ejecutado en una placa.** La placa está propuesta (ESP32-S3-WROOM-1 N16R8, o Waveshare ESP32-S3-ETH con cable); los controladores, motores, sensores y fuente no están elegidos.
+**El firmware de este nodo lleva el panel, la red, la configuración Wi-Fi por USB, la actualización firmada y la parte de máquina ([FIRMWARE.md](FIRMWARE.md)). La parte de máquina está apagada hasta que se enciende, solo acciona los pines nombrados y nunca se ha ejecutado en una placa.** La placa está propuesta (ESP32-S3-WROOM-1 N16R8, o Waveshare ESP32-S3-ETH con cable); los controladores, motores, sensores y fuente no están elegidos.
 
 ## 3. Cableado: entradas y salidas
 
@@ -29,9 +29,9 @@ Lo que sigue es la forma preliminar del hardware ([HARDWARE.md](HARDWARE.md)), n
 | Z y giro por boquilla | motores sin elegir |
 | Luces superior e inferior | controladores LED por PWM |
 
-Los únicos números de pin de los ajustes (`actuator_1_pin` a `actuator_4_pin`, `xy_clear_pin`, `stop_pin`, todos `-1`) todavía no gobiernan nada.
+Los ajustes no nombran ningún pin de serie. Los pines de la parte de máquina son ajustes propios (ver [FIRMWARE.md](FIRMWARE.md)); solo se accionan mientras la parte de máquina está encendida. En el reinicio todos los pines quedan al aire: los controladores de la bomba, las válvulas y los motores necesitan sus propias resistencias para quedar apagados.
 
-**Pines propuestos, sin verificar en ninguna placa.** Están libres en los dos perfiles de placa si no se usa cámara ni tarjeta SD. El firmware no configura ninguno.
+**Pines propuestos, sin verificar en ninguna placa.** Están libres en los dos perfiles de placa si no se usa cámara ni tarjeta SD. De serie, el firmware no configura ninguno: cada uno es un ajuste de la parte de máquina.
 
 | Señal | GPIO |
 |---|---|
@@ -51,7 +51,7 @@ Los únicos números de pin de los ajustes (`actuator_1_pin` a `actuator_4_pin`,
 
 - **Botón de parada opcional, desactivado de fábrica.** `stop_input = nc` y `stop_pin = <GPIO>` (de fábrica `off` y `-1`). Conecte un contacto normalmente cerrado (NC) entre ese pin y GND; el pin necesita pull-up (3,3 V). Lazo cerrado: el nodo trabaja. Botón pulsado, cable roto o conector suelto: el nodo se para.
 - Al dispararse detiene todo movimiento donde está (tampoco sube nada), cierra las válvulas y para la bomba (salvo `safe_vacuum = hold`), corta los soplos, apaga actuadores, dosificador y luces, y queda enclavada. Soltar el botón no rearma nada: deje el lazo cerrado durante `stop_release_ms` (50) y envíe `POST /api/ack` con el token. Antes lea `GET /api/status` con el token alrededor de una vez por segundo durante tres segundos; si no, la respuesta es `still_active`.
-- Con `stop_input = nc` y sin pin, el nodo queda parado. **Nunca se ha probado en una placa y el firmware todavía no lee ningún pin**; solo lo ha ejecutado el simulador. La prueba de banco es la H-17 de [HARDWARE.md](HARDWARE.md).
+- Con `stop_input = nc` y sin pin, el nodo queda parado. **Nunca se ha probado en una placa**; el firmware solo lee el pin con la parte de máquina encendida y solo lo ha ejecutado el simulador. La prueba de banco es la H-17 de [HARDWARE.md](HARDWARE.md).
 - En una máquina real la parada de emergencia física debe cortar motores, bomba y variadores por sí misma.
 
 ## 5. Grabación del firmware
