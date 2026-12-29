@@ -280,7 +280,9 @@ TEST(every_route_and_every_refusal_is_in_the_page) {
 }
 
 TEST(the_check_of_the_head_runs_only_when_it_is_asked_for_and_only_with_the_token) {
-    Rig r(with_token());
+    Settings s = with_token();
+    s.link_lost_ms = 600000;   // the check lasts longer than the default watch; a real caller keeps being heard while it runs
+    Rig r(s);
     r.node.step(100);
     CHECK(!r.node.head().pump());   // nothing is opened at the start
     CHECK(r.post("/api/selftest", false).status == 401);
