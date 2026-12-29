@@ -86,6 +86,8 @@ They need the token (a node with no token refuses them with `401`). A word that 
 
 ## The token and the guard on it
 
+The machine part of the firmware (`FIRMWARE.md`) answers these words on its own port (8080 by default) and refuses with a `409` what its hardware cannot do: `not_wired` (no pin was named for it), `no_motor` (the motor is not wired or the nozzles were not declared parked) and `motor_fault` (a stall was seen on the diagnostic line; restart the node).
+
 The token is 8 to 64 characters (a shorter one is refused when the settings are read: `out_of_range`); with none the node refuses every order that moves or changes something. The token travels in a header of plain HTTP, so the node is meant for the network of the workshop, not for the Internet.
 
 A wrong token is counted for the source it came from (the address of the request; the firmware hands it to `Node::handle`). After `token_brake_tries` wrong tokens in a row (5 by default; 0 is no brake) that source is refused for `token_brake_first_wait_ms` (1000), and the wait doubles with every further wrong token up to `token_brake_max_wait_ms` (300000). While a source is refused every request but the status (public) and the stop answers `429` with `{"error":"too_many_attempts"}`, and the token is not even looked at, so the right one does not tell a guess from the answer; a right token puts the source back. Eight sources are kept at a time.
@@ -166,7 +168,7 @@ A nozzle that holds a fault takes no pick and no turn, and is not lowered, until
 * The acknowledgement of the safe state is not proof that the server is back: the request that carries it was just heard. The node asks for a run of `GET /api/status` with the token (settings `ack_min_heartbeats`, 0 to 100, default 3, and `ack_min_window_ms`, 0 to 600000, default 3000; both 0 asks for no run). No other request counts, not another read, a stop or the acknowledgement itself; the run starts empty each time the head becomes safe and starts again after a gap longer than `link_lost_ms`. A program that acknowledges must therefore read the status about once a second for three seconds first, or find that another program does. This is not proof that a person is at the machine: while some program with the token keeps reading the status, one acknowledgement with the token is taken.
 * A move, a pick or a puff that lasts longer than `link_lost_ms` does not by itself make the head safe: while the node waits it goes on listening, and a request with the token (a read on a second connection) counts as the server being heard. The watch is the same: if nothing is heard for `link_lost_ms` in the middle of an order, the head is safe at once, the move stops there (the nozzle only goes on up to `z_safe_mm`, unless `safe_z_retract` is off) and the order is answered `safe_state`. A task that did not run for that long is judged the same way before anything new is heard. It is also judged before a request counts: the order that ends a silence that was already too long is refused like any other in the safe state.
 * While an order waits, reads are answered, `POST /api/stop` and `POST /api/xy?moving=0` are carried out, and any other order is answered `409` with `busy`.
-* The machine part of the firmware is not written yet: the way it must serve the network while it waits (`Io::listen` in `core/head_sim.hpp`) has only run in the simulator.
+* The machine part of the firmware serves the network while it waits (`Io::listen`); it has run only against a simulator and a simulated board.
 
 ## The physical stop button
 

@@ -18,14 +18,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-C%2B%2B17%20%2B%20Python-blue.svg" alt="C++17 and Python">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-187-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-200-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.9-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**Ehrlichkeitscheck - was heute tatsächlich läuft:** ein Knoten, der in der Simulation funktioniert: echte, getestete Logik, mit einer Panel-Firmware, die gebaut wird, aber noch nie auf einer Platine lief, und ohne Hardware. Die Regeln des Knotens laufen auf einem Rechner gegen einen Simulator (187 Tests bestehen), aber nichts davon wurde geflasht oder mit einer Pumpe, einem Ventil, einem Drucksensor oder einer Achse verbunden.
+**Ehrlichkeitscheck - was heute tatsächlich läuft:** ein Knoten, der in der Simulation funktioniert: echte, getestete Logik, mit einer Panel-Firmware, die gebaut wird, aber noch nie auf einer Platine lief, und ohne Hardware. Die Regeln des Knotens laufen auf einem Rechner gegen einen Simulator (200 Tests bestehen), aber nichts davon wurde geflasht oder mit einer Pumpe, einem Ventil, einem Drucksensor oder einer Achse verbunden.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Version | `0.0.9` |
 | Reifegrad | Gerüst |
-| Tests | 187 |
+| Tests | 200 |
 | Technologie-Stack | C++17 (host tests), Python 3.10+ |
 | Auf echter Hardware | Noch nicht auf Hardware ausgeführt |
 
@@ -51,9 +51,9 @@ Jede Zeile ist ein Teil dieses Repositorys, und die Ampel sagt, wie weit er heut
 
 | Bereich | Stand | Was das hier bedeutet |
 |---|---|---|
-| Logik und Simulator | 🟡 | Die Regeln des Knotens laufen gegen einen Simulator mit festem Seed; 187 Tests bestehen auf einem Rechner. |
+| Logik und Simulator | 🟡 | Die Regeln des Knotens laufen gegen einen Simulator mit festem Seed; 200 Tests bestehen auf einem Rechner. |
 | Netzwerkvertrag | 🟡 | Die Worte des Knotens stehen in docs/CONTRACT.md und ein Test schlägt fehl, wenn Seite und Antworten abweichen; das Plugin des Servers nutzt diesen Knoten noch nicht. |
-| Firmware | 🟠 | Die Panel-Firmware (Web-Panel, Netzwerk, WLAN-Einrichtung über USB und signierte Aktualisierung) wird für den ESP32-S3 gebaut und lief nie auf einer Platine; sie schaltet keinen Ausgang der Maschine. |
+| Firmware | 🟠 | Die Firmware (Web-Panel, Netzwerk, WLAN-Einrichtung über USB, signierte Aktualisierung und der Maschinenteil, der bis zum Einschalten aus ist) wird für den ESP32-S3 gebaut und lief nie auf einer Platine. |
 | Echte Hardware | 🔴 | Auf einer Pumpe, einem Ventil, einem Drucksensor oder einer Achse ist noch nichts gelaufen. |
 
 ## 🎯 Überblick
@@ -120,7 +120,7 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🧪 Tests
 
-187 Tests: C++-Tests auf dem Rechner mit festem Seed (sie lassen den Simulator und die Netzwerkworte laufen und vergleichen die Vertragsseite mit den Antworten) und Python-Tests des Repositorys. Die CI führt die C++-Tests auch mit AddressSanitizer und UBSan aus.
+200 Tests: C++-Tests auf dem Rechner mit festem Seed (sie lassen den Simulator und die Netzwerkworte laufen und vergleichen die Vertragsseite mit den Antworten) und Python-Tests des Repositorys. Die CI führt die C++-Tests auch mit AddressSanitizer und UBSan aus.
 
 ## 🏗️ Build und Veröffentlichung
 
@@ -141,11 +141,13 @@ EH3D-NODE-PNP-HEAD/
 │   ├── head_config.hpp cfg_text.hpp                                                                                                         die Einstellungsdatei und ihre sicheren Standardwerte
 │   ├── head.hpp                                                                                                                             Düsen, Pumpe und Achsen; analoges oder digitales Vakuum; die X/Y-Sperre
 │   ├── head_node.hpp version.hpp                                                                                                            die Worte des Knotens im Netzwerk
+│   ├── head_machine.hpp motor_uart.hpp head_twin.hpp                                                                                        die Regeln über die Pins
 │   ├── head_sim.hpp                                                                                                                         ein Kopf am Rechner: Pumpe, Ventile, Teile, Drucksensoren und Schalter
 │   └── json.hpp auth.hpp semver.hpp backoff.hpp task_health.hpp stored_load.hpp memory_budget.hpp net_text.hpp node_id.hpp civil_time.hpp   einfache Helfer, die alle Knoten teilen und ein Werkzeug gleich hält
 ├── main/
 │   ├── app_main.cpp web_server.cpp                                                                                                          die Panel-Firmware und ihr Webserver
-│   └── network.cpp improv_serial.cpp                                                                                                        Netzwerk und WLAN-Einrichtung über USB
+│   ├── network.cpp improv_serial.cpp                                                                                                        Netzwerk und WLAN-Einrichtung über USB
+│   └── machine_board.cpp                                                                                                                    der Maschinenteil auf der Platine, ab Werk aus
 ├── panel/
 │   └── index.html app.js text.js style.css                                                                                                  die Seite des Panels in acht Sprachen
 ├── tests/
@@ -153,7 +155,8 @@ EH3D-NODE-PNP-HEAD/
 │   ├── test_config.cpp                                                                                                                      die Einstellungsdatei, der Filter und die Kalibrierung
 │   ├── test_head.cpp                                                                                                                        der Kopf an simulierter Pumpe und Sensoren: Aufnahmen, Verluste, Verriegelungen, sicherer Zustand
 │   ├── test_sensor.cpp                                                                                                                      analoge und digitale Vakuumerfassung, Alarme und die X/Y-Sperre
-│   └── test_node.cpp                                                                                                                        die Netzwerkworte, das Token, der sichere Zustand und die Vertragsseite
+│   ├── test_node.cpp                                                                                                                        die Netzwerkworte, das Token, der sichere Zustand und die Vertragsseite
+│   └── test_machine.cpp                                                                                                                     der Maschinenteil auf einer simulierten Platine
 ├── docs/
 │   ├── CONTRACT.md                                                                                                                          was der Knoten im Netzwerk (und in der Kette) sagt
 │   ├── REQUIREMENTS.md                                                                                                                      jede Anforderung und der Test, der sie zeigt
@@ -184,11 +187,11 @@ EH3D-NODE-PNP-HEAD/
 
 **Bekannte Grenzen heute**
 
-* Der Maschinenteil hat keine Firmware: Ausgänge, Sensoren und Busse laufen nur mit simulierten Pins. Die Panel-Firmware schaltet keinen Pin der Maschine und lief nie auf einer Platine; die Pins der Verdrahtungsanleitung sind ein Vorschlag.
+* Der Maschinenteil der Firmware (`main/machine_board.cpp`) ist aus, bis er eingeschaltet wird und Pins benannt sind, und lief nur gegen simulierte Pins: kein Pin, Treiber, Motor, Pumpe, Ventil oder Sensor wurde auf einer Platine erprobt; es gibt keine Referenzfahrt; die Pins der Verdrahtungsanleitung sind ein Vorschlag.
 
 **Als Nächstes**
 
-* Die ESP-IDF-Firmware auf der gemeinsamen Basis, die Ausgänge für Pumpe und Ventile und das Lesen der Drucksensoren, danach ein erster Test einer Düse auf dem Prüfstand.
+* Ein erster Prüfstandstest des Maschinenteils mit einer Düse, danach Referenzfahrt der Motoren und die Prüfung beim Start.
 
 ## 🌍 Sprachen
 

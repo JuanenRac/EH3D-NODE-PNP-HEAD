@@ -6,11 +6,11 @@
 
 La lógica de un nodo para el cabezal de una máquina pick and place: bomba de vacío y una válvula por boquilla (1 a 6), sensor de presión o vacuostato, soplo de aire, Z y giro de cada boquilla, dos luces y los enclavamientos. El programa pick and place planifica; este nodo ejecutaría y rechaza lo que no es seguro.
 
-Estado: **la parte de máquina funciona solo en el simulador. El firmware lleva el panel, la red y la actualización firmada; nunca se ha ejecutado en una placa, no acciona ninguna salida y no se ha conectado a ningún bomba, válvula, sensor ni motor.**
+Estado: **la parte de máquina solo ha funcionado en el simulador. El firmware lleva el panel, la red, la actualización firmada y la parte de máquina, apagada hasta que se enciende; nunca se ha ejecutado en una placa y no se ha conectado ninguna bomba, válvula, sensor ni motor.**
 
 ## Cableado
 
-**El código no define ningún cableado.** Solo existen números de pin opcionales como ajustes, y todavía no accionan nada. Las piezas siguientes son preliminares y sin verificar.
+**El código no define ningún cableado.** Los números de pin son ajustes, ninguno de serie; la parte de máquina solo los acciona cuando está encendida. Las piezas siguientes son preliminares y sin verificar.
 
 | Pieza | Significado |
 |---|---|
@@ -152,7 +152,7 @@ Rechazos de las peticiones:
 
 ## Límites
 
-- Sin firmware para la parte de máquina (pines, drivers, finales de carrera).
+- La parte de máquina del firmware está apagada hasta que se enciende y nunca se ha ejecutado en una placa (sin homing, rack, cambiador ni comprobación al arrancar).
 - Vacío, ruido y retardos simulados son inventados; ningún valor está ajustado.
 - El plugin del servidor aún no usa este nodo; aquí no hay cámara.
 - HTTP en claro: solo red de taller.

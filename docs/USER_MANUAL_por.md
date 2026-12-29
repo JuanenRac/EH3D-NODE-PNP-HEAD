@@ -6,11 +6,11 @@
 
 A lógica de um nó para a cabeça de uma máquina pick and place: bomba de vácuo e uma válvula por bocal (1 a 6), sensor de pressão ou vacuostato, sopro de ar, Z e rotação de cada bocal, duas luzes e os encravamentos. O programa pick and place planeia; este nó executaria e recusa o que não é seguro.
 
-Estado: **a parte de máquina só funciona no simulador. O firmware tem o painel, a rede e a atualização assinada; nunca correu numa placa, não aciona nenhuma saída e nada foi ligado a bomba, válvula, sensor ou motor.**
+Estado: **a parte da máquina só correu no simulador. O firmware tem o painel, a rede, a atualização assinada e a parte da máquina, desligada até ser ligada; nunca correu numa placa e nada foi ligado a bomba, válvula, sensor ou motor.**
 
 ## Cablagem
 
-**O código não define qualquer cablagem.** Só existem números de pino opcionais como definições, que ainda não acionam nada. As peças abaixo são preliminares e não verificadas.
+**O código não define qualquer cablagem.** Os números de pino são definições, nenhum de origem; a parte da máquina só os aciona quando está ligada. As peças abaixo são preliminares e não verificadas.
 
 | Peça | Significado |
 |---|---|
@@ -152,7 +152,7 @@ Recusas dos pedidos:
 
 ## Limites
 
-- Sem firmware para a parte de máquina (pinos, drivers, fins de curso).
+- A parte da máquina do firmware está desligada até ser ligada e nunca correu numa placa (sem referenciação, suporte, trocador nem verificação no arranque).
 - Vácuo, ruído e atrasos simulados são inventados; nada está afinado.
 - O plugin do servidor ainda não usa este nó; aqui não há câmara.
 - HTTP em claro: só rede de oficina.

@@ -61,6 +61,20 @@
           }
         },
         {
+          "name": "head_machine.hpp",
+          "desc": {
+            "en": "the rules over the pins",
+            "es": "las reglas sobre los pines",
+            "de": "die Regeln über die Pins",
+            "fr": "les règles sur les broches",
+            "it": "le regole sui pin",
+            "ja": "ピン上の規則",
+            "zh": "引脚上的规则",
+            "pt": "as regras sobre os pinos"
+          },
+          "tree_name": "head_machine.hpp motor_uart.hpp head_twin.hpp"
+        },
+        {
           "name": "head_sim.hpp",
           "desc": {
             "en": "a head on a computer: pump, valves, parts, sensors, switches",
@@ -104,14 +118,14 @@
       "span": 3,
       "accent": "b",
       "sub": {
-        "en": "the panel firmware (ESP32-S3)",
-        "es": "el firmware del panel (ESP32-S3)",
-        "de": "die Panel-Firmware (ESP32-S3)",
-        "fr": "le firmware du panneau (ESP32-S3)",
-        "it": "il firmware del pannello (ESP32-S3)",
-        "ja": "パネル用ファームウェア（ESP32-S3）",
-        "zh": "面板固件（ESP32-S3）",
-        "pt": "o firmware do painel (ESP32-S3)"
+        "en": "the firmware (ESP32-S3): panel and machine",
+        "es": "el firmware (ESP32-S3): panel y máquina",
+        "de": "die Firmware (ESP32-S3): Panel und Maschine",
+        "fr": "le firmware (ESP32-S3) : panneau et machine",
+        "it": "il firmware (ESP32-S3): pannello e macchina",
+        "ja": "ファームウェア（ESP32-S3）：パネルとマシン",
+        "zh": "固件（ESP32-S3）：面板和机器",
+        "pt": "o firmware (ESP32-S3): painel e máquina"
       },
       "rows": [
         {
@@ -138,6 +152,19 @@
             "ja": "ネットワークとUSB経由のWi-Fi設定",
             "zh": "网络和通过 USB 的 Wi-Fi 设置",
             "pt": "a rede e a configuração Wi-Fi por USB"
+          }
+        },
+        {
+          "name": "machine_board.cpp",
+          "desc": {
+            "en": "the machine part on the board, off by default",
+            "es": "la parte de máquina en la placa, apagada de serie",
+            "de": "der Maschinenteil auf der Platine, ab Werk aus",
+            "fr": "la partie machine sur la carte, éteinte d'origine",
+            "it": "la parte macchina sulla scheda, spenta di fabbrica",
+            "ja": "基板上のマシン部分（初期状態は停止）",
+            "zh": "电路板上的机器部分，默认关闭",
+            "pt": "a parte da máquina na placa, desligada de origem"
           }
         }
       ]
@@ -241,6 +268,19 @@
             "ja": "ネットワークの語、トークン、安全状態、契約ページ",
             "zh": "网络用语、令牌、安全状态和契约页面",
             "pt": "as palavras da rede, o token, o estado seguro e a página do contrato"
+          }
+        },
+        {
+          "name": "test_machine.cpp",
+          "desc": {
+            "en": "the machine part on a simulated board",
+            "es": "la parte de máquina en una placa simulada",
+            "de": "der Maschinenteil auf einer simulierten Platine",
+            "fr": "la partie machine sur une carte simulée",
+            "it": "la parte macchina su una scheda simulata",
+            "ja": "模擬基板上のマシン部分",
+            "zh": "模拟电路板上的机器部分",
+            "pt": "a parte da máquina numa placa simulada"
           }
         }
       ],

@@ -6,11 +6,11 @@
 
 La logique d'un nœud pour la tête d'une machine de placement : pompe à vide et une vanne par buse (1 à 6), capteur de pression ou vacuostat, souffle d'air, Z et rotation de chaque buse, deux lumières et les interverrouillages. Le programme de placement planifie ; ce nœud exécuterait et refuse ce qui n'est pas sûr.
 
-État : **la partie machine ne fonctionne qu'en simulateur. Le firmware contient le panneau, le réseau et la mise à jour signée ; il n'a jamais tourné sur une carte, ne pilote aucune sortie, et rien n'a été relié à une pompe, une vanne, un capteur ou un moteur.**
+État : **la partie machine n'a fonctionné qu'en simulateur. Le firmware contient le panneau, le réseau, la mise à jour signée et la partie machine, éteinte tant qu'elle n'est pas activée ; il n'a jamais tourné sur une carte et rien n'a été relié à une pompe, une vanne, un capteur ou un moteur.**
 
 ## Câblage
 
-**Le code ne définit aucun câblage.** Il n'existe que des numéros de broche facultatifs en réglage, qui ne pilotent rien pour l'instant. Les pièces ci-dessous sont provisoires et non vérifiées.
+**Le code ne définit aucun câblage.** Les numéros de broche sont des réglages, aucun d'origine ; la partie machine ne les pilote que lorsqu'elle est activée. Les pièces ci-dessous sont provisoires et non vérifiées.
 
 | Pièce | Signification |
 |---|---|
@@ -152,7 +152,7 @@ Refus des requêtes :
 
 ## Limites
 
-- Pas de firmware pour la partie machine (broches, drivers, fins de course).
+- La partie machine du firmware est éteinte tant qu'elle n'est pas activée et n'a jamais tourné sur une carte (sans prise d'origine, râtelier, changeur ni contrôle au démarrage).
 - Vide, bruit et délais simulés sont inventés ; rien n'est réglé.
 - Le module du serveur n'utilise pas encore ce nœud ; pas de caméra ici.
 - HTTP en clair : réseau d'atelier seulement.
