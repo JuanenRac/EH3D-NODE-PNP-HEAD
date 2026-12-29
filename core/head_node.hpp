@@ -26,7 +26,9 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "auth.hpp"
@@ -181,6 +183,10 @@ public:
           brake_(SourceBrake::Rules{static_cast<std::uint32_t>(settings.token_brake_tries), static_cast<std::uint32_t>(settings.token_brake_first_wait_ms),
                                     static_cast<std::uint32_t>(settings.token_brake_max_wait_ms)}) {}
 
+    /// A second judge of the orders, given by whoever knows the hardware (core/head_machine.hpp): it says why an order cannot be carried out, or "" when it can. It is asked only for
+    /// orders with the token that would move or change something.
+    void set_gate(std::function<const char*(const Request&)> gate) { gate_ = std::move(gate); }
+
     Actuators& actuators() { return acts_; }
     const Actuators& actuators() const { return acts_; }
     Dispenser& dispenser() { return disp_; }
@@ -266,6 +272,10 @@ public:
         if (r.method != "POST") return {405, error_body("bad_method")};
         // while a command waits, the others are heard (they count for the link) but only a stop and letting go of the X and Y axes are carried out
         if (waiting_ && r.path != "/api/stop" && !(r.path == "/api/xy" && query_value(r.query, "moving") == "0")) return finish(Result{false, "busy"}, 0);
+        if (gate_) {
+            const char* why = gate_(r);
+            if (why != nullptr && *why != '\0') return finish(Result{false, why}, 0);
+        }
         if (r.path == "/api/stop") {
             disp_.stop();  // a dispenser that runs is stopped by a stop too (the vacuum is not)
             return finish(head_.stop(), 0);
@@ -534,6 +544,7 @@ private:
     bool open_stop_seen_ = false;
     std::uint32_t started_ = 0;
     bool waiting_ = false;
+    std::function<const char*(const Request&)> gate_;
 };
 
 }  // namespace pnp_head

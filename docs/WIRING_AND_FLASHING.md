@@ -14,7 +14,7 @@ The logic of the node for the head of a pick and place machine.
 
 ## 2. Board and power
 
-**The firmware of this node carries the panel, the network, the Wi-Fi set-up over USB and the signed update only ([FIRMWARE.md](FIRMWARE.md)): it drives no output, reads no sensor and has never run on a board.** The board is proposed (ESP32-S3-WROOM-1 N16R8, or Waveshare ESP32-S3-ETH with cable); drivers, motors, sensors and power supply are not chosen.
+**The firmware of this node carries the panel, the network, the Wi-Fi set-up over USB, the signed update and the machine part ([FIRMWARE.md](FIRMWARE.md)). The machine part is off until it is switched on, drives only the pins that are named, and has never run on a board.** The board is proposed (ESP32-S3-WROOM-1 N16R8, or Waveshare ESP32-S3-ETH with cable); drivers, motors, sensors and power supply are not chosen.
 
 ## 3. Wiring: inputs and outputs
 
@@ -27,7 +27,7 @@ What follows is the preliminary shape of the hardware ([HARDWARE.md](HARDWARE.md
 | Z and rotation per nozzle | motors not chosen |
 | Lights up and down | PWM LED drivers |
 
-The only pin numbers in the settings (`actuator_1_pin` to `actuator_4_pin`, `xy_clear_pin`, `stop_pin`, all `-1`) drive nothing yet.
+The settings name no pin by default. The pins of the machine part are settings of its own (see [FIRMWARE.md](FIRMWARE.md)); they are driven only while the machine part is switched on. At reset every pin floats: the pump, valve and motor drivers need their own pull resistors to stay off.
 
 **Proposed pins, not verified on any board.** They are free on both board profiles when no camera or SD card is used. The firmware configures none of them.
 
@@ -49,7 +49,7 @@ The only pin numbers in the settings (`actuator_1_pin` to `actuator_4_pin`, `xy_
 
 - **Optional stop button, off by default.** `stop_input = nc` and `stop_pin = <GPIO>` (`off` and `-1` out of the box). Wire a normally closed (NC) contact between that pin and GND; the pin needs a pull-up (3.3 V). Closed loop: the node works. Button pressed, broken wire or unplugged connector: the node stops.
 - A trip stops every move where it is (nothing goes up either), closes the valves and stops the pump (unless `safe_vacuum = hold`), ends the puffs, switches the actuators, the dispenser and the lights off, and is latched. Releasing the button clears nothing: close the loop for `stop_release_ms` (50) and send `POST /api/ack` with the token. First read `GET /api/status` with the token about once a second for three seconds, or the answer is `still_active`.
-- With `stop_input = nc` and no pin, the node stays stopped. **Never tried on a board, and the firmware reads no pin yet**; only the simulator has run it. The bench test is H-17 of [HARDWARE.md](HARDWARE.md).
+- With `stop_input = nc` and no pin, the node stays stopped. **Never tried on a board**; the firmware reads the pin only with the machine part switched on, and only the simulator has run it. The bench test is H-17 of [HARDWARE.md](HARDWARE.md).
 - In a real machine the hardware emergency stop must cut motors, pump and drives by itself.
 
 ## 5. Flashing

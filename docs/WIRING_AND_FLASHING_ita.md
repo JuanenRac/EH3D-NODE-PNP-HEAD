@@ -16,7 +16,7 @@ La logica del nodo per la testa di una pick and place.
 
 ## 2. Scheda e alimentazione
 
-**Il firmware di questo nodo contiene solo pannello, rete, configurazione Wi-Fi via USB e aggiornamento firmato ([FIRMWARE.md](FIRMWARE.md)): non aziona alcuna uscita, non legge alcun sensore e non ha mai girato su una scheda.** La scheda è proposta (ESP32-S3-WROOM-1 N16R8, o Waveshare ESP32-S3-ETH con cavo); driver, motori, sensori e alimentatore non sono scelti.
+**Il firmware di questo nodo contiene pannello, rete, configurazione Wi-Fi via USB, aggiornamento firmato e la parte macchina ([FIRMWARE.md](FIRMWARE.md)). La parte macchina è spenta finché non la si accende, comanda solo i pin nominati e non ha mai girato su una scheda.** La scheda è proposta (ESP32-S3-WROOM-1 N16R8, o Waveshare ESP32-S3-ETH con cavo); driver, motori, sensori e alimentatore non sono scelti.
 
 ## 3. Cablaggio: ingressi e uscite
 
@@ -29,7 +29,7 @@ Quanto segue è la forma preliminare dell'hardware ([HARDWARE.md](HARDWARE.md)),
 | Z e rotazione per ugello | motori non scelti |
 | Luci superiore e inferiore | driver LED PWM |
 
-Gli unici numeri di pin nelle impostazioni (`actuator_1_pin` - `actuator_4_pin`, `xy_clear_pin`, `stop_pin`, tutti `-1`) non comandano ancora nulla.
+Di fabbrica le impostazioni non nominano alcun pin. I pin della parte macchina sono impostazioni proprie (vedi [FIRMWARE.md](FIRMWARE.md)); vengono comandati solo mentre la parte macchina è accesa. Al reset tutti i pin restano flottanti: i driver di pompa, valvole e motori richiedono resistenze proprie per restare spenti.
 
 **Pin proposti, non verificati su nessuna scheda.** Sono liberi in entrambi i profili di scheda se non si usano fotocamera né scheda SD. Il firmware non ne configura nessuno.
 
@@ -51,7 +51,7 @@ Gli unici numeri di pin nelle impostazioni (`actuator_1_pin` - `actuator_4_pin`,
 
 - **Pulsante di arresto facoltativo, spento di fabbrica.** `stop_input = nc` e `stop_pin = <GPIO>` (di fabbrica `off` e `-1`). Collegare un contatto normalmente chiuso (NC) tra quel pin e GND; il pin richiede un pull-up (3,3 V). Anello chiuso: il nodo lavora. Pulsante premuto, filo rotto o connettore staccato: il nodo si ferma.
 - Allo scatto ogni movimento si ferma dov'è (nulla sale), le valvole si chiudono e la pompa si ferma (salvo `safe_vacuum = hold`), i soffi terminano, attuatori, dosatore e luci si spengono e l'arresto resta memorizzato. Rilasciare il pulsante non riconosce nulla: tenere chiuso l'anello per `stop_release_ms` (50) e inviare `POST /api/ack` con il token. Prima leggere `GET /api/status` con il token circa una volta al secondo per tre secondi, altrimenti la risposta è `still_active`.
-- Con `stop_input = nc` e senza pin il nodo resta fermo. **Mai provato su una scheda, e il firmware non legge ancora alcun pin**; lo ha eseguito solo il simulatore. La prova al banco è H-17 di [HARDWARE.md](HARDWARE.md).
+- Con `stop_input = nc` e senza pin il nodo resta fermo. **Mai provato su una scheda**; il firmware legge il pin solo con la parte macchina accesa; lo ha eseguito solo il simulatore. La prova al banco è H-17 di [HARDWARE.md](HARDWARE.md).
 - In una macchina reale l'arresto di emergenza hardware deve interrompere da solo motori, pompa e azionamenti.
 
 ## 5. Programmazione del firmware

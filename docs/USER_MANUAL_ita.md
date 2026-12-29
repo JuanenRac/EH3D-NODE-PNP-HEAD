@@ -6,11 +6,11 @@
 
 La logica di un nodo per la testa di una macchina pick and place: pompa a vuoto e una valvola per ugello (da 1 a 6), sensore di pressione o vacuostato, soffio d'aria, Z e rotazione di ogni ugello, due luci e gli interblocchi. Il programma pick and place pianifica; questo nodo eseguirebbe e rifiuta ciò che non è sicuro.
 
-Stato: **la parte macchina funziona solo nel simulatore. Il firmware contiene pannello, rete e aggiornamento firmato; non ha mai girato su una scheda, non aziona alcuna uscita e nulla è stato collegato a pompa, valvola, sensore o motore.**
+Stato: **la parte macchina ha funzionato solo nel simulatore. Il firmware contiene pannello, rete, aggiornamento firmato e la parte macchina, spenta finché non la si accende; non ha mai girato su una scheda e nulla è stato collegato a pompa, valvola, sensore o motore.**
 
 ## Cablaggio
 
-**Il codice non definisce alcun cablaggio.** Esistono solo numeri di pin facoltativi come impostazioni, che non comandano ancora nulla. Le parti seguenti sono preliminari e non verificate.
+**Il codice non definisce alcun cablaggio.** I numeri di pin sono impostazioni, nessuno di fabbrica; la parte macchina li comanda solo quando è accesa. Le parti seguenti sono preliminari e non verificate.
 
 | Parte | Significato |
 |---|---|

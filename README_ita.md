@@ -18,14 +18,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-C%2B%2B17%20%2B%20Python-blue.svg" alt="C++17 and Python">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-187-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-200-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.9-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**Verifica di onestà - cosa funziona oggi:** un nodo che funziona in simulazione: logica reale e provata, con un firmware del pannello che si compila ma non ha mai girato su una scheda, e senza hardware. Le regole del nodo girano su un computer contro un simulatore (187 test superati), ma nulla qui è stato scritto su una scheda o collegato a una pompa, una valvola, un sensore di pressione o un asse.
+**Verifica di onestà - cosa funziona oggi:** un nodo che funziona in simulazione: logica reale e provata, con un firmware del pannello che si compila ma non ha mai girato su una scheda, e senza hardware. Le regole del nodo girano su un computer contro un simulatore (200 test superati), ma nulla qui è stato scritto su una scheda o collegato a una pompa, una valvola, un sensore di pressione o un asse.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Versione | `0.0.9` |
 | Maturità | Impalcatura |
-| Test | 187 |
+| Test | 200 |
 | Stack tecnologico | C++17 (host tests), Python 3.10+ |
 | Su hardware reale | Non ancora eseguito su hardware |
 
@@ -51,9 +51,9 @@ Ogni riga è una parte di questo repository e il semaforo dice a che punto è og
 
 | Area | Stato | Cosa significa qui |
 |---|---|---|
-| Logica e simulatore | 🟡 | Le regole del nodo girano contro un simulatore con seme fisso; 187 test superati su un computer. |
+| Logica e simulatore | 🟡 | Le regole del nodo girano contro un simulatore con seme fisso; 200 test superati su un computer. |
 | Contratto di rete | 🟡 | Le parole del nodo sono scritte in docs/CONTRACT.md e un test fallisce quando pagina e risposte differiscono; il plugin del server non usa ancora questo nodo. |
-| Firmware | 🟠 | Il firmware del pannello (pannello web, rete, configurazione Wi-Fi via USB e aggiornamento firmato) si compila per l'ESP32-S3 e non ha mai girato su una scheda; non aziona alcuna uscita della macchina. |
+| Firmware | 🟠 | Il firmware (pannello web, rete, configurazione Wi-Fi via USB, aggiornamento firmato e la parte macchina, spenta finché non la si accende) si compila per l'ESP32-S3 e non ha mai girato su una scheda. |
 | Hardware reale | 🔴 | Nulla è girato su una pompa, una valvola, un sensore di pressione o un asse. |
 
 ## 🎯 Panoramica
@@ -120,7 +120,7 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🧪 Test
 
-187 test: test C++ su computer con seme fisso (eseguono il simulatore e le parole della rete e confrontano la pagina del contratto con le risposte) e test Python del repository. La CI esegue i test C++ anche con AddressSanitizer e UBSan.
+200 test: test C++ su computer con seme fisso (eseguono il simulatore e le parole della rete e confrontano la pagina del contratto con le risposte) e test Python del repository. La CI esegue i test C++ anche con AddressSanitizer e UBSan.
 
 ## 🏗️ Compilazione e rilascio
 
@@ -141,11 +141,13 @@ EH3D-NODE-PNP-HEAD/
 │   ├── head_config.hpp cfg_text.hpp                                                                                                         il file delle impostazioni e i suoi valori sicuri
 │   ├── head.hpp                                                                                                                             ugelli, pompa e assi; vuoto analogico o digitale; il blocco X/Y
 │   ├── head_node.hpp version.hpp                                                                                                            le parole del nodo sulla rete
+│   ├── head_machine.hpp motor_uart.hpp head_twin.hpp                                                                                        le regole sui pin
 │   ├── head_sim.hpp                                                                                                                         una testa sul computer: pompa, valvole, pezzi, sensori e pressostati
 │   └── json.hpp auth.hpp semver.hpp backoff.hpp task_health.hpp stored_load.hpp memory_budget.hpp net_text.hpp node_id.hpp civil_time.hpp   aiuti semplici condivisi dai nodi, tenuti uguali da uno strumento
 ├── main/
 │   ├── app_main.cpp web_server.cpp                                                                                                          il firmware del pannello e il suo server web
-│   └── network.cpp improv_serial.cpp                                                                                                        la rete e la configurazione Wi-Fi via USB
+│   ├── network.cpp improv_serial.cpp                                                                                                        la rete e la configurazione Wi-Fi via USB
+│   └── machine_board.cpp                                                                                                                    la parte macchina sulla scheda, spenta di fabbrica
 ├── panel/
 │   └── index.html app.js text.js style.css                                                                                                  la pagina del pannello, in otto lingue
 ├── tests/
@@ -153,7 +155,8 @@ EH3D-NODE-PNP-HEAD/
 │   ├── test_config.cpp                                                                                                                      il file delle impostazioni, il filtro e la calibrazione
 │   ├── test_head.cpp                                                                                                                        la testa con pompa e sensori simulati: prelievi, perdite, interblocchi, stato sicuro
 │   ├── test_sensor.cpp                                                                                                                      vuoto analogico e digitale, allarmi e blocco X/Y
-│   └── test_node.cpp                                                                                                                        le parole della rete, il token, lo stato sicuro e la pagina del contratto
+│   ├── test_node.cpp                                                                                                                        le parole della rete, il token, lo stato sicuro e la pagina del contratto
+│   └── test_machine.cpp                                                                                                                     la parte macchina su una scheda simulata
 ├── docs/
 │   ├── CONTRACT.md                                                                                                                          cosa dice il nodo sulla rete (e sulla catena)
 │   ├── REQUIREMENTS.md                                                                                                                      ogni requisito e il test che lo dimostra
@@ -184,11 +187,11 @@ EH3D-NODE-PNP-HEAD/
 
 **Limiti noti oggi**
 
-* La parte macchina non ha firmware: uscite, sensori e bus funzionano solo con pin simulati. Il firmware del pannello non aziona alcun pin della macchina e non ha mai girato su una scheda; i pin della guida di cablaggio sono una proposta.
+* La parte macchina del firmware (`main/machine_board.cpp`) è spenta finché non la si accende e si nominano i pin, e ha girato solo con pin simulati: nessun pin, driver, motore, pompa, valvola o sensore è stato provato su una scheda; non c'è l'azzeramento; i pin della guida di cablaggio sono una proposta.
 
 **Prossimi passi**
 
-* Il firmware ESP-IDF sulla base condivisa, le uscite della pompa e delle valvole e la lettura dei sensori di pressione, poi una prima prova al banco di un ugello.
+* Una prima prova al banco della parte macchina con un ugello, poi l'azzeramento dei motori e il controllo all'avvio.
 
 ## 🌍 Lingue
 

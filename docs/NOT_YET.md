@@ -4,9 +4,9 @@ Good ideas that are not in the current version. Writing them here keeps anybody 
 
 | Idea | Why not yet | Revisit when |
 |---|---|---|
-| The machine part of the firmware for the board | The logic and the layer over the pins (`core/head_firmware.hpp`: the words of the network, the outputs with a read-back, the line of the lifted nozzles and the reading of the sensors with the middle value) run on a computer with simulated pins; the panel and network parts of the shared base are in `main/` (`FIRMWARE.md`); the machine part is not | the first board is chosen |
+| The machine part of the firmware tried on a board | `main/machine_board.cpp` with `core/head_machine.hpp` drives the pins named in the settings (off by default) and has run only against simulated pins (`core/head_twin.hpp`) | a board and one nozzle are on a bench |
 | Drivers for the pump, the valves and the sensors | They need the real parts on a bench to be tuned | a bench with one nozzle is there |
-| Drivers for the Z and rotation motors with homing without end stops on a real board | The driver of an axis with its stall homing runs on simulated pins (`core/head_axes.hpp`); it needs the motors, the UART of the driver and the settings file and the network do not know it | the motors are chosen |
+| Homing of the Z and rotation motors without end stops in the firmware | The machine part steps the motors and trusts the person who declares them parked; the stall homing of `core/head_axes.hpp` runs on simulated pins only | the motors are chosen |
 | The camera and the ring of light that look at the part | They belong to the camera node of the head | that node has a profile for a head |
 | A route of the network for the check at the start, and the use of the actuator and dispenser routes by the server and the clients | The routes for the generic actuators and the dispenser are in the node (`POST /api/actuator`, `/api/dispenser/*`); the check at the start has none, and the contract of the server and the clients must agree before they use any | the server asks for them |
 | End stops in the check at the start | The head has no end stop yet | the axes have switches |

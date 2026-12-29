@@ -86,6 +86,8 @@ They need the token (a node with no token refuses them with `401`). A word that 
 
 ## The token and the guard on it
 
+The machine part of the firmware (`FIRMWARE.md`) answers these words on its own port (8080 by default) and refuses with a `409` what its hardware cannot do: `not_wired` (no pin was named for it), `no_motor` (the motor is not wired or the nozzles were not declared parked) and `motor_fault` (a stall was seen on the diagnostic line; restart the node).
+
 The token is 8 to 64 characters (a shorter one is refused when the settings are read: `out_of_range`); with none the node refuses every order that moves or changes something. The token travels in a header of plain HTTP, so the node is meant for the network of the workshop, not for the Internet.
 
 A wrong token is counted for the source it came from (the address of the request; the firmware hands it to `Node::handle`). After `token_brake_tries` wrong tokens in a row (5 by default; 0 is no brake) that source is refused for `token_brake_first_wait_ms` (1000), and the wait doubles with every further wrong token up to `token_brake_max_wait_ms` (300000). While a source is refused every request but the status (public) and the stop answers `429` with `{"error":"too_many_attempts"}`, and the token is not even looked at, so the right one does not tell a guess from the answer; a right token puts the source back. Eight sources are kept at a time.

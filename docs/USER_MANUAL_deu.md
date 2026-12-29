@@ -6,11 +6,11 @@
 
 Die Logik eines Knotens für den Kopf einer Bestückungsmaschine: Vakuumpumpe und ein Ventil je Düse (1 bis 6), Drucksensor oder Vakuumschalter, Blasstoß, Z und Drehung jeder Düse, zwei Lichter und Verriegelungen. Das Bestückprogramm plant; dieser Knoten würde ausführen und Unsicheres ablehnen.
 
-Stand: **der Maschinenteil läuft nur im Simulator. Die Firmware enthält Panel, Netzwerk und signierte Aktualisierung; sie lief nie auf einer Platine, schaltet keinen Ausgang, und nichts war an Pumpe, Ventil, Sensor oder Motor angeschlossen.**
+Stand: **der Maschinenteil lief nur im Simulator. Die Firmware enthält Panel, Netzwerk, signierte Aktualisierung und den Maschinenteil, der bis zum Einschalten aus ist; sie lief nie auf einer Platine, und nichts war an Pumpe, Ventil, Sensor oder Motor angeschlossen.**
 
 ## Verdrahtung
 
-**Der Code legt keine Verdrahtung fest.** Es gibt nur optionale Pinnummern als Einstellungen, die noch nichts ansteuern. Die Teile unten sind vorläufig und ungeprüft.
+**Der Code legt keine Verdrahtung fest.** Pinnummern sind Einstellungen, ab Werk keine; der Maschinenteil steuert sie nur an, wenn er eingeschaltet ist. Die Teile unten sind vorläufig und ungeprüft.
 
 | Teil | Bedeutung |
 |---|---|
