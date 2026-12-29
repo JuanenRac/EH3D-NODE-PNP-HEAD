@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Security
+
+- **The node's own network is no longer keyed with the set-up code:** the first set-up takes a password of 12 characters or more for it (`ap_password`, optional), and without one the node makes a random one of 16 and shows it once, in the panel and on the USB console; the rescue network uses that password too. A node already set up keeps its password: change it in the panel if it is still the set-up code. Never run on a board.
+
 ### Added
 
 - **The check of the head can be asked for over the network:** `POST /api/selftest`, with the token, runs the check that was already in `core/head_selftest.hpp` and answers with the result of each nozzle and of the lights. Nothing runs it by itself: it opens each valve. It does not start in the safe state or with a nozzle busy or in fault, and a `POST /api/stop` or the loss of the server cuts it short. On the machine part it is refused (`not_wired`) unless the pump, the valve and the sensor of every nozzle are wired. Simulator only: no board and no valve have run it.
