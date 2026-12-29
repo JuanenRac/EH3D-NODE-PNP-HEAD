@@ -100,7 +100,7 @@
       "title": "ESP-IDF firmware",
       "lines": [
         "network, panel, update:",
-        "not written, never run"
+        "builds, never run on a board"
       ]
     },
     {
@@ -110,7 +110,7 @@
       "title": "Pump, valves, axes",
       "lines": [
         "drivers, sensors, switches:",
-        "not written, never run"
+        "off by default, never tried"
       ]
     }
   ],
