@@ -31,7 +31,7 @@ Das Folgende ist die vorläufige Form der Hardware ([HARDWARE.md](HARDWARE.md)),
 
 Ab Werk benennen die Einstellungen keinen Pin. Die Pins des Maschinenteils sind eigene Einstellungen (siehe [FIRMWARE.md](FIRMWARE.md)); sie werden nur angesteuert, solange der Maschinenteil eingeschaltet ist. Beim Reset hängen alle Pins in der Luft: Die Treiber von Pumpe, Ventilen und Motoren brauchen eigene Widerstände, um aus zu bleiben.
 
-**Vorgeschlagene Pins, auf keiner Platine geprüft.** Sie sind in beiden Platinenprofilen frei, wenn weder Kamera noch SD-Karte genutzt wird. Die Firmware konfiguriert keinen davon.
+**Vorgeschlagene Pins, auf keiner Platine geprüft.** Sie sind in beiden Platinenprofilen frei, wenn weder Kamera noch SD-Karte genutzt wird. Ab Werk konfiguriert die Firmware keinen davon: jeder ist eine Einstellung des Maschinenteils.
 
 | Signal | GPIO |
 |---|---|

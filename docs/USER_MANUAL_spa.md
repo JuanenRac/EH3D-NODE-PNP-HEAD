@@ -152,7 +152,7 @@ Rechazos de las peticiones:
 
 ## Límites
 
-- Sin firmware para la parte de máquina (pines, drivers, finales de carrera).
+- La parte de máquina del firmware está apagada hasta que se enciende y nunca se ha ejecutado en una placa (sin homing, rack, cambiador ni comprobación al arrancar).
 - Vacío, ruido y retardos simulados son inventados; ningún valor está ajustado.
 - El plugin del servidor aún no usa este nodo; aquí no hay cámara.
 - HTTP en claro: solo red de taller.

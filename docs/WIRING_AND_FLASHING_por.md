@@ -31,7 +31,7 @@ O que se segue é a forma preliminar do hardware ([HARDWARE.md](HARDWARE.md)), n
 
 De origem, as definições não nomeiam nenhum pino. Os pinos da parte da máquina são definições próprias (ver [FIRMWARE.md](FIRMWARE.md)); só são acionados enquanto a parte da máquina está ligada. No reset todos os pinos ficam no ar: os controladores da bomba, das válvulas e dos motores precisam de resistências próprias para ficarem desligados.
 
-**Pinos propostos, não verificados em nenhuma placa.** Estão livres nos dois perfis de placa se não se usar câmara nem cartão SD. O firmware não configura nenhum.
+**Pinos propostos, não verificados em nenhuma placa.** Estão livres nos dois perfis de placa se não se usar câmara nem cartão SD. De origem, o firmware não configura nenhum: cada um é uma definição da parte da máquina.
 
 | Sinal | GPIO |
 |---|---|

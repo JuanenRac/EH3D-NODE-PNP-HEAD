@@ -29,7 +29,7 @@ What follows is the preliminary shape of the hardware ([HARDWARE.md](HARDWARE.md
 
 The settings name no pin by default. The pins of the machine part are settings of its own (see [FIRMWARE.md](FIRMWARE.md)); they are driven only while the machine part is switched on. At reset every pin floats: the pump, valve and motor drivers need their own pull resistors to stay off.
 
-**Proposed pins, not verified on any board.** They are free on both board profiles when no camera or SD card is used. The firmware configures none of them.
+**Proposed pins, not verified on any board.** They are free on both board profiles when no camera or SD card is used. The firmware configures none of them by default: each is a setting of the machine part.
 
 | Signal | GPIO |
 |---|---|

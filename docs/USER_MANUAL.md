@@ -152,7 +152,7 @@ Refusals of the requests:
 
 ## Limits
 
-- No firmware for the machine part (pins, drivers, end stops).
+- The machine part of the firmware is off until switched on and has never run on a board (no homing, rack, changer or check at start).
 - Simulated vacuum, noise and delays are invented; no value is tuned.
 - The server plugin does not use this node yet; no camera here.
 - Plain HTTP: workshop network only.

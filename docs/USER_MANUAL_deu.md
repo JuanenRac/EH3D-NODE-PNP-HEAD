@@ -152,7 +152,7 @@ Ablehnungen der Anfragen:
 
 ## Grenzen
 
-- Keine Firmware für den Maschinenteil (Pins, Treiber, Endschalter).
+- Der Maschinenteil der Firmware ist bis zum Einschalten aus und lief nie auf einer Platine (ohne Referenzfahrt, Magazin, Wechsler und Prüfung beim Start).
 - Simuliertes Vakuum, Rauschen und Verzögerungen sind erfunden; nichts ist abgestimmt.
 - Das Server-Plugin nutzt den Knoten noch nicht; keine Kamera hier.
 - Unverschlüsseltes HTTP: nur Werkstattnetz.

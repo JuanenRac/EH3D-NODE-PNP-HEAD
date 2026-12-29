@@ -152,7 +152,7 @@ Rifiuti delle richieste:
 
 ## Limiti
 
-- Nessun firmware per la parte macchina (pin, driver, finecorsa).
+- La parte macchina del firmware è spenta finché non la si accende e non ha mai girato su una scheda (senza azzeramento, rastrelliera, cambiatore né controllo all'avvio).
 - Vuoto, rumore e ritardi simulati sono inventati; nulla è tarato.
 - Il plugin del server non usa ancora il nodo; qui non c'è telecamera.
 - HTTP in chiaro: solo rete di officina.

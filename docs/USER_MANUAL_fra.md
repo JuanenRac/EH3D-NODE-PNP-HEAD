@@ -152,7 +152,7 @@ Refus des requêtes :
 
 ## Limites
 
-- Pas de firmware pour la partie machine (broches, drivers, fins de course).
+- La partie machine du firmware est éteinte tant qu'elle n'est pas activée et n'a jamais tourné sur une carte (sans prise d'origine, râtelier, changeur ni contrôle au démarrage).
 - Vide, bruit et délais simulés sont inventés ; rien n'est réglé.
 - Le module du serveur n'utilise pas encore ce nœud ; pas de caméra ici.
 - HTTP en clair : réseau d'atelier seulement.

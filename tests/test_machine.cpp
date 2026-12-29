@@ -209,6 +209,7 @@ TEST(the_settings_of_the_panel_keep_the_machine_off_and_never_give_its_token_bac
     config::Problems problems;
     CHECK(!config::load("{\"machine\":{\"enabled\":true}}", s, out, problems));
     CHECK(!config::load("{\"machine\":{\"config\":\"pin_pump = 19\"}}", s, out, problems));
+    problems.clear();   // load() adds to the list, so each call that is expected to work starts with an empty one
     CHECK(config::load("{\"machine\":{\"enabled\":true,\"token\":\"a-test-token\",\"config\":\"pin_pump = 4\"}}", s, out, problems));
     CHECK(out.machine.enabled);
     CHECK(config::to_json(out, false).find("a-test-token") == std::string::npos);

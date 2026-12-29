@@ -31,7 +31,7 @@ Quanto segue è la forma preliminare dell'hardware ([HARDWARE.md](HARDWARE.md)),
 
 Di fabbrica le impostazioni non nominano alcun pin. I pin della parte macchina sono impostazioni proprie (vedi [FIRMWARE.md](FIRMWARE.md)); vengono comandati solo mentre la parte macchina è accesa. Al reset tutti i pin restano flottanti: i driver di pompa, valvole e motori richiedono resistenze proprie per restare spenti.
 
-**Pin proposti, non verificati su nessuna scheda.** Sono liberi in entrambi i profili di scheda se non si usano fotocamera né scheda SD. Il firmware non ne configura nessuno.
+**Pin proposti, non verificati su nessuna scheda.** Sono liberi in entrambi i profili di scheda se non si usano fotocamera né scheda SD. Di fabbrica il firmware non ne configura nessuno: ciascuno è un'impostazione della parte macchina.
 
 | Segnale | GPIO |
 |---|---|

@@ -152,7 +152,7 @@ Recusas dos pedidos:
 
 ## Limites
 
-- Sem firmware para a parte de máquina (pinos, drivers, fins de curso).
+- A parte da máquina do firmware está desligada até ser ligada e nunca correu numa placa (sem referenciação, suporte, trocador nem verificação no arranque).
 - Vácuo, ruído e atrasos simulados são inventados; nada está afinado.
 - O plugin do servidor ainda não usa este nó; aqui não há câmara.
 - HTTP em claro: só rede de oficina.

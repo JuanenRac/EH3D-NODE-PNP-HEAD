@@ -31,7 +31,7 @@ Ce qui suit est la forme préliminaire du matériel ([HARDWARE.md](HARDWARE.md))
 
 Les réglages ne nomment aucune broche d'origine. Les broches de la partie machine sont des réglages à part (voir [FIRMWARE.md](FIRMWARE.md)) ; elles ne sont pilotées que tant que la partie machine est activée. Au reset, toutes les broches flottent : les pilotes de la pompe, des vannes et des moteurs ont besoin de leurs propres résistances pour rester éteints.
 
-**Broches proposées, vérifiées sur aucune carte.** Elles sont libres dans les deux profils de carte si ni caméra ni carte SD ne sont utilisées. Le firmware n'en configure aucune.
+**Broches proposées, vérifiées sur aucune carte.** Elles sont libres dans les deux profils de carte si ni caméra ni carte SD ne sont utilisées. D'origine, le firmware n'en configure aucune : chacune est un réglage de la partie machine.
 
 | Signal | GPIO |
 |---|---|

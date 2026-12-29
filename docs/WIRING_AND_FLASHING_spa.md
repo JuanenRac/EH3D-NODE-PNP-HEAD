@@ -31,7 +31,7 @@ Lo que sigue es la forma preliminar del hardware ([HARDWARE.md](HARDWARE.md)), n
 
 Los ajustes no nombran ningún pin de serie. Los pines de la parte de máquina son ajustes propios (ver [FIRMWARE.md](FIRMWARE.md)); solo se accionan mientras la parte de máquina está encendida. En el reinicio todos los pines quedan al aire: los controladores de la bomba, las válvulas y los motores necesitan sus propias resistencias para quedar apagados.
 
-**Pines propuestos, sin verificar en ninguna placa.** Están libres en los dos perfiles de placa si no se usa cámara ni tarjeta SD. El firmware no configura ninguno.
+**Pines propuestos, sin verificar en ninguna placa.** Están libres en los dos perfiles de placa si no se usa cámara ni tarjeta SD. De serie, el firmware no configura ninguno: cada uno es un ajuste de la parte de máquina.
 
 | Señal | GPIO |
 |---|---|
