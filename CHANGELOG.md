@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **The check of the head can be asked for over the network:** `POST /api/selftest`, with the token, runs the check that was already in `core/head_selftest.hpp` and answers with the result of each nozzle and of the lights. Nothing runs it by itself: it opens each valve. It does not start in the safe state or with a nozzle busy or in fault, and a `POST /api/stop` or the loss of the server cuts it short. Simulator only: no board and no valve have run it.
+
 ## [0.0.9] - Experimental first release, not tried on a board
 
 ### Changed
