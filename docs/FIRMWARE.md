@@ -4,7 +4,7 @@ This firmware carries the administration panel and the network of the node, and 
 
 ## The machine part
 
-In the panel, System page, card "Machine" (administrators; `PUT /api/v1/config` with `machine.enabled`, `machine.config` and `machine.token`): a switch (off), a token of 8 to 64 characters (stored in the node, never read back) and the settings as `key = value` lines: the keys of `head.cfg.example` plus the pins below. A change applies after a restart. **If any line has a problem, nothing is driven at all.** The words of `CONTRACT.md` are then answered on their own port (`port`, 8080 unless the settings say otherwise; plain HTTP, with its own token, only for `admin_sources`).
+In the panel, System page, card "Machine" (administrators; `PUT /api/v1/config` with `machine.enabled`, `machine.config` and `machine.token`): a switch (off), a token of 8 to 64 characters (stored in the node, never read back) and the settings as `key = value` lines: the keys of `head.cfg.example` plus the pins below. A change applies after a restart. The task that serves that port also reads the stop button, so it never waits for a client (`core/machine_port.hpp`): it holds four connections, gives a request 200 ms to arrive whole and, when they are all taken, closes an unfinished one of the source that holds the most. **If any line has a problem, nothing is driven at all.** The words of `CONTRACT.md` are then answered on their own port (`port`, 8080 unless the settings say otherwise; plain HTTP, with its own token, only for `admin_sources`).
 
 | Setting | What it is |
 |---|---|
@@ -15,7 +15,7 @@ In the panel, System page, card "Machine" (administrators; `PUT /api/v1/config` 
 | `pin_motor_enable`, `motor_enable_active_low`, `pin_motor_diag` | the common enable and the stall line of the drivers |
 | `pin_uart_tx`, `z_uart_addr_N`, `r_uart_addr_N`, `motor_uart_baud`, `motor_current_pct`, `motor_microsteps`, `motor_stall_threshold` | the set-up of TMC2209-class drivers over one wire (from the public data sheet; not checked on a driver) |
 | `z_steps_per_mm`, `rot_steps_per_deg` | how many steps make a millimetre and a degree |
-| `motors_start_parked` | a person declares that every start finds the nozzles parked: without it no motor is driven, because there is no homing |
+| `motors_start_parked` | a person declares that every start finds the nozzles parked: without it no motor is driven, because there is no homing. It is not enough by itself: after every start the drivers stay released until a person confirms with `POST /api/parked` |
 
 All pins default to none. Pins of the flash, the PSRAM, USB, the cable chip of `s3-eth` and the boot pins are refused, and so is a pin named twice. An order for hardware that is not wired is refused (`not_wired`, `no_motor`); a stall on the diagnostic line releases the motors until a restart (`motor_fault`). The stop button, the generic actuators and the line of the lifted nozzles use their keys of `head.cfg.example`. At reset every pin floats: the drivers need their own pull resistors.
 

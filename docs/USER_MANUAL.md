@@ -96,6 +96,7 @@ In `head.cfg`; a value out of range or an unknown key is reported and the defaul
 - A faulted or safe nozzle is never lowered; going up is allowed.
 - X and Y permission only with every nozzle raised; meanwhile no nozzle is lowered.
 - Optional stop button (NC contact, `stop_input = nc` and `stop_pin`, off by default): a press or a broken wire puts the head in its safe state at once, with no move at all, and latches until the loop is closed and `POST /api/ack` is sent. Simulator only: not tried on a board.
+- **After every start** (power, reset, update) of a head whose motors are driven, the node does not know where the nozzles are: check that they are at the top and the rotations at zero, then send `POST /api/parked` with the token. Until then no nozzle moves and X and Y are not allowed.
 - **Not a safety system**: the emergency stop and limits belong to the machine.
 
 ## Error codes

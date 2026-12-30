@@ -44,6 +44,7 @@ struct Rig {
         return board.answers.size() > before ? board.answers[before] : std::string();
     }
     void run(int turns) { for (int i = 0; i < turns; ++i) machine.run_once(); }
+    void confirm() { CHECK(ask("POST /api/parked").find("200 OK") != std::string::npos); }   // a person says that the nozzles are at the top
 };
 
 bool has(const std::string& text, const std::string& part) { return text.find(part) != std::string::npos; }
@@ -107,7 +108,7 @@ TEST(at_the_start_every_output_is_off_and_the_motors_get_their_settings) {
     for (int pin : {4, 5, 6, 7, 15}) CHECK(!rig.board.outputs[pin]);
     CHECK(rig.board.pwm[16] == 0);
     CHECK(rig.board.pwm[17] == 0);
-    CHECK(!rig.board.outputs[18]);                        // enable is active low: low is enabled, a person declared the nozzles parked
+    CHECK(rig.board.outputs[18]);                         // enable is active low: high is released, until a person confirms the parked nozzles
     CHECK(rig.board.uart.size() == 4u * 4u * 8u);          // four drivers, four registers, eight bytes
     CHECK(rig.board.uart[0] == motor_uart::kSync);
     CHECK(rig.board.position[38] == 0);                    // nothing moved by itself
@@ -137,6 +138,7 @@ TEST(a_pick_drives_the_pump_and_the_valve_of_its_nozzle_and_a_stop_switches_noth
 
 TEST(a_move_of_the_height_and_of_the_turn_sends_the_steps_that_it_takes) {
     Rig rig(kWired);
+    rig.confirm();
     CHECK(has(rig.ask("POST /api/z?n=1&mm=30"), "200 OK"));
     rig.run(5);
     CHECK(rig.board.position[38] == -800);  // 10 mm at 80 steps/mm, down
@@ -148,6 +150,7 @@ TEST(a_move_of_the_height_and_of_the_turn_sends_the_steps_that_it_takes) {
 
 TEST(the_line_of_the_lifted_nozzles_follows_the_head_only_when_every_z_motor_is_driven) {
     Rig rig(kWired);
+    rig.confirm();
     CHECK(rig.board.outputs[43]);  // parked at the top
     rig.ask("POST /api/z?n=2&mm=10");
     rig.run(2);
@@ -160,11 +163,55 @@ TEST(the_line_of_the_lifted_nozzles_follows_the_head_only_when_every_z_motor_is_
 TEST(a_stall_releases_the_motors_and_refuses_every_move_until_a_restart) {
     Rig rig(std::string(kWired) + "pin_motor_diag = 9\n");
     rig.board.inputs[9] = true;
+    rig.confirm();
     rig.ask("POST /api/z?n=1&mm=20");
     rig.run(2);
     CHECK(rig.machine.motor_fault());
     CHECK(rig.board.outputs[18]);  // disabled
     CHECK(has(rig.ask("POST /api/z?n=1&mm=25"), "motor_fault"));
+}
+
+TEST(after_a_restart_a_nozzle_left_low_is_not_taken_for_raised) {
+    {
+        Rig before(kWired);
+        before.confirm();
+        CHECK(has(before.ask("POST /api/z?n=1&mm=5"), "200 OK"));
+        before.run(5);
+        CHECK(before.board.position[38] == -2800);  // nozzle 1 is left 35 mm down
+    }
+    Rig rig(kWired);                       // the node restarts: the nozzle is still down and nothing tells it
+    CHECK(!rig.board.outputs[43]);         // the line of the lifted nozzles stays inactive
+    CHECK(rig.board.outputs[18]);          // the drivers stay released: a person can lift the nozzle by hand
+    CHECK(has(rig.ask("GET /api/status"), "\"xy_clear\":false"));
+    CHECK(has(rig.ask("POST /api/xy?moving=1"), "not_parked"));
+    CHECK(has(rig.ask("POST /api/z?n=1&mm=35"), "not_parked"));
+    CHECK(has(rig.ask("POST /api/rotate?n=1&deg=90"), "not_parked"));
+    rig.board.part[0] = true;              // a part can still be taken, but not released: the release height cannot be judged
+    CHECK(has(rig.ask("POST /api/nozzle/pick?n=1"), "\"why\":\"held\""));
+    CHECK(has(rig.ask("POST /api/nozzle/place?n=1"), "not_parked"));
+    rig.run(300);                          // the server is lost: the safe state moves nothing either
+    CHECK(rig.board.position.empty());
+    CHECK(!rig.board.outputs[43]);
+}
+
+TEST(a_person_confirms_the_parked_nozzles_at_each_start) {
+    Rig rig(kWired);
+    CHECK(has(rig.ask("GET /api/status"), "\"parked\":false"));
+    CHECK(has(rig.ask("POST /api/parked", "a-wrong-token"), "401"));
+    CHECK(!rig.board.outputs[43]);
+    CHECK(has(rig.ask("POST /api/parked"), "200 OK"));
+    rig.run(1);
+    CHECK(has(rig.ask("GET /api/status"), "\"parked\":true"));
+    CHECK(rig.board.outputs[43]);
+    CHECK(!rig.board.outputs[18]);         // the drivers are enabled now
+    CHECK(has(rig.ask("POST /api/xy?moving=1"), "200 OK"));
+}
+
+TEST(the_parked_nozzles_are_not_confirmed_while_the_stop_button_holds_the_node) {
+    Rig rig(std::string(kWired) + "stop_input = nc\nstop_pin = 9\n");
+    CHECK(has(rig.ask("POST /api/parked"), "safe_state"));
+    CHECK(rig.board.outputs[18]);
+    CHECK(!rig.board.outputs[43]);
 }
 
 TEST(a_silent_server_switches_off_what_runs) {

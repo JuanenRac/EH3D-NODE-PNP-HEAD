@@ -96,6 +96,7 @@ Dans `head.cfg` ; une valeur hors plage ou une clé inconnue est signalée et le
 - Une buse en défaut ou en état sûr ne descend jamais ; monter reste permis.
 - Permission X/Y seulement toutes buses levées ; aucune ne descend pendant ce temps.
 - Bouton d'arrêt facultatif (contact NC, `stop_input = nc` et `stop_pin`, désactivé par défaut) : un appui ou un fil coupé met aussitôt la tête en état sûr, sans aucun mouvement, verrouillé jusqu'à ce que la boucle soit fermée et `POST /api/ack` envoyé. Simulateur seulement : non essayé sur une carte.
+- **Après chaque démarrage** (mise sous tension, redémarrage, mise à jour) d'une tête dont les moteurs sont pilotés, le nœud ne sait pas où sont les buses : vérifiez qu'elles sont en haut et les rotations à zéro, puis envoyez `POST /api/parked` avec le jeton. Jusque-là aucune buse ne bouge et X et Y sont refusés.
 - **Pas un système de sécurité** : arrêt d'urgence et limites appartiennent à la machine.
 
 ## Codes d'erreur

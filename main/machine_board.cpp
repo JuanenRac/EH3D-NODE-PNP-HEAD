@@ -8,6 +8,7 @@
 #include "machine_board.hpp"
 
 #include <atomic>
+#include <cerrno>
 #include <cstring>
 #include <new>
 
@@ -26,6 +27,7 @@ extern "C" {
 
 #include "core/admin_sources.hpp"
 #include "core/head_machine.hpp"
+#include "core/machine_port.hpp"
 #include "node_guard.hpp"
 
 namespace eh3d::machine {
@@ -36,7 +38,7 @@ constexpr int kStepPeriodUs = 200;  // the fastest a motor is stepped (pnp_head:
 constexpr int kMaxAxes = 2 * pnp_head::kMaxNozzles;
 constexpr int kPwmChannels = 6;  // two lights and four actuators
 
-class EspBoard : public pnp_head::BoardPort {
+class EspBoard : public pnp_head::BoardPort, public pnp_head::PortSockets {
 public:
   explicit EspBoard(std::string sources) : sources_(std::move(sources)) {}
 
@@ -165,17 +167,34 @@ public:
     esp_rom_delay_us(200);  // a gap between two datagrams
   }
 
-  void serve(const std::function<std::string(const std::string&, std::uint32_t)>& answer) override {
-    for (int handled = 0; handled < 4 && listener_ >= 0; ++handled) {
-      sockaddr_in peer{};
-      socklen_t length = sizeof peer;
-      const int fd = accept(listener_, reinterpret_cast<sockaddr*>(&peer), &length);
-      if (fd < 0) return;
-      const std::uint32_t source = ntohl(peer.sin_addr.s_addr);
-      if (adminsrc::allowed(source, sources_)) talk(fd, source, answer);
+  // The loop of this task reads the stop button: core/machine_port.hpp never waits for a client, and no socket here does either.
+  void serve(const std::function<std::string(const std::string&, std::uint32_t)>& answer) override { port_.serve(*this, answer); }
+
+  int accept_client(std::uint32_t& source) override {
+    if (listener_ < 0) return -1;
+    sockaddr_in peer{};
+    socklen_t length = sizeof peer;
+    const int fd = accept(listener_, reinterpret_cast<sockaddr*>(&peer), &length);
+    if (fd < 0) return -1;
+    source = ntohl(peer.sin_addr.s_addr);
+    if (fcntl(fd, F_SETFL, fcntl(fd, F_GETFL, 0) | O_NONBLOCK) != 0) {
       close(fd);
+      return -1;
     }
+    return fd;
   }
+  bool allowed(std::uint32_t source) override { return adminsrc::allowed(source, sources_); }
+  int receive(int fd, char* data, std::size_t length) override {
+    const int n = recv(fd, data, length, 0);
+    if (n >= 0) return n;
+    return errno == EWOULDBLOCK || errno == EAGAIN ? pnp_head::kNothingYet : -2;
+  }
+  int send_some(int fd, const char* data, std::size_t length) override {
+    const int n = send(fd, data, length, 0);
+    if (n >= 0) return n;
+    return errno == EWOULDBLOCK || errno == EAGAIN ? pnp_head::kNothingYet : -2;
+  }
+  void drop(int fd) override { close(fd); }
 
 private:
   struct Axis {
@@ -198,33 +217,9 @@ private:
       if (high[i]) gpio_set_level(static_cast<gpio_num_t>(board.axis_[i].step), 0);
   }
 
-  // One request and its answer. A client that is slow is left after 200 ms: the head must not wait for the network.
-  void talk(int fd, std::uint32_t source, const std::function<std::string(const std::string&, std::uint32_t)>& answer) {
-    fcntl(fd, F_SETFL, fcntl(fd, F_GETFL, 0) & ~O_NONBLOCK);
-    timeval wait{};
-    wait.tv_usec = 50000;
-    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &wait, sizeof wait);
-    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &wait, sizeof wait);
-    std::string request;
-    const std::int64_t until = esp_timer_get_time() + 200000;
-    char chunk[256];
-    while (request.find("\r\n\r\n") == std::string::npos && request.size() <= pnp_head::kMaxRequestBytes && esp_timer_get_time() < until) {
-      const int n = recv(fd, chunk, sizeof chunk, 0);
-      if (n == 0) break;
-      if (n > 0) request.append(chunk, static_cast<std::size_t>(n));
-    }
-    if (request.empty()) return;
-    const std::string back = answer(request, source);
-    std::size_t sent = 0;
-    while (sent < back.size()) {
-      const int n = send(fd, back.data() + sent, back.size() - sent, 0);
-      if (n <= 0) break;
-      sent += static_cast<std::size_t>(n);
-    }
-  }
-
   std::string sources_;
   int listener_ = -1;
+  pnp_head::MachinePort port_;
   int channels_ = 0;
   int pwm_pin_[kPwmChannels] = {};
   int pwm_pct_[kPwmChannels] = {};

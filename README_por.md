@@ -18,14 +18,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-C%2B%2B17%20%2B%20Python-blue.svg" alt="C++17 and Python">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-204-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-212-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.9-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**Verificação de honestidade - o que funciona hoje:** um nó que funciona em simulação: lógica real e testada, com um firmware de painel que se compila mas nunca correu numa placa, e sem hardware. As regras do nó correm num computador contra um simulador (204 testes passam), mas nada aqui foi gravado ou ligado a uma bomba, uma válvula, um sensor de pressão ou um eixo.
+**Verificação de honestidade - o que funciona hoje:** um nó que funciona em simulação: lógica real e testada, com um firmware de painel que se compila mas nunca correu numa placa, e sem hardware. As regras do nó correm num computador contra um simulador (212 testes passam), mas nada aqui foi gravado ou ligado a uma bomba, uma válvula, um sensor de pressão ou um eixo.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Versão | `0.0.9` |
 | Maturidade | Estrutura inicial |
-| Testes | 204 |
+| Testes | 212 |
 | Tecnologias | C++17 (host tests), Python 3.10+ |
 | Em hardware real | Ainda não executado em hardware |
 
@@ -51,7 +51,7 @@ Cada linha é uma parte deste repositório e a luz diz até onde chega hoje. É 
 
 | Área | Estado | O que significa aqui |
 |---|---|---|
-| Lógica e simulador | 🟡 | As regras do nó correm contra um simulador com semente fixa; 204 testes passam num computador. |
+| Lógica e simulador | 🟡 | As regras do nó correm contra um simulador com semente fixa; 212 testes passam num computador. |
 | Contrato de rede | 🟡 | As palavras do nó estão escritas em docs/CONTRACT.md e um teste falha quando a página e as respostas diferem; o plugin do servidor ainda não usa este nó. |
 | Firmware | 🟠 | O firmware (painel web, rede, configuração Wi-Fi por USB, atualização assinada e a parte da máquina, desligada até ser ligada) compila para o ESP32-S3 e nunca correu numa placa. |
 | Hardware real | 🔴 | Nada correu em uma bomba, uma válvula, um sensor de pressão ou um eixo. |
@@ -120,7 +120,7 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🧪 Testes
 
-204 testes: testes de C++ no computador com semente fixa (executam o simulador e as palavras da rede e comparam a página do contrato com as respostas) e testes de Python do repositório. A CI também executa os de C++ com AddressSanitizer e UBSan.
+212 testes: testes de C++ no computador com semente fixa (executam o simulador e as palavras da rede e comparam a página do contrato com as respostas) e testes de Python do repositório. A CI também executa os de C++ com AddressSanitizer e UBSan.
 
 ## 🏗️ Compilação e publicação
 
@@ -141,7 +141,7 @@ EH3D-NODE-PNP-HEAD/
 │   ├── head_config.hpp cfg_text.hpp                                                                                                         o ficheiro de definições e os seus valores seguros
 │   ├── head.hpp                                                                                                                             bicos, bomba e eixos; vácuo analógico ou digital; o bloqueio X/Y
 │   ├── head_node.hpp version.hpp                                                                                                            as palavras do nó na rede
-│   ├── head_machine.hpp motor_uart.hpp head_twin.hpp                                                                                        as regras sobre os pinos
+│   ├── head_machine.hpp machine_port.hpp motor_uart.hpp head_twin.hpp                                                                       as regras sobre os pinos
 │   ├── head_sim.hpp                                                                                                                         uma cabeça no computador: bomba, válvulas, peças, sensores e pressóstatos
 │   └── json.hpp auth.hpp semver.hpp backoff.hpp task_health.hpp stored_load.hpp memory_budget.hpp net_text.hpp node_id.hpp civil_time.hpp   auxiliares simples partilhados pelos nós, mantidos iguais por uma ferramenta
 ├── main/
@@ -156,6 +156,7 @@ EH3D-NODE-PNP-HEAD/
 │   ├── test_head.cpp                                                                                                                        a cabeça com bomba e sensores simulados: recolhas, perdas, bloqueios, estado seguro
 │   ├── test_sensor.cpp                                                                                                                      vácuo analógico e digital, alarmes e o bloqueio X/Y
 │   ├── test_node.cpp                                                                                                                        as palavras da rede, o token, o estado seguro e a página do contrato
+│   ├── test_port.cpp                                                                                                                        as ligações da porta da máquina, sem esperar
 │   └── test_machine.cpp                                                                                                                     a parte da máquina numa placa simulada
 ├── docs/
 │   ├── CONTRACT.md                                                                                                                          o que o nó diz na rede (e na cadeia)

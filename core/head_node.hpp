@@ -15,6 +15,7 @@
 //   POST /api/rotate?n=N&deg=D             turns the nozzle to the angle D and answers when it is there; only at or above the turning height
 //   POST /api/light?up=P&down=Q            the two lights, in percent (a word that is left out stays as it is)
 //   POST /api/stop                         stops every move; the vacuum is not touched
+//   POST /api/parked                       a person confirms that the nozzles are at the top and the rotations at zero; needed after every start when motors are driven
 //   POST /api/ack[?n=N]                    clears the fault of a nozzle whose cause is gone, or (without n) the safe state of the head
 //   POST /api/vacuum/calibrate?n=N&kind=zero|scale[&kpa=K]   sets the zero or the scale of a sensor from its reading; only if the settings allow it and the sensor is analog
 //   POST /api/xy?moving=1|0                the machine asks to move in X and Y (granted only while every nozzle is raised to z_safe_mm) or says it stopped
@@ -317,6 +318,7 @@ public:
             if (m != "0" && m != "1") return {400, error_body("bad_request", "moving")};
             return finish(head_.xy_move(m == "1"), 0);
         }
+        if (r.path == "/api/parked") return finish(head_.confirm_parked(), 0);
         if (r.path == "/api/ack" && !query_has(r.query, "n")) return finish(head_.ack(0, io_.now_ms()), 0);
         int n = 0;
         if (!nozzle_of(r, n)) return {400, error_body("bad_request", "n")};
@@ -417,6 +419,7 @@ public:
         w.field("link_lost_ms", head_.settings().link_lost_ms);
         w.field("pump", head_.pump()).field("pump_run_s", static_cast<long long>(head_.pump_run_ms() / 1000u));
         w.field("light_up", head_.light_up()).field("light_down", head_.light_down());
+        w.field("parked", head_.parked());
         w.field("xy_clear", head_.xy_clear()).field("xy_moving", head_.xy_moving()).field("xy_blocking", head_.xy_blocking());
         w.key("z_safe_mm").number(head_.settings().z_safe_mm, 2);
         w.field("calibrated", head_.calibrated()).field("calibration_allowed", head_.settings().calibration_enabled);
@@ -500,7 +503,7 @@ private:
 
     static bool known(const Request& r) {
         static const char* paths[] = {"/api/nozzle", "/api/nozzle/pick", "/api/nozzle/place", "/api/nozzle/blow", "/api/z", "/api/rotate", "/api/light", "/api/stop", "/api/ack",
-                                      "/api/vacuum/calibrate", "/api/xy", "/api/actuator", "/api/dispenser", "/api/dispenser/pulse", "/api/dispenser/prime", "/api/dispenser/stop", "/api/selftest"};
+                                      "/api/parked", "/api/vacuum/calibrate", "/api/xy", "/api/actuator", "/api/dispenser", "/api/dispenser/pulse", "/api/dispenser/prime", "/api/dispenser/stop", "/api/selftest"};
         for (const char* p : paths) if (r.path == p) return true;
         return false;
     }

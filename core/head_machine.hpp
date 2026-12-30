@@ -9,6 +9,8 @@
 //   - a pin that the board or the chip uses, a boot or strapping pin, or a pin named twice is refused;
 //   - an order whose hardware has no pin is refused (`not_wired`, `no_motor`), never answered as done;
 //   - a motor is driven only when a person declares that the nozzles are at the top (and the rotation at zero) at power-up: there is no homing yet;
+//   - that declaration does not survive a start: after every one (power, reset, watchdog, update) the drivers stay released and nothing that depends on the height is
+//     allowed until a person confirms the parked nozzles again (`POST /api/parked`);
 //   - the line of the lifted nozzles stays at its inactive level unless every Z motor is driven.
 // Nothing here has run on a board.
 #pragma once
@@ -231,6 +233,7 @@ public:
             z_at_[n - 1] = std::lround(setup_.head.z_max_mm * setup_.pins.z_steps_per_mm);  // parked at the top, as a person declared
             r_at_[n - 1] = 0;
         }
+        if (any_motor_live()) node_.head().forget_position();
     }
 
     Node& node() { return node_; }
@@ -271,7 +274,6 @@ public:
                     if (r_motor_live(p, n)) set_driver(p.nozzle[n - 1].r_uart_addr);
                 }
             }
-            board_.write_digital(p.motor_enable, !p.motor_enable_active_low);
         }
         node_.start();
         apply();
@@ -389,6 +391,11 @@ private:
         const Head& head = node_.head();
         const Actuators& acts = node_.actuators();
         drive(p.pump, head.pump());
+        // the drivers are enabled only once the parked nozzles are confirmed: until then a low nozzle can be lifted by hand
+        if (!motors_enabled_ && !motor_fault_ && head.parked() && any_motor_live()) {
+            board_.write_digital(p.motor_enable, !p.motor_enable_active_low);
+            motors_enabled_ = true;
+        }
         bool all_z = true;
         for (int n = 1; n <= s.nozzles; ++n) {
             const NozzlePins& z = p.nozzle[n - 1];
@@ -423,6 +430,7 @@ private:
     long z_at_[kMaxNozzles] = {0, 0, 0, 0, 0, 0};
     long r_at_[kMaxNozzles] = {0, 0, 0, 0, 0, 0};
     bool motor_fault_ = false;
+    bool motors_enabled_ = false;
 };
 
 }  // namespace pnp_head

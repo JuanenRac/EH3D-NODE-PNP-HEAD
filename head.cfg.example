@@ -28,7 +28,7 @@
 # motor_stall_threshold = 0
 # z_steps_per_mm = 80           # 1 to 2000
 # rot_steps_per_deg = 8.889     # 0.1 to 200
-# motors_start_parked = 0       # 1 only if every start finds the nozzles parked: without it no motor is driven
+# motors_start_parked = 0       # 1 only if every start finds the nozzles parked: without it no motor is driven; each start still needs POST /api/parked
 
 # --- the link ---
 name = pnp-head               # lower case letters, digits and hyphens, up to 32
