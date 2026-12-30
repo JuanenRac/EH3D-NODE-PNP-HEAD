@@ -29,6 +29,7 @@ struct FakeSockets : PortSockets {
     std::vector<Peer> peers;
     std::vector<int> backlog;
     std::uint32_t now = 1000;
+    std::uint32_t read_cost = 50;  // the time a socket that waits would take from a read that finds nothing
     int empty_reads = 0;           // a read that found nothing: on a socket that waits, each of these is time without the stop button
 
     int dial(const std::string& text, std::uint32_t source = 1) {
@@ -53,7 +54,7 @@ struct FakeSockets : PortSockets {
         if (p.to_node.empty()) {
             if (p.hung_up) return 0;
             ++empty_reads;
-            now += 50;
+            now += read_cost;
             return kNothingYet;
         }
         const std::size_t n = p.to_node.size() < length ? p.to_node.size() : length;
@@ -109,6 +110,7 @@ TEST(mute_connections_never_hold_the_loop_and_a_stop_behind_them_is_answered) {
 
 TEST(a_flood_of_mute_connections_from_one_source_does_not_push_out_another_one) {
     Rig rig;
+    rig.net.read_cost = 1;  // the flood must not use up the time the slow client has
     const int slow = rig.net.dial("POST /api/st", 2);
     rig.turn();
     for (int i = 0; i < 12; ++i) rig.net.dial("", 9);

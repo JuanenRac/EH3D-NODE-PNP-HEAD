@@ -186,6 +186,8 @@ TEST(after_a_restart_a_nozzle_left_low_is_not_taken_for_raised) {
     CHECK(has(rig.ask("POST /api/xy?moving=1"), "not_parked"));
     CHECK(has(rig.ask("POST /api/z?n=1&mm=35"), "not_parked"));
     CHECK(has(rig.ask("POST /api/rotate?n=1&deg=90"), "not_parked"));
+    rig.board.part[0] = true;              // a part can still be taken, but not released: the release height cannot be judged
+    CHECK(has(rig.ask("POST /api/nozzle/pick?n=1"), "\"why\":\"held\""));
     CHECK(has(rig.ask("POST /api/nozzle/place?n=1"), "not_parked"));
     rig.run(300);                          // the server is lost: the safe state moves nothing either
     CHECK(rig.board.position.empty());
