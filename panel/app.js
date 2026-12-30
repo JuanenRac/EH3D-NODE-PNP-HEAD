@@ -118,11 +118,24 @@ function loginView() {
 async function overviewPage() {
   const s = await api('GET', 'status');
   const n = s.network;
+  const machine = await api('GET', 'machine');
   return [el('p', { class: 'note info' }, t('no_outputs')),
     el('div', { class: 'grid' },
+      machine.running && machine.motors ? parkedCard(machine) : null,
       card(t('node'), pairs([[t('name'), s.name], [t('firmware'), s.version], [t('uptime'), Math.floor(s.uptime_s / 60) + ' min'], [t('last_restart'), s.reset_reason]])),
       card(t('network'), pairs([[t('address'), n.ip || '-'], ['MAC', n.mac], [t('wifi_name'), n.sta_connected ? n.sta_ssid + ' (' + n.sta_rssi + ' dBm)' : (n.sta_error || '-')],
         [t('access_point'), n.ap_active ? n.ap_ssid : '-']])))];
+}
+
+// After every start a head with motors waits until a person says that the nozzles are at the top.
+function parkedCard(machine) {
+  const status = el('p', { class: 'hint' });
+  if (machine.parked) return card(t('parked_title'), el('p', { class: 'muted' }, t('parked_done')));
+  if (session.role !== 'admin') return card(t('parked_title'), el('p', { class: 'note bad' }, t('parked_needed')), el('p', { class: 'note' }, t('read_only')));
+  if (machine.stop_latched) return card(t('parked_title'), el('p', { class: 'note bad' }, t('parked_needed')), el('p', { class: 'note bad' }, t('err_safe_state')));
+  const [checkedLabel, checked] = check(t('parked_check'), false);
+  return card(t('parked_title'), el('p', { class: 'note bad' }, t('parked_needed')), checkedLabel,
+    button(t('parked_button'), run(status, async () => { await api('POST', 'machine/parked', { confirm: checked.checked }); await render(); }), 'primary'), status);
 }
 
 async function networkPage() {

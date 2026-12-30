@@ -252,6 +252,11 @@ void machine_task(void* argument) {
 
 }  // namespace
 
+pnp_head::ParkedBox& parked_box() {
+  static pnp_head::ParkedBox box;
+  return box;
+}
+
 void start(const config::Settings& settings) {
   if (!settings.machine.enabled) {
     ESP_LOGW(kTag, "the machine part is off: no pump, valve, motor or sensor is touched");
@@ -268,6 +273,7 @@ void start(const config::Settings& settings) {
     ESP_LOGE(kTag, "the port %u of the machine could not be opened: the machine part stays off", static_cast<unsigned>(setup.head.port));
     return;
   }
+  run->machine.attach(&parked_box());
   nodeguard::expect_task("machine");
   if (xTaskCreate(machine_task, "machine", 12288, run, 5, nullptr) != pdPASS) ESP_LOGE(kTag, "the task of the machine could not be started");
   else ESP_LOGW(kTag, "the machine part is on, orders on port %u. It has never been tried on a board", static_cast<unsigned>(setup.head.port));

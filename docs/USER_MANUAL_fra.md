@@ -39,7 +39,7 @@ ctest --test-dir build/host --output-on-failure
 
 ## Panneau web
 
-Ce nœud n'a ni panneau web ni écran.
+Le micrologiciel de la partie machine a un panneau d'administration (FIRMWARE.md), essayé seulement sur un ordinateur. Sur une tête dont les moteurs sont pilotés, sa page Vue d'ensemble a la carte **Buses garées** : après chaque démarrage, regardez la tête, cochez la case et appuyez sur **Buses garées** (administrateurs seulement). Un arrêt physique le fait refuser jusqu'au redémarrage du nœud. Cela fait la même chose que `POST /api/parked`.
 
 ## Interfaces
 
