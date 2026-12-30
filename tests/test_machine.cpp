@@ -44,7 +44,7 @@ struct Rig {
         return board.answers.size() > before ? board.answers[before] : std::string();
     }
     void run(int turns) { for (int i = 0; i < turns; ++i) machine.run_once(); }
-    void confirm() { CHECK(has(ask("POST /api/parked"), "200 OK")); }   // a person says that the nozzles are at the top
+    void confirm() { CHECK(ask("POST /api/parked").find("200 OK") != std::string::npos); }   // a person says that the nozzles are at the top
 };
 
 bool has(const std::string& text, const std::string& part) { return text.find(part) != std::string::npos; }
