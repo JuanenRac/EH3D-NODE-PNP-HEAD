@@ -214,6 +214,50 @@ TEST(the_parked_nozzles_are_not_confirmed_while_the_stop_button_holds_the_node) 
     CHECK(!rig.board.outputs[43]);
 }
 
+TEST(a_person_at_the_panel_confirms_the_parked_nozzles) {
+    Rig rig(kWired);
+    ParkedBox box;
+    rig.machine.attach(&box);
+    const auto turn = [&] { rig.machine.run_once(); };
+    CHECK(std::string(confirm_parked_from_panel(box, true, turn).error) == "machine_off");
+    rig.run(1);
+    CHECK(box.motors);
+    CHECK(!box.parked);
+    CHECK(std::string(confirm_parked_from_panel(box, false, turn).error) == "not_confirmed");
+    rig.run(1);
+    CHECK(!box.parked);
+    CHECK(!rig.board.outputs[43]);
+    CHECK(confirm_parked_from_panel(box, true, turn).status == 200);
+    rig.run(1);
+    CHECK(box.parked);
+    CHECK(rig.board.outputs[43]);
+    CHECK(!rig.board.outputs[18]);
+}
+
+TEST(the_panel_does_not_confirm_while_a_physical_stop_holds_the_node) {
+    Rig rig(std::string(kWired) + "stop_input = nc\nstop_pin = 9\n");
+    ParkedBox box;
+    rig.machine.attach(&box);
+    rig.run(1);
+    CHECK(box.latched);
+    const PanelAnswer answer = confirm_parked_from_panel(box, true, [&] { rig.machine.run_once(); });
+    CHECK(answer.status == 409);
+    CHECK(std::string(answer.error) == "safe_state");
+    CHECK(!box.parked);
+    CHECK(rig.board.outputs[18]);
+}
+
+TEST(a_confirmation_the_machine_did_not_take_is_never_carried_out_later) {
+    Rig rig(kWired);
+    ParkedBox box;
+    rig.machine.attach(&box);
+    rig.run(1);
+    CHECK(std::string(confirm_parked_from_panel(box, true, [] {}, 3).error) == "busy");
+    rig.run(5);
+    CHECK(!box.parked);
+    CHECK(!rig.board.outputs[43]);
+}
+
 TEST(a_silent_server_switches_off_what_runs) {
     Rig rig(kWired);
     rig.ask("POST /api/light?up=80");

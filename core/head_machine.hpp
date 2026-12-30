@@ -15,6 +15,7 @@
 // Nothing here has run on a board.
 #pragma once
 
+#include <atomic>
 #include <cmath>
 #include <cstdint>
 #include <functional>
@@ -223,6 +224,51 @@ public:
     virtual void serve(const std::function<std::string(const std::string&, std::uint32_t)>& answer) = 0;
 };
 
+/// What another task (the web panel) may see of the parked nozzles, and how it asks to confirm them. Only the task of the machine touches the head.
+struct ParkedBox {
+    enum : int { kIdle, kAsked, kTaken, kDone };
+    std::atomic<bool> running{false};  // the task of the machine has taken a turn
+    std::atomic<bool> motors{false};   // the head has motors that are driven, so a start needs the confirmation
+    std::atomic<bool> parked{true};
+    std::atomic<bool> latched{false};  // a physical stop holds the node
+    std::atomic<bool> accepted{false};
+    std::atomic<int> state{kIdle};
+
+    /// Called by the task of the machine, once in each turn.
+    void serve(Head& head, bool motors_driven) {
+        int asked = kAsked;
+        const bool taken = state.compare_exchange_strong(asked, kTaken);
+        if (taken) accepted = head.confirm_parked().ok;
+        motors = motors_driven;
+        parked = head.parked();
+        latched = head.stop_latched();
+        running = true;
+        if (taken) state = kDone;
+    }
+};
+
+struct PanelAnswer {
+    int status;
+    const char* error;  // "" when it was done
+};
+
+/// A person at the panel says that the nozzles are at the top and the rotations at zero. `pause` lets 10 ms pass. A request that the machine task has not taken in
+/// `turns` pauses is withdrawn: it is never carried out later, when the person may no longer be looking at the head.
+template <class Pause>
+PanelAnswer confirm_parked_from_panel(ParkedBox& box, bool confirmed, Pause pause, int turns = 200) {
+    if (!confirmed) return {422, "not_confirmed"};
+    if (!box.running) return {409, "machine_off"};
+    int expected = ParkedBox::kIdle;
+    if (!box.state.compare_exchange_strong(expected, ParkedBox::kAsked)) return {409, "busy"};
+    for (int i = 0; i < turns && box.state != ParkedBox::kDone; ++i) pause();
+    expected = ParkedBox::kAsked;
+    if (box.state.compare_exchange_strong(expected, ParkedBox::kIdle)) return {409, "busy"};
+    while (box.state != ParkedBox::kDone) pause();
+    const bool accepted = box.accepted;
+    box.state = ParkedBox::kIdle;
+    return accepted ? PanelAnswer{200, ""} : PanelAnswer{409, "safe_state"};
+}
+
 /// The rules of the node joined to the pins of a board. Make it only from a MachineSetup that is ok().
 class Machine : public Io {
 public:
@@ -236,6 +282,7 @@ public:
         if (any_motor_live()) node_.head().forget_position();
     }
 
+    void attach(ParkedBox* box) { box_ = box; }
     Node& node() { return node_; }
     const Node& node() const { return node_; }
     bool motor_fault() const { return motor_fault_; }
@@ -282,6 +329,7 @@ public:
     /// One turn of the loop of the firmware: what arrived is answered, then 10 ms pass.
     void run_once() {
         serve_pending();
+        if (box_) box_->serve(node_.head(), any_motor_live());
         node_.step(10);
         apply();
     }
@@ -431,6 +479,7 @@ private:
     long r_at_[kMaxNozzles] = {0, 0, 0, 0, 0, 0};
     bool motor_fault_ = false;
     bool motors_enabled_ = false;
+    ParkedBox* box_ = nullptr;
 };
 
 }  // namespace pnp_head

@@ -39,7 +39,7 @@ ctest --test-dir build/host --output-on-failure
 
 ## Web-Oberfläche
 
-Dieser Knoten hat weder Web-Oberfläche noch Bildschirm.
+Die Firmware des Maschinenteils hat eine Verwaltungsoberfläche (FIRMWARE.md), nur auf einem Rechner erprobt. Bei einem Kopf mit angetriebenen Motoren hat die Übersichtsseite die Karte **Geparkte Düsen**: nach jedem Start den Kopf prüfen, das Kästchen ankreuzen und **Düsen geparkt** drücken (nur Administratoren). Nach einem physischen Stopp wird dies bis zum Neustart des Knotens abgelehnt. Es wirkt wie `POST /api/parked`.
 
 ## Schnittstellen
 

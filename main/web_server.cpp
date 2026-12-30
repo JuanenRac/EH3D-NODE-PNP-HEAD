@@ -31,6 +31,8 @@ extern "C" {
 #include "esp_partition.h"
 #include "esp_system.h"
 #include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "mbedtls/sha256.h"
 #include "mbedtls/sha512.h"
 #include "sdkconfig.h"
@@ -46,6 +48,7 @@ extern "C" {
 #include "core/web_policy.hpp"
 #include "entropy.hpp"
 #include "log_buffer.hpp"
+#include "machine_board.hpp"
 #include "api_shared.hpp"
 #include "clock_sync.hpp"
 #include "network.hpp"
@@ -406,6 +409,27 @@ esp_err_t post_logout(httpd_req_t* r) {
   return send_ok(r);
 }
 
+// The parked nozzles of the head. The machine part answers its own port with its own token; this is for the person at the panel.
+esp_err_t get_machine(httpd_req_t* r) {
+  Who who;
+  if (!require(r, who, false, false)) return ESP_OK;
+  const pnp_head::ParkedBox& box = machine::parked_box();
+  json::Writer w;
+  w.begin_object().field("running", box.running.load()).field("motors", box.motors.load()).field("parked", box.parked.load()).field("stop_latched", box.latched.load()).end_object();
+  return send_json(r, 200, w.str());
+}
+
+esp_err_t post_machine_parked(httpd_req_t* r) {
+  Who who;
+  if (!require(r, who, true, true)) return ESP_OK;
+  json::Value in;
+  if (!read_json(r, in)) return ESP_OK;
+  const pnp_head::PanelAnswer answer = pnp_head::confirm_parked_from_panel(machine::parked_box(), in.bool_or("confirm", false), [] { vTaskDelay(pdMS_TO_TICKS(10)); });
+  if (answer.status != 200) return send_error(r, answer.status, answer.error);
+  ESP_LOGW(kTag, "the parked nozzles were confirmed on the panel by \"%s\"", who.user.c_str());
+  return send_ok(r);
+}
+
 esp_err_t get_config(httpd_req_t* r) {
   Who who;
   if (!require(r, who, false, false)) return ESP_OK;
@@ -719,6 +743,7 @@ esp_err_t api_handler(httpd_req_t* r) {
     if (route == "config/export") return get_config_export(r);
     if (route == "users") return get_users(r);
     if (route == "log") return get_log(r);
+    if (route == "machine") return get_machine(r);
   } else if (method == HTTP_POST) {
     if (route == "setup") return post_setup(r);
     if (route == "login") return post_login(r);
@@ -729,6 +754,7 @@ esp_err_t api_handler(httpd_req_t* r) {
     if (route == "time") return post_time(r);
     if (route == "ota") return post_ota(r);
     if (route == "ota/signature") return post_ota_signature(r);
+    if (route == "machine/parked") return post_machine_parked(r);
   } else if (method == HTTP_PUT) {
     if (route == "config") return put_config(r);
     if (route == "account") return put_account(r);

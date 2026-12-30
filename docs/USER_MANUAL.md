@@ -39,7 +39,7 @@ ctest --test-dir build/host --output-on-failure
 
 ## Web panel
 
-There is no web panel and no screen for this node.
+The firmware of the machine part has an administration panel (FIRMWARE.md), tried on a computer only. On a head whose motors are driven, its Overview page has the card **Parked nozzles**: after every start, look at the head, tick the box and press **Nozzles parked** (administrators only). A physical stop keeps it refused until the node is restarted. It does the same as `POST /api/parked`.
 
 ## Interfaces
 

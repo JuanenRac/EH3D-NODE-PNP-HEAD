@@ -39,7 +39,7 @@ ctest --test-dir build/host --output-on-failure
 
 ## Pannello web
 
-Questo nodo non ha pannello web né schermo.
+Il firmware della parte macchina ha un pannello di amministrazione (FIRMWARE.md), provato solo su un computer. Su una testa con motori comandati, la pagina Riepilogo ha la scheda **Ugelli parcheggiati**: dopo ogni avvio, guarda la testa, spunta la casella e premi **Ugelli parcheggiati** (solo amministratori). Un arresto fisico la fa rifiutare fino al riavvio del nodo. Fa lo stesso di `POST /api/parked`.
 
 ## Interfacce
 

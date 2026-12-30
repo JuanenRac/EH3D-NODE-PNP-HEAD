@@ -39,7 +39,7 @@ ctest --test-dir build/host --output-on-failure
 
 ## Panel web
 
-Este nodo no tiene panel web ni pantalla.
+El firmware de la parte de máquina tiene un panel de administración (FIRMWARE.md), probado solo en un ordenador. En un cabezal con motores accionados, su página Resumen tiene la tarjeta **Boquillas aparcadas**: tras cada arranque, mira el cabezal, marca la casilla y pulsa **Boquillas aparcadas** (solo administradores). Una parada física la rechaza hasta reiniciar el nodo. Hace lo mismo que `POST /api/parked`.
 
 ## Interfaces
 

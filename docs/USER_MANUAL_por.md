@@ -39,7 +39,7 @@ ctest --test-dir build/host --output-on-failure
 
 ## Painel web
 
-Este nó não tem painel web nem ecrã.
+O firmware da parte da máquina tem um painel de administração (FIRMWARE.md), experimentado apenas num computador. Numa cabeça com motores acionados, a página Visão geral tem o cartão **Bicos estacionados**: após cada arranque, observe a cabeça, marque a caixa e carregue em **Bicos estacionados** (só administradores). Uma paragem física faz com que seja recusado até reiniciar o nó. Faz o mesmo que `POST /api/parked`.
 
 ## Interfaces
 

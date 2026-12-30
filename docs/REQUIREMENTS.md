@@ -2,7 +2,7 @@
 
 This register is the single source of the state of each capability: `STATUS.md`, the README files and the capability matrix of the documentation hub cite it and never state a state that it does not. A state is one of `planned`, `prototype`, `implemented` and `validated`. `validated` means that a person has run the capability on real hardware and the evidence of the manifest says `bench` or `field`; nothing here is validated, because nothing of this node has run on a board.
 
-The register has 118 requirements: 109 implemented, 9 prototype, 0 planned and 0 validated. By progress: 109 done, 9 partial, 0 pending and 0 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
+The register has 119 requirements: 110 implemented, 9 prototype, 0 planned and 0 validated. By progress: 110 done, 9 partial, 0 pending and 0 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
 
 ## How to read the register
 
@@ -182,3 +182,4 @@ The check is `tools/test_node.py`: it reads this table, finds each test and fail
 | PNPH-116 | The machine part of the firmware: the rules of the head over pins named in the settings, with every output off by default, drivers set over a UART and orders for unwired hardware refused. | prototype | partial | simulator | `test_machine::at_the_start_every_output_is_off_and_the_motors_get_their_settings` | Run only against the simulated board of `core/head_twin.hpp`; the image builds, and no board, pin, driver, motor, pump, valve or sensor was tried. No homing. |
 | PNPH-117 | After every start of a head whose motors are driven, no nozzle counts as raised, nothing that depends on the height is allowed and the drivers stay released until a person confirms the parked nozzles. | implemented | done | simulator | `test_machine::after_a_restart_a_nozzle_left_low_is_not_taken_for_raised` | Simulated board only; the node cannot check what the person says. |
 | PNPH-118 | The connections of the machine port never make the task that reads the stop button wait, and one source cannot shut out the others. | implemented | done | host-test | `test_port::mute_connections_never_hold_the_loop_and_a_stop_behind_them_is_answered` | Made-up sockets; the sockets of the chip and the time of the stop have not been measured on a board. |
+| PNPH-119 | A signed-in administrator confirms the parked nozzles on the web panel; a physical stop refuses it, and a request the machine task did not take is never carried out later. | implemented | done | simulator | `test_machine::a_person_at_the_panel_confirms_the_parked_nozzles` | Simulated board only; the panel has never run on a board. |
