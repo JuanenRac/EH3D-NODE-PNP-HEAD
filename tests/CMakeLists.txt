@@ -18,7 +18,7 @@ string(REGEX MATCH "\"version\"[ \t]*:[ \t]*\"([0-9]+\\.[0-9]+\\.[0-9]+)\"" EH3D
 set(PNP_HEAD_VERSION_TEXT "${CMAKE_MATCH_1}")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../eh3d.project.json")
 
-foreach(name config head node sensor actuators dispenser firmware axes stop panel update machine)
+foreach(name config head node sensor actuators dispenser firmware axes stop panel update machine port)
   add_executable(test_${name} test_${name}.cpp)
   target_compile_definitions(test_${name} PRIVATE PNP_HEAD_VERSION="${PNP_HEAD_VERSION_TEXT}" PNP_HEAD_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/..")
 endforeach()
@@ -36,3 +36,4 @@ add_test(NAME stop COMMAND test_stop)
 add_test(NAME panel COMMAND test_panel)
 add_test(NAME update COMMAND test_update)
 add_test(NAME machine COMMAND test_machine)
+add_test(NAME port COMMAND test_port)

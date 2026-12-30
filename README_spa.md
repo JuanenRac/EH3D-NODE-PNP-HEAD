@@ -18,14 +18,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-C%2B%2B17%20%2B%20Python-blue.svg" alt="C++17 and Python">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-207-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-212-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.9-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**Comprobación de honestidad - lo que se ejecuta hoy:** un nodo que funciona en simulación: lógica real y probada, con un firmware de panel que se compila pero nunca se ha ejecutado en una placa, y sin hardware. Las reglas del nodo se ejecutan en un ordenador contra un simulador (pasan 207 pruebas), pero nada de esto se ha flasheado ni conectado a una bomba, una válvula, un sensor de presión o un eje.
+**Comprobación de honestidad - lo que se ejecuta hoy:** un nodo que funciona en simulación: lógica real y probada, con un firmware de panel que se compila pero nunca se ha ejecutado en una placa, y sin hardware. Las reglas del nodo se ejecutan en un ordenador contra un simulador (pasan 212 pruebas), pero nada de esto se ha flasheado ni conectado a una bomba, una válvula, un sensor de presión o un eje.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Versión | `0.0.9` |
 | Madurez | Andamiaje |
-| Pruebas | 207 |
+| Pruebas | 212 |
 | Pila tecnológica | C++17 (host tests), Python 3.10+ |
 | En hardware real | Aún no se ha ejecutado en hardware |
 
@@ -51,7 +51,7 @@ Cada línea es una parte de este repositorio y la luz dice hasta dónde llega ho
 
 | Área | Estado | Qué significa aquí |
 |---|---|---|
-| Lógica y simulador | 🟡 | Las reglas del nodo se ejecutan contra un simulador con semilla fija; pasan 207 pruebas en un ordenador. |
+| Lógica y simulador | 🟡 | Las reglas del nodo se ejecutan contra un simulador con semilla fija; pasan 212 pruebas en un ordenador. |
 | Contrato de red | 🟡 | Las palabras del nodo están en docs/CONTRACT.md y una prueba falla si la página y las respuestas difieren; el plugin del servidor todavía no usa este nodo. |
 | Firmware | 🟠 | El firmware (panel web, red, configuración Wi-Fi por USB, actualización firmada y la parte de máquina, apagada hasta que se enciende) compila para el ESP32-S3 y nunca se ha ejecutado en una placa. |
 | Hardware real | 🔴 | Nada se ha ejecutado en una bomba, una válvula, un sensor de presión o un eje. |
@@ -120,7 +120,7 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🧪 Pruebas
 
-207 pruebas: pruebas de C++ en el ordenador con semilla fija (ejecutan el simulador y las palabras de la red y comparan la página del contrato con las respuestas) y pruebas de Python del repositorio. La CI también ejecuta las de C++ con AddressSanitizer y UBSan.
+212 pruebas: pruebas de C++ en el ordenador con semilla fija (ejecutan el simulador y las palabras de la red y comparan la página del contrato con las respuestas) y pruebas de Python del repositorio. La CI también ejecuta las de C++ con AddressSanitizer y UBSan.
 
 ## 🏗️ Compilación y publicación
 
@@ -141,7 +141,7 @@ EH3D-NODE-PNP-HEAD/
 │   ├── head_config.hpp cfg_text.hpp                                                                                                         el archivo de ajustes y sus valores seguros
 │   ├── head.hpp                                                                                                                             boquillas, bomba y ejes; vacío analógico o digital; el bloqueo X/Y
 │   ├── head_node.hpp version.hpp                                                                                                            las palabras del nodo en la red
-│   ├── head_machine.hpp motor_uart.hpp head_twin.hpp                                                                                        las reglas sobre los pines
+│   ├── head_machine.hpp machine_port.hpp motor_uart.hpp head_twin.hpp                                                                       las reglas sobre los pines
 │   ├── head_sim.hpp                                                                                                                         un cabezal en un ordenador: bomba, válvulas, piezas, sensores y presostatos
 │   └── json.hpp auth.hpp semver.hpp backoff.hpp task_health.hpp stored_load.hpp memory_budget.hpp net_text.hpp node_id.hpp civil_time.hpp   ayudantes simples compartidos por los nodos, iguales gracias a una herramienta
 ├── main/
@@ -156,6 +156,7 @@ EH3D-NODE-PNP-HEAD/
 │   ├── test_head.cpp                                                                                                                        el cabezal con bomba y sensores simulados: recogidas, pérdidas, bloqueos, estado seguro
 │   ├── test_sensor.cpp                                                                                                                      vacío analógico y digital, alarmas y el bloqueo X/Y
 │   ├── test_node.cpp                                                                                                                        las palabras de la red, el token, el estado seguro y la página del contrato
+│   ├── test_port.cpp                                                                                                                        las conexiones del puerto de máquina, sin esperar a nadie
 │   └── test_machine.cpp                                                                                                                     la parte de máquina en una placa simulada
 ├── docs/
 │   ├── CONTRACT.md                                                                                                                          lo que dice el nodo en la red (y en la cadena)

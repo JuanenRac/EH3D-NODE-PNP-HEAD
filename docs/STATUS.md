@@ -6,7 +6,7 @@ EH3D-NODE-PNP-HEAD is the logic of a node, tested against a simulator. It has a 
 
 ## Capabilities
 
-The official state of each capability is in `REQUIREMENTS.md`. The register has 117 requirements: 108 implemented, 9 prototype, 0 planned and 0 validated. By progress: 108 done, 9 partial, 0 pending and 0 blocked. This page never states a state that `REQUIREMENTS.md` does not.
+The official state of each capability is in `REQUIREMENTS.md`. The register has 118 requirements: 109 implemented, 9 prototype, 0 planned and 0 validated. By progress: 109 done, 9 partial, 0 pending and 0 blocked. This page never states a state that `REQUIREMENTS.md` does not.
 
 ## What is simulated
 

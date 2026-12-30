@@ -18,14 +18,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-C%2B%2B17%20%2B%20Python-blue.svg" alt="C++17 and Python">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-207-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-212-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.9-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**正直さの確認 - 今日実際に動くもの：** シミュレーションで動作するノードです。ロジックは実物でテスト済みですが、パネル用ファームウェアはビルドできますが、基板で実行したことはなく、ハードウェアもありません。ノードの規則はコンピュータ上でシミュレータに対して動作します（207 件のテストが成功）が、ここにあるものは書き込まれたことも、ポンプ、バルブ、圧力センサー、軸に接続されたこともありません。
+**正直さの確認 - 今日実際に動くもの：** シミュレーションで動作するノードです。ロジックは実物でテスト済みですが、パネル用ファームウェアはビルドできますが、基板で実行したことはなく、ハードウェアもありません。ノードの規則はコンピュータ上でシミュレータに対して動作します（212 件のテストが成功）が、ここにあるものは書き込まれたことも、ポンプ、バルブ、圧力センサー、軸に接続されたこともありません。
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | バージョン | `0.0.9` |
 | 成熟度 | 足場 |
-| テスト | 207 |
+| テスト | 212 |
 | 技術スタック | C++17 (host tests), Python 3.10+ |
 | 実機での動作 | まだハードウェアでは実行していません |
 
@@ -51,7 +51,7 @@ GPL-3.0-or-later - see LICENSE
 
 | 領域 | 状態 | ここでの意味 |
 |---|---|---|
-| ロジックとシミュレータ | 🟡 | ノードの規則は固定シードのシミュレータに対して動作し、207 件のテストがコンピュータ上で成功します。 |
+| ロジックとシミュレータ | 🟡 | ノードの規則は固定シードのシミュレータに対して動作し、212 件のテストがコンピュータ上で成功します。 |
 | ネットワーク契約 | 🟡 | ノードの語は docs/CONTRACT.md に書かれており、ページと応答が異なるとテストが失敗します。サーバーのプラグインはまだこのノードを使っていません。 |
 | ファームウェア | 🟠 | ファームウェア（Webパネル、ネットワーク、USB経由のWi-Fi設定、署名付き更新、有効にするまで停止しているマシン部分）はESP32-S3向けにビルドできますが、基板で実行したことはありません。 |
 | 実機ハードウェア | 🔴 | ポンプ、バルブ、圧力センサー、軸では何も動いていません。 |
@@ -120,7 +120,7 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🧪 テスト
 
-207 件のテスト：固定シードの C++ ホストテスト（シミュレータとネットワークの語を動かし、契約ページと応答を比較）と、リポジトリの Python テストです。CI は C++ テストを AddressSanitizer と UBSan でも実行します。
+212 件のテスト：固定シードの C++ ホストテスト（シミュレータとネットワークの語を動かし、契約ページと応答を比較）と、リポジトリの Python テストです。CI は C++ テストを AddressSanitizer と UBSan でも実行します。
 
 ## 🏗️ ビルドとリリース
 
@@ -141,7 +141,7 @@ EH3D-NODE-PNP-HEAD/
 │   ├── head_config.hpp cfg_text.hpp                                                                                                         設定ファイルと安全な既定値
 │   ├── head.hpp                                                                                                                             ノズル、ポンプ、軸、アナログ/デジタル真空検出、X/Y インターロック
 │   ├── head_node.hpp version.hpp                                                                                                            ネットワーク上のノードの語
-│   ├── head_machine.hpp motor_uart.hpp head_twin.hpp                                                                                        ピン上の規則
+│   ├── head_machine.hpp machine_port.hpp motor_uart.hpp head_twin.hpp                                                                       ピン上の規則
 │   ├── head_sim.hpp                                                                                                                         PC 上のヘッド：ポンプ、バルブ、部品、圧力センサーとスイッチ
 │   └── json.hpp auth.hpp semver.hpp backoff.hpp task_health.hpp stored_load.hpp memory_budget.hpp net_text.hpp node_id.hpp civil_time.hpp   ノード間で共有する単純な補助部分。ツールで同一に保つ
 ├── main/
@@ -156,6 +156,7 @@ EH3D-NODE-PNP-HEAD/
 │   ├── test_head.cpp                                                                                                                        模擬ポンプとセンサー上のヘッド：吸着、脱落、インターロック、安全状態
 │   ├── test_sensor.cpp                                                                                                                      アナログ/デジタル真空検出、アラーム、X/Y インターロック
 │   ├── test_node.cpp                                                                                                                        ネットワークの語、トークン、安全状態、契約ページ
+│   ├── test_port.cpp                                                                                                                        マシンポートの接続。待機しない
 │   └── test_machine.cpp                                                                                                                     模擬基板上のマシン部分
 ├── docs/
 │   ├── CONTRACT.md                                                                                                                          ノードがネットワーク（とチェーン）上で伝えること
