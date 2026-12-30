@@ -96,6 +96,7 @@ En `head.cfg`; un valor fuera de rango o una clave desconocida se informa y qued
 - Una boquilla en fallo o en estado seguro nunca baja; subir está permitido.
 - El permiso de X e Y solo con todas las boquillas arriba; mientras tanto ninguna baja.
 - Botón de parada opcional (contacto NC, `stop_input = nc` y `stop_pin`, desactivado de fábrica): una pulsación o un cable roto pone el cabezal en estado seguro al instante, sin ningún movimiento, y queda enclavada hasta que el lazo se cierre y se envíe `POST /api/ack`. Solo en simulador: sin probar en placa.
+- **Tras cada arranque** (encendido, reinicio, actualización) de un cabezal con motores accionados, el nodo no sabe dónde están las boquillas: comprueba que están arriba y los giros a cero, y envía `POST /api/parked` con el token. Hasta entonces ninguna boquilla se mueve y X e Y no se permiten.
 - **No es un sistema de seguridad**: el paro de emergencia y los límites son de la máquina.
 
 ## Códigos de error

@@ -96,6 +96,7 @@ Em `head.cfg`; um valor fora do intervalo ou uma chave desconhecida é comunicad
 - Um bocal em falha ou em estado seguro nunca desce; subir é permitido.
 - Permissão X/Y só com todos os bocais em cima; entretanto nenhum desce.
 - Botão de paragem opcional (contacto NC, `stop_input = nc` e `stop_pin`, desligado de origem): premir ou um fio partido põe logo a cabeça em estado seguro, sem qualquer movimento, e fica retida até o circuito fechar e se enviar `POST /api/ack`. Apenas no simulador: não experimentado numa placa.
+- **Após cada arranque** (ligação, reinício, atualização) de uma cabeça com motores acionados, o nó não sabe onde estão os bicos: verifique que estão em cima e as rotações a zero e envie `POST /api/parked` com o token. Até lá nenhum bico se move e X e Y não são permitidos.
 - **Não é um sistema de segurança**: a paragem de emergência e os limites são da máquina.
 
 ## Códigos de erro

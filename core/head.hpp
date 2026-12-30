@@ -23,6 +23,8 @@
 //    go up and the lights go out, also in the middle of a command. Nothing moves down or takes a part until a person acknowledges.
 //  * The physical stop button (core/stop_input.hpp, off by default) puts the head in its safe state at once, with NO move at all: nothing goes up either and no puff is made.
 //    It stays so until the loop is closed again and a person acknowledges.
+//  * Where the nozzles are is not known after a start of a head whose motors are driven (there is no homing and nothing is kept through a restart or a power cut): no
+//    nozzle counts as raised, none moves or turns and X and Y are refused until a person confirms that they are parked at the top (confirm_parked).
 //  * That acknowledgement is taken only after the server has been reading the status: ack_min_heartbeats reads with the token, none further apart than link_lost_ms, the first
 //    of them at least ack_min_window_ms old. The request that acknowledges is not one of them, so an acknowledgement that comes out of nowhere does not clear the head.
 #pragma once
@@ -144,6 +146,19 @@ public:
     std::uint32_t pump_run_ms() const { return pump_run_ms_; }
     bool stop_open() const { return stop_.open(); }
     bool stop_latched() const { return stop_.latched(); }
+    bool parked() const { return parked_; }
+
+    /// Called by whoever drives real motors, at every start: the heights and angles kept here are not those of the hardware until a person says so.
+    void forget_position() { parked_ = false; }
+
+    /// A person says that every nozzle is at the top and every rotation at zero. Refused after a physical stop; taken again with no effect.
+    Result confirm_parked() {
+        if (parked_) return Result{true, "not_held"};
+        if (stop_.latched()) return no("safe_state");
+        parked_ = true;
+        xy_moving_ = false;
+        return Result{true, "cleared"};
+    }
 
     /// A reading of the stop button (true: the loop is open). The first open reading trips the stop.
     void stop_reading(bool level_high, std::uint32_t now_ms) {
@@ -198,6 +213,7 @@ public:
         if (safe_) return no("safe_state");
         if (z.phase == Phase::Fault) return no("fault");
         if (z.phase != Phase::Holding) return no("not_holding");
+        if (!parked_) return no("not_parked");  // the release height cannot be judged
         if (z.z > cfg_.release_max_z_mm + 1e-9) return no("interlock_release_high");
         z.valve = false;
         z.blow = true;
@@ -230,6 +246,7 @@ public:
         if (!valid(n)) return no("bad_nozzle");
         if (!(mm >= cfg_.z_min_mm && mm <= cfg_.z_max_mm)) return no("out_of_range");
         if (stop_.latched()) return no("safe_state");  // a physical stop: no move, not even up
+        if (!parked_) return no("not_parked");         // a move from a height that is not known may end anywhere
         Nozzle& z = at(n);
         const bool down = mm < z.z_target - 1e-9;
         // while the machine moves in X and Y with the nozzles up, none of them goes under the height where they count as raised
@@ -247,6 +264,7 @@ public:
         if (!(deg >= cfg_.rot_min_deg && deg <= cfg_.rot_max_deg)) return no("out_of_range");
         Nozzle& z = at(n);
         if (safe_) return no("safe_state");
+        if (!parked_) return no("not_parked");
         if (z.phase == Phase::Fault) return no("fault");
         if (z.z < cfg_.rotate_min_z_mm - 1e-9 || z.z_target < cfg_.rotate_min_z_mm - 1e-9) return no("interlock_rotate_low");
         z.a_target = deg;
@@ -257,7 +275,7 @@ public:
     bool raised(int n) const {
         const Nozzle& z = nozzle(n);
         const double floor_mm = cfg_.z_safe_mm - cfg_.interlock_z_tolerance_mm - 1e-9;
-        return z.z >= floor_mm && z.z_target >= floor_mm;
+        return parked_ && z.z >= floor_mm && z.z_target >= floor_mm;
     }
     /// Every nozzle is raised: the machine may move in X and Y.
     bool xy_clear() const {
@@ -281,6 +299,7 @@ public:
     Result xy_move(bool moving) {
         if (!moving) { xy_moving_ = false; return Result(); }
         if (safe_) return no("safe_state");  // no new movement is allowed until a person has looked at the head
+        if (!parked_) return no("not_parked");
         if (!xy_clear()) return no("interlock_xy_nozzle_low");
         xy_moving_ = true;
         return Result();
@@ -536,6 +555,7 @@ private:
     int light_up_ = 0, light_down_ = 0;
     bool calibrated_ = false;
     bool xy_moving_ = false;
+    bool parked_ = true;                             // a head with no real motors starts where it says
     StopInput stop_;
 };
 

@@ -2,7 +2,7 @@
 
 This register is the single source of the state of each capability: `STATUS.md`, the README files and the capability matrix of the documentation hub cite it and never state a state that it does not. A state is one of `planned`, `prototype`, `implemented` and `validated`. `validated` means that a person has run the capability on real hardware and the evidence of the manifest says `bench` or `field`; nothing here is validated, because nothing of this node has run on a board.
 
-The register has 116 requirements: 107 implemented, 9 prototype, 0 planned and 0 validated. By progress: 107 done, 9 partial, 0 pending and 0 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
+The register has 117 requirements: 108 implemented, 9 prototype, 0 planned and 0 validated. By progress: 108 done, 9 partial, 0 pending and 0 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
 
 ## How to read the register
 
@@ -180,3 +180,4 @@ The check is `tools/test_node.py`: it reads this table, finds each test and fail
 | PNPH-114 | An image uploaded from the panel is set to boot only with a signature of the EH3D release key that covers it and a newer version; a refused or cut upload leaves a slot that cannot be started. | implemented | done | host-test | `test_update::an_uploaded_image_needs_the_signature_of_the_release_key_over_its_bytes` | The rules are tested on a computer. |
 | PNPH-115 | The panel has the signed update for administrators, over the web server of the node. | prototype | partial | host-test | `test_update::a_slot_cannot_be_started_until_the_image_is_accepted` | The server code builds with ESP-IDF 5.5.5; no image has ever been sent to a board. |
 | PNPH-116 | The machine part of the firmware: the rules of the head over pins named in the settings, with every output off by default, drivers set over a UART and orders for unwired hardware refused. | prototype | partial | simulator | `test_machine::at_the_start_every_output_is_off_and_the_motors_get_their_settings` | Run only against the simulated board of `core/head_twin.hpp`; the image builds, and no board, pin, driver, motor, pump, valve or sensor was tried. No homing. |
+| PNPH-117 | After every start of a head whose motors are driven, no nozzle counts as raised, nothing that depends on the height is allowed and the drivers stay released until a person confirms the parked nozzles. | implemented | done | simulator | `test_machine::after_a_restart_a_nozzle_left_low_is_not_taken_for_raised` | Simulated board only; the node cannot check what the person says. |

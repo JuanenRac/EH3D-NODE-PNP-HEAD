@@ -96,6 +96,7 @@ In `head.cfg`; un valore fuori intervallo o una chiave ignota è segnalato e res
 - Un ugello guasto o in stato sicuro non scende mai; salire è consentito.
 - Permesso X/Y solo con tutti gli ugelli alzati; intanto nessuno scende.
 - Pulsante di arresto facoltativo (contatto NC, `stop_input = nc` e `stop_pin`, spento di fabbrica): una pressione o un filo rotto porta subito la testa nello stato sicuro, senza alcun movimento, e resta memorizzato finché l'anello non è chiuso e non si invia `POST /api/ack`. Solo simulatore: non provato su scheda.
+- **Dopo ogni avvio** (accensione, riavvio, aggiornamento) di una testa con motori comandati, il nodo non sa dove sono gli ugelli: controlla che siano in alto e le rotazioni a zero, poi invia `POST /api/parked` con il token. Fino ad allora nessun ugello si muove e X e Y non sono consentiti.
 - **Non è un sistema di sicurezza**: arresto di emergenza e limiti sono della macchina.
 
 ## Codici di errore

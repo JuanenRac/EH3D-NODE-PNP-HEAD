@@ -15,6 +15,7 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- **A restart with a nozzle down no longer counts it as raised:** when the machine part drives a motor, every start begins with `parked` false in `GET /api/status`: the drivers stay released, no nozzle counts as raised, the line of the lifted nozzles stays inactive and moves, turns, releases and X and Y are refused (`not_parked`) until a person confirms with the new `POST /api/parked`. **A program that drives the head must offer that confirmation.** Checked on the simulated board only.
 - The number of tests in the eight READMEs was one behind the code; a test of the repository now counts them and fails when a README is left behind.
 
 ## [0.0.9] - Experimental first release, not tried on a board

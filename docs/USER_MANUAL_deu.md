@@ -96,6 +96,7 @@ In `head.cfg`; Werte außerhalb des Bereichs oder unbekannte Schlüssel werden g
 - Eine Düse mit Fehler oder im sicheren Zustand wird nie gesenkt; Heben ist erlaubt.
 - X/Y-Erlaubnis nur mit allen Düsen oben; währenddessen wird keine gesenkt.
 - Optionaler Stopptaster (Öffner, `stop_input = nc` und `stop_pin`, ab Werk aus): Drücken oder Kabelbruch versetzt den Kopf sofort und ohne jede Bewegung in den sicheren Zustand, verriegelt, bis der Kreis geschlossen ist und `POST /api/ack` gesendet wird. Nur im Simulator: nicht auf einer Platine erprobt.
+- **Nach jedem Start** (Einschalten, Neustart, Aktualisierung) eines Kopfes mit angetriebenen Motoren weiß der Knoten nicht, wo die Düsen sind: prüfen, dass sie oben und die Drehungen auf null sind, dann `POST /api/parked` mit dem Token senden. Bis dahin bewegt sich keine Düse, und X und Y sind nicht erlaubt.
 - **Kein Sicherheitssystem**: Not-Halt und Grenzen gehören zur Maschine.
 
 ## Fehlercodes
