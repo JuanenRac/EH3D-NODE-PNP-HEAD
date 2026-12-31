@@ -51,6 +51,7 @@ struct MachinePins {
     int motor_current_pct = 30;
     int motor_microsteps = 16;
     int motor_stall_threshold = 0;
+    int motor_stall_tcoolthrs = 0xFFFFF;  // the stall warning works while TSTEP is not above this (20 bits); written only with a threshold
     double z_steps_per_mm = 80.0;
     double rot_steps_per_deg = 8.889;
 };
@@ -101,6 +102,7 @@ inline bool machine_key(const std::string& key, const std::string& v, MachinePin
     else if (key == "motor_current_pct") set_int(key, v, 1, 80, p.motor_current_pct, out);
     else if (key == "motor_microsteps") { long long n = 0; if (cfg::parse_int(v, 1, 256, n) && motor_uart::mres_code(static_cast<int>(n)) >= 0) p.motor_microsteps = static_cast<int>(n); else out.push_back({key, "bad_value"}); }
     else if (key == "motor_stall_threshold") set_int(key, v, 0, 255, p.motor_stall_threshold, out);
+    else if (key == "motor_stall_tcoolthrs") set_int(key, v, 1, 0xFFFFF, p.motor_stall_tcoolthrs, out);
     else if (key == "z_steps_per_mm") set_double(key, v, 1, 2000, p.z_steps_per_mm, out);
     else if (key == "rot_steps_per_deg") set_double(key, v, 0.1, 200, p.rot_steps_per_deg, out);
     else return false;
@@ -183,6 +185,8 @@ inline MachineSetup load_machine(const std::string& text, const std::string& tok
             if (other.second == pin.second) { m.problems.push_back({pin.first, "out_of_range"}); break; }
         seen.push_back(pin);
     }
+    // a threshold with no pin that says the stall, or no line to write it, protects nothing: refused rather than believed
+    if (m.pins.motor_stall_threshold > 0 && (m.pins.motor_diag < 0 || m.pins.uart_tx < 0)) m.problems.push_back({"motor_stall_threshold", "bad_value"});
     bool used_addr[motor_uart::kMaxAddress + 1] = {false, false, false, false};
     for (int n = 1; n <= kMaxNozzles; ++n) {
         const NozzlePins& z = m.pins.nozzle[n - 1];
@@ -222,6 +226,9 @@ public:
     virtual void uart_write(const std::uint8_t* data, std::size_t length) = 0;
     /// Hands each request that has arrived on the machine port to `answer` (the raw bytes and the source address) and sends back what it gives.
     virtual void serve(const std::function<std::string(const std::string&, std::uint32_t)>& answer) = 0;
+    /// What is kept through a restart: 0 nothing, 1 the safe state, 2 the latched physical stop.
+    virtual int load_held() = 0;
+    virtual void save_held(int code) = 0;
 };
 
 /// What another task (the web panel) may see of the parked nozzles, and how it asks to confirm them. Only the task of the machine touches the head.
@@ -232,6 +239,8 @@ struct ParkedBox {
     std::atomic<bool> parked{true};
     std::atomic<bool> latched{false};  // a physical stop holds the node
     std::atomic<bool> accepted{false};
+    std::atomic<bool> motor_fault{false};
+    std::atomic<bool> busy{false};     // a part is held, something moves or the pump runs: a restart would drop or lose it
     std::atomic<int> state{kIdle};
 
     /// Called by the task of the machine, once in each turn.
@@ -241,6 +250,7 @@ struct ParkedBox {
         if (taken) accepted = head.confirm_parked().ok;
         motors = motors_driven;
         parked = head.parked();
+        motor_fault = head.motor_fault();
         latched = head.stop_latched();
         running = true;
         if (taken) state = kDone;
@@ -266,7 +276,7 @@ PanelAnswer confirm_parked_from_panel(ParkedBox& box, bool confirmed, Pause paus
     while (box.state != ParkedBox::kDone) pause();
     const bool accepted = box.accepted;
     box.state = ParkedBox::kIdle;
-    return accepted ? PanelAnswer{200, ""} : PanelAnswer{409, "safe_state"};
+    return accepted ? PanelAnswer{200, ""} : PanelAnswer{409, box.motor_fault ? "motor_fault" : "safe_state"};
 }
 
 /// The rules of the node joined to the pins of a board. Make it only from a MachineSetup that is ok().
@@ -286,6 +296,17 @@ public:
     Node& node() { return node_; }
     const Node& node() const { return node_; }
     bool motor_fault() const { return motor_fault_; }
+    /// A part is held or being taken or let go, a valve is open, a nozzle or the dispenser is working, or the pump runs.
+    bool busy() const {
+        const Head& head = node_.head();
+        if (head.pump() || node_.dispenser().busy()) return true;
+        for (int n = 1; n <= setup_.head.nozzles; ++n) {
+            const Nozzle& z = head.nozzle(n);
+            if (z.phase == Phase::Evacuating || z.phase == Phase::Holding || z.phase == Phase::Releasing || z.valve || z.blow) return true;
+            if (std::fabs(z.z - z.z_target) > 1e-9 || std::fabs(z.a - z.a_target) > 1e-9) return true;
+        }
+        return false;
+    }
     unsigned long output_faults() const { return bank_.faults(); }
 
     /// Puts every named pin in its inactive state, sets the drivers of the motors and starts the node.
@@ -322,6 +343,8 @@ public:
                 }
             }
         }
+        held_saved_ = board_.load_held();
+        if (held_saved_ != 0) node_.head().restore_held(held_saved_ == 2);
         node_.start();
         apply();
     }
@@ -364,7 +387,8 @@ public:
             for (int i = 1; i <= count; ++i)
                 if (!z_motor_live(p, i)) return "no_motor";
         }
-        if (r.path == "/api/nozzle/pick" && n > 0) return vacuum_wired(p, n) ? "" : "not_wired";
+        // a nozzle with no height motor of its own cannot be brought down to the release height: it would take a part it can never let go
+        if (r.path == "/api/nozzle/pick" && n > 0) return !vacuum_wired(p, n) ? "not_wired" : (z_motor_live(p, n) ? "" : "no_motor");
         if (r.path == "/api/nozzle/place" && n > 0) return vacuum_wired(p, n) && p.nozzle[n - 1].blow >= 0 ? "" : "not_wired";
         if (r.path == "/api/nozzle/blow" && n > 0) return p.nozzle[n - 1].blow >= 0 ? "" : "not_wired";
         if (r.path == "/api/vacuum/calibrate" && n > 0) return p.nozzle[n - 1].sensor >= 0 ? "" : "not_wired";
@@ -405,7 +429,7 @@ private:
     void set_driver(int address) {
         if (address < 0) return;
         const MachinePins& p = setup_.pins;
-        for (const motor_uart::Datagram& d : motor_uart::driver_setup(static_cast<std::uint8_t>(address), p.motor_microsteps, p.motor_current_pct, p.motor_stall_threshold))
+        for (const motor_uart::Datagram& d : motor_uart::driver_setup(static_cast<std::uint8_t>(address), p.motor_microsteps, p.motor_current_pct, p.motor_stall_threshold, static_cast<std::uint32_t>(p.motor_stall_tcoolthrs)))
             board_.uart_write(d.data(), d.size());
     }
 
@@ -422,14 +446,19 @@ private:
         if (delta == 0) return;
         if (delta > kMaxStepsPerApply) delta = kMaxStepsPerApply;
         if (delta < -kMaxStepsPerApply) delta = -kMaxStepsPerApply;
-        if (setup_.pins.motor_diag >= 0 && board_.read_digital(setup_.pins.motor_diag)) {
-            motor_fault_ = true;  // a stall: the positions are no longer known, so the motors are released until the node restarts
-            board_.write_digital(setup_.pins.motor_enable, setup_.pins.motor_enable_active_low);
-            node_.head().stop();
-            return;
-        }
+        if (stalled()) return;
         board_.pulse_steps(step_pin, dir_pin, (delta > 0) != invert, delta > 0 ? delta : -delta);
         at += delta;
+        stall_watch_ = kStallWatchTurns;
+    }
+
+    /// Reads the stall warning. A stall: the positions are no longer known, so the motors are released until the node restarts.
+    bool stalled() {
+        if (setup_.pins.motor_diag < 0 || !board_.read_digital(setup_.pins.motor_diag)) return false;
+        motor_fault_ = true;
+        board_.write_digital(setup_.pins.motor_enable, setup_.pins.motor_enable_active_low);
+        node_.head().motor_lost();
+        return true;
     }
 
     /// The pins follow what the head has decided.
@@ -444,6 +473,8 @@ private:
             board_.write_digital(p.motor_enable, !p.motor_enable_active_low);
             motors_enabled_ = true;
         }
+        // the last steps of a move are sent after they are asked for: the warning is read for a few turns more
+        if (!motor_fault_ && stall_watch_ > 0) { --stall_watch_; stalled(); }
         bool all_z = true;
         for (int n = 1; n <= s.nozzles; ++n) {
             const NozzlePins& z = p.nozzle[n - 1];
@@ -468,6 +499,12 @@ private:
             if (all_z && !motor_fault_) update_xy_clear_line(outputs_port_, s, head);
             else board_.write_digital(s.xy_clear_pin, !s.xy_clear_active_high);
         }
+        const int held = !head.safe() ? 0 : (head.stop_latched() ? 2 : 1);
+        if (held != held_saved_) {
+            board_.save_held(held);
+            held_saved_ = held;
+        }
+        if (box_) box_->busy = busy();
     }
 
     BoardPort& board_;
@@ -479,6 +516,9 @@ private:
     long r_at_[kMaxNozzles] = {0, 0, 0, 0, 0, 0};
     bool motor_fault_ = false;
     bool motors_enabled_ = false;
+    static constexpr int kStallWatchTurns = 3;
+    int stall_watch_ = 0;
+    int held_saved_ = 0;
     ParkedBox* box_ = nullptr;
 };
 

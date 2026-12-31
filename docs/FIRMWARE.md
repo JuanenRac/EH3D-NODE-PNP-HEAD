@@ -13,7 +13,7 @@ In the panel, System page, card "Machine" (administrators; `PUT /api/v1/config` 
 | `pin_sensor_N` | the pressure sensor (analog: GPIO 1 to 10) or the vacuum switch of each nozzle |
 | `pin_z_step_N`, `pin_z_dir_N`, `pin_r_step_N`, `pin_r_dir_N`, `z_invert_N`, `r_invert_N` | the step and direction of the height and turn motors |
 | `pin_motor_enable`, `motor_enable_active_low`, `pin_motor_diag` | the common enable and the stall line of the drivers |
-| `pin_uart_tx`, `z_uart_addr_N`, `r_uart_addr_N`, `motor_uart_baud`, `motor_current_pct`, `motor_microsteps`, `motor_stall_threshold` | the set-up of TMC2209-class drivers over one wire (from the public data sheet; not checked on a driver) |
+| `pin_uart_tx`, `z_uart_addr_N`, `r_uart_addr_N`, `motor_uart_baud`, `motor_current_pct`, `motor_microsteps`, `motor_stall_threshold`, `motor_stall_tcoolthrs` | the set-up of TMC2209-class drivers over one wire (from the public data sheet; not checked on a driver) |
 | `z_steps_per_mm`, `rot_steps_per_deg` | how many steps make a millimetre and a degree |
 | `motors_start_parked` | a person declares that every start finds the nozzles parked: without it no motor is driven, because there is no homing. It is not enough by itself: after every start the drivers stay released until a person confirms with `POST /api/parked` |
 

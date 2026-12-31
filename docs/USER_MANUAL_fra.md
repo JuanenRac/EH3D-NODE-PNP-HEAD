@@ -24,7 +24,7 @@ La logique d'un nœud pour la tête d'une machine de placement : pompe à vide e
 
 ## Première mise en service
 
-Il n'y a rien à flasher. On peut exécuter aujourd'hui la logique avec son simulateur, sur un ordinateur avec compilateur C++17 et CMake 3.16 ou plus :
+Le micrologiciel se flashe sur la carte avec `esptool`, comme l'indique le [guide de câblage et de flashage](WIRING_AND_FLASHING_fra.md) ; aucune carte n'a été essayée. La partie machine s'active ensuite dans le panneau (page Système) avec son propre jeton et ses broches, et répond sur le port `8080`. La logique peut aussi s'exécuter avec son simulateur, sur un ordinateur avec compilateur C++17 et CMake 3.16 ou plus :
 
 ```text
 cmake -S tests -B build/host
@@ -35,15 +35,15 @@ ctest --test-dir build/host --output-on-failure
 1. Copier `head.cfg.example` en `head.cfg` et modifier.
 2. Définir `token` (8 à 64 caractères). Sans lui tout ordre qui déplace ou modifie est refusé.
 3. Fixer `nozzles` et le type de capteur de chacune.
-4. Étalonner les capteurs analogiques seulement avec `calibration_enabled = 1` : zéro à l'air puis un vide connu.
+4. Étalonner les capteurs analogiques seulement avec `calibration_enabled = 1` : zéro à l'air puis un vide connu. Chaque buse garde son étalonnage jusqu'au redémarrage : recopiez dans les réglages les valeurs à conserver.
 
 ## Panneau web
 
-Le micrologiciel de la partie machine a un panneau d'administration (FIRMWARE.md), essayé seulement sur un ordinateur. Sur une tête dont les moteurs sont pilotés, sa page Vue d'ensemble a la carte **Buses garées** : après chaque démarrage, regardez la tête, cochez la case et appuyez sur **Buses garées** (administrateurs seulement). Un arrêt physique le fait refuser jusqu'au redémarrage du nœud. Cela fait la même chose que `POST /api/parked`.
+Le micrologiciel de la partie machine a un panneau d'administration (FIRMWARE.md), essayé seulement sur un ordinateur. Sur une tête dont les moteurs sont pilotés, sa page Vue d'ensemble a la carte **Buses garées** : après chaque démarrage, regardez la tête, cochez la case et appuyez sur **Buses garées** (administrateurs seulement). Un arrêt physique le fait refuser jusqu'à l'acquittement de l'arrêt (`POST /api/ack`), même après un redémarrage. Cela fait la même chose que `POST /api/parked`. Le redémarrage, la réinitialisation d'usine et la mise à jour du panneau sont refusés tant que la tête tient une pièce, bouge ou fait tourner la pompe, sauf si **même si la tête est occupée** est coché.
 
 ## Interfaces
 
-La logique du nœud répond à ces requêtes dans le simulateur ; aucun programme serveur ni firmware ne les sert encore. Une ligne JSON par réponse ; jeton en `Authorization: Bearer`. CONTRACT.md liste tous les champs.
+La partie machine du micrologiciel répond à ces requêtes sur le port `8080` (le simulateur aussi) ; aucun programme serveur n'a été essayé avec elle. Une ligne JSON par réponse ; jeton en `Authorization: Bearer`. CONTRACT.md liste tous les champs.
 
 | Requête | Signification |
 |---|---|
@@ -61,6 +61,7 @@ La logique du nœud répond à ces requêtes dans le simulateur ; aucun programm
 | `POST /api/xy?moving=1\|0` | La machine demande à bouger en X et Y, ou dit s'être arrêtée. |
 | `GET\|POST /api/actuator?id=I[&percent=P]` | Un actionneur générique. |
 | `GET /api/dispenser, POST /api/dispenser/pulse\|prime\|stop` | Profil doseur de pâte (simulateur). |
+| `POST /api/selftest` | La vérification de la tête par elle-même : elle ouvre chaque vanne. |
 
 ## Réglages
 
@@ -77,6 +78,7 @@ Dans `head.cfg` ; une valeur hors plage ou une clé inconnue est signalée et le
 | `rotate_min_z_mm / release_max_z_mm` | `10 / 5` | Hauteur minimale pour tourner ; maximale pour déposer. |
 | `vacuum_target_kpa / vacuum_hold_min_kpa` | `50 / 35` | Vide pour tenir ; sous le second la pièce est perdue. |
 | `vacuum_settle_ms / vacuum_loss_ms / blow_ms` | `600 / 100 / 80` | Établissement, perte, souffle. |
+| `release_check_ms` | `500` | Après une dépose, durée maximale pour que le vide tombe ; ensuite la buse porte `HEAD-V03`. |
 | `pump_max_run_s` | `600` | Marche maximale de la pompe, s. |
 | `nozzle_1_sensor .. nozzle_6_sensor` | `analog` | `analog` ou `digital`. |
 | `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (brut - zéro) x échelle. |
@@ -107,6 +109,7 @@ Codes d'auto-contrôle (dans `selfcheck_codes` ; le verdict est `ok`, `warn` ou 
 |---|---|---|
 | `HDN-S01` | warn | Pas de jeton. |
 | `HDN-S02` | fail | État sûr. |
+| `HDN-M01` | fail | Un moteur a calé ; redémarrez le nœud. |
 | `HDN-F01` | warn | Une buse en défaut. |
 | `HDN-V01` | info | Une prise n'a pas atteint le vide. |
 | `HDN-C01` | info | Étalonnage autorisé. |
@@ -115,6 +118,7 @@ Codes d'auto-contrôle (dans `selfcheck_codes` ; le verdict est `ok`, `warn` ou 
 |---|---|
 | `HEAD-V01` | Vide non atteint (alarme, pas de défaut). |
 | `HEAD-V02` | Pièce tenue perdue ; défaut. |
+| `HEAD-V03` | Pièce non relâchée : le vide n'est pas tombé ; défaut. |
 | `HEAD-S01` | Le capteur lit l'impossible ; défaut. |
 | `HEAD-S02` | Capteur figé ; défaut. |
 | `HEAD-P01` | Pompe trop longtemps ; défaut. |

@@ -41,11 +41,14 @@ Los ajustes no nombran ningún pin de serie. Los pines de la parte de máquina s
 | Z paso / sentido, boquilla 1 | 4 / 5 |
 | Z paso / sentido, boquilla 2 | 6 / 7 |
 | Giro paso / sentido, boquilla 1 | 39 / 40 |
-| Giro paso / sentido, boquilla 2 | 41 / 42 |
+| Línea serie de los controladores (`pin_uart_tx`) | 41 |
+| Aviso de atasco (`pin_motor_diag`) | 42 |
 | Habilitación de los controladores de motor | 8 |
-| Luces superior / inferior | 18 / 21 |
+| Válvula de soplado (`pin_blow_N`), boquillas 1 / 2 | 18 / 21 |
 | Botón de parada (`stop_pin`) | 38 |
 | Boquillas arriba (`xy_clear_pin`) | 47 |
+
+En esta tabla no queda ningún pin libre para las dos luces ni para el giro de la boquilla 2: elíjalos según su placa.
 
 ## 4. Parada física
 

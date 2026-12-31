@@ -76,6 +76,7 @@ struct Settings {
     int vacuum_settle_ms = 600;         // 50..5000
     int vacuum_loss_ms = 100;           // 10..5000
     int blow_ms = 80;                   // 10..2000: the puff that lets a part go
+    int release_check_ms = 500;         // 50..5000: after the puff of a place, the longest the vacuum may take to fall before the part counts as not released
     int pump_max_run_s = 600;           // 5..86400: the longest the pump may run without a stop
     // the pressure sensors (one per nozzle): kPa = (raw - pressure_zero) * pressure_scale
     double pressure_zero = 0.0;         // -1000..1000
@@ -209,6 +210,7 @@ inline std::vector<Problem> parse_settings(const std::string& text, Settings& s)
             else if (key == "vacuum_settle_ms") detail::set_int(key, v, 50, 5000, s.vacuum_settle_ms, out);
             else if (key == "vacuum_loss_ms") detail::set_int(key, v, 10, 5000, s.vacuum_loss_ms, out);
             else if (key == "blow_ms") detail::set_int(key, v, 10, 2000, s.blow_ms, out);
+            else if (key == "release_check_ms") detail::set_int(key, v, 50, 5000, s.release_check_ms, out);
             else if (key == "pump_max_run_s") detail::set_int(key, v, 5, 86400, s.pump_max_run_s, out);
             else if (key == "pressure_zero") detail::set_double(key, v, -1000, 1000, s.pressure_zero, out);
             else if (key == "pressure_scale") detail::set_double(key, v, 0.0001, 100, s.pressure_scale, out);
@@ -324,6 +326,8 @@ inline std::string settings_text(const Settings& s) {
                   s.token_brake_first_wait_ms, s.token_brake_max_wait_ms, s.open_stop ? 1 : 0, s.open_stop_gap_ms);
     text += g;
     std::snprintf(g, sizeof g, "ack_min_heartbeats = %d\nack_min_window_ms = %d\n", s.ack_min_heartbeats, s.ack_min_window_ms);
+    text += g;
+    std::snprintf(g, sizeof g, "release_check_ms = %d\n", s.release_check_ms);
     text += g;
     char p[120];
     std::snprintf(p, sizeof p, "stop_input = %s\nstop_pin = %d\nstop_release_ms = %d\n", stop_mode_text(s.stop_input), s.stop_pin, s.stop_release_ms);

@@ -24,7 +24,7 @@ Estado: **a parte da máquina só correu no simulador. O firmware tem o painel, 
 
 ## Primeira configuração
 
-Não há nada para gravar. O que se pode executar hoje é a lógica com o seu simulador, num computador com compilador C++17 e CMake 3.16 ou superior:
+O firmware grava-se na placa com `esptool`, como explica o [guia de ligações e gravação](WIRING_AND_FLASHING_por.md); nenhuma placa foi experimentada. Depois, a parte da máquina ativa-se no painel (página Sistema) com um token e pinos próprios, e responde na porta `8080`. A lógica também pode ser executada com o seu simulador, num computador com compilador C++17 e CMake 3.16 ou superior:
 
 ```text
 cmake -S tests -B build/host
@@ -35,15 +35,15 @@ ctest --test-dir build/host --output-on-failure
 1. Copie `head.cfg.example` para `head.cfg` e altere o necessário.
 2. Defina `token` (8 a 64 caracteres). Sem ele qualquer ordem que mova ou altere é recusada.
 3. Defina `nozzles` e o tipo de sensor de cada um.
-4. Calibre sensores analógicos só com `calibration_enabled = 1`: zero ao ar e depois um vácuo conhecido.
+4. Calibre sensores analógicos só com `calibration_enabled = 1`: zero ao ar e depois um vácuo conhecido. Cada bico mantém a sua calibração até reiniciar: copie para as definições os valores a manter.
 
 ## Painel web
 
-O firmware da parte da máquina tem um painel de administração (FIRMWARE.md), experimentado apenas num computador. Numa cabeça com motores acionados, a página Visão geral tem o cartão **Bicos estacionados**: após cada arranque, observe a cabeça, marque a caixa e carregue em **Bicos estacionados** (só administradores). Uma paragem física faz com que seja recusado até reiniciar o nó. Faz o mesmo que `POST /api/parked`.
+O firmware da parte da máquina tem um painel de administração (FIRMWARE.md), experimentado apenas num computador. Numa cabeça com motores acionados, a página Visão geral tem o cartão **Bicos estacionados**: após cada arranque, observe a cabeça, marque a caixa e carregue em **Bicos estacionados** (só administradores). Uma paragem física faz com que seja recusado até a paragem ser confirmada (`POST /api/ack`), mesmo depois de reiniciar. Faz o mesmo que `POST /api/parked`. O reinício, a reposição de fábrica e a atualização no painel são recusados enquanto a cabeça segura uma peça, se move ou tem a bomba ligada, exceto se marcar **mesmo que a cabeça esteja ocupada**.
 
 ## Interfaces
 
-Estes pedidos são respondidos pela lógica do nó no simulador; nenhum programa servidor nem firmware os serve ainda. Uma linha JSON por resposta; token como `Authorization: Bearer`. CONTRACT.md lista todos os campos.
+Estes pedidos são respondidos pela parte da máquina do firmware na porta `8080` (e também pelo simulador); nenhum programa servidor foi experimentado com ela. Uma linha JSON por resposta; token como `Authorization: Bearer`. CONTRACT.md lista todos os campos.
 
 | Pedido | Significado |
 |---|---|
@@ -61,6 +61,7 @@ Estes pedidos são respondidos pela lógica do nó no simulador; nenhum programa
 | `POST /api/xy?moving=1\|0` | A máquina pede para mover em X e Y, ou diz que parou. |
 | `GET\|POST /api/actuator?id=I[&percent=P]` | Um atuador genérico. |
 | `GET /api/dispenser, POST /api/dispenser/pulse\|prime\|stop` | Perfil de doseador de pasta (simulador). |
+| `POST /api/selftest` | A verificação da cabeça por si própria: abre cada válvula. |
 
 ## Definições
 
@@ -77,6 +78,7 @@ Em `head.cfg`; um valor fora do intervalo ou uma chave desconhecida é comunicad
 | `rotate_min_z_mm / release_max_z_mm` | `10 / 5` | Altura mínima para rodar; máxima para largar. |
 | `vacuum_target_kpa / vacuum_hold_min_kpa` | `50 / 35` | Vácuo para segurar; abaixo do segundo a peça perde-se. |
 | `vacuum_settle_ms / vacuum_loss_ms / blow_ms` | `600 / 100 / 80` | Estabilização, perda, sopro. |
+| `release_check_ms` | `500` | Depois de largar, o máximo que o vácuo pode demorar a cair; depois o bico fica com `HEAD-V03`. |
 | `pump_max_run_s` | `600` | Máximo da bomba ligada, s. |
 | `nozzle_1_sensor .. nozzle_6_sensor` | `analog` | `analog` ou `digital`. |
 | `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (bruto - zero) x escala. |
@@ -107,6 +109,7 @@ Códigos de autoverificação (em `selfcheck_codes`; o veredicto é `ok`, `warn`
 |---|---|---|
 | `HDN-S01` | warn | Sem token. |
 | `HDN-S02` | fail | Estado seguro. |
+| `HDN-M01` | fail | Um motor bloqueou; reinicie o nó. |
 | `HDN-F01` | warn | Um bocal em falha. |
 | `HDN-V01` | info | Uma recolha sem vácuo. |
 | `HDN-C01` | info | Calibração permitida. |
@@ -115,6 +118,7 @@ Códigos de autoverificação (em `selfcheck_codes`; o veredicto é `ok`, `warn`
 |---|---|
 | `HEAD-V01` | Vácuo não atingido (alarme, não falha). |
 | `HEAD-V02` | Peça segura perdida; falha. |
+| `HEAD-V03` | Peça não largada: o vácuo não caiu; falha. |
 | `HEAD-S01` | O sensor lê o impossível; falha. |
 | `HEAD-S02` | Sensor bloqueado; falha. |
 | `HEAD-P01` | Bomba tempo demais; falha. |

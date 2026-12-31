@@ -40,6 +40,9 @@ public:
         return false;
     }
 
+    /// The stop was latched before a restart.
+    void restore() { latched_ = true; }
+
     /// The loop counts as open: pressed, broken, or not yet closed for long enough.
     bool open() const { return open_; }
     /// The stop was tripped and nobody has reset it.

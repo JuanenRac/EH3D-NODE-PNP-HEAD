@@ -24,7 +24,7 @@ Estado: **la parte de máquina solo ha funcionado en el simulador. El firmware l
 
 ## Puesta en marcha
 
-No hay nada que grabar. Lo que puede ejecutarse hoy es la lógica con su simulador, en un ordenador con compilador C++17 y CMake 3.16 o posterior:
+El firmware se graba en la placa con `esptool`, como dice la [guía de cableado y grabación](WIRING_AND_FLASHING_spa.md); no se ha probado en ninguna placa. Después la parte de máquina se activa en el panel (página Sistema) con su propio token y sus pines, y responde en el puerto `8080`. La lógica también puede ejecutarse con su simulador, en un ordenador con compilador C++17 y CMake 3.16 o posterior:
 
 ```text
 cmake -S tests -B build/host
@@ -35,15 +35,15 @@ ctest --test-dir build/host --output-on-failure
 1. Copie `head.cfg.example` a `head.cfg` y cambie lo que necesite.
 2. Ponga `token` (8 a 64 caracteres). Sin él se rechaza toda orden que mueva o cambie algo.
 3. Fije `nozzles` y el tipo de sensor de cada una.
-4. Calibre los sensores analógicos solo con `calibration_enabled = 1`: cero abierto al aire y luego un vacío conocido.
+4. Calibre los sensores analógicos solo con `calibration_enabled = 1`: cero abierto al aire y luego un vacío conocido. Cada boquilla conserva su calibración hasta el reinicio: copie en los ajustes los valores que quiera conservar.
 
 ## Panel web
 
-El firmware de la parte de máquina tiene un panel de administración (FIRMWARE.md), probado solo en un ordenador. En un cabezal con motores accionados, su página Resumen tiene la tarjeta **Boquillas aparcadas**: tras cada arranque, mira el cabezal, marca la casilla y pulsa **Boquillas aparcadas** (solo administradores). Una parada física la rechaza hasta reiniciar el nodo. Hace lo mismo que `POST /api/parked`.
+El firmware de la parte de máquina tiene un panel de administración (FIRMWARE.md), probado solo en un ordenador. En un cabezal con motores accionados, su página Resumen tiene la tarjeta **Boquillas aparcadas**: tras cada arranque, mira el cabezal, marca la casilla y pulsa **Boquillas aparcadas** (solo administradores). Una parada física la rechaza hasta que se confirma la parada (`POST /api/ack`), también tras un reinicio. Hace lo mismo que `POST /api/parked`. El reinicio, el restablecimiento de fábrica y la actualización del panel se rechazan mientras el cabezal sujeta una pieza, se mueve o tiene la bomba en marcha, salvo que se marque **aunque el cabezal esté ocupado**.
 
 ## Interfaces
 
-Estas peticiones las responde la lógica del nodo en el simulador; ningún programa servidor ni firmware las sirve aún. Una línea JSON por respuesta; token como `Authorization: Bearer`. CONTRACT.md lista todos los campos.
+Estas peticiones las responde la parte de máquina del firmware en el puerto `8080` (y también el simulador); no se ha probado ningún programa servidor contra ella. Una línea JSON por respuesta; token como `Authorization: Bearer`. CONTRACT.md lista todos los campos.
 
 | Petición | Significado |
 |---|---|
@@ -61,6 +61,7 @@ Estas peticiones las responde la lógica del nodo en el simulador; ningún progr
 | `POST /api/xy?moving=1\|0` | La máquina pide moverse en X e Y, o dice que paró. |
 | `GET\|POST /api/actuator?id=I[&percent=P]` | Un actuador genérico. |
 | `GET /api/dispenser, POST /api/dispenser/pulse\|prime\|stop` | Perfil de dispensador de pasta (simulador). |
+| `POST /api/selftest` | La comprobación del cabezal sobre sí mismo: abre cada válvula. |
 
 ## Ajustes
 
@@ -77,6 +78,7 @@ En `head.cfg`; un valor fuera de rango o una clave desconocida se informa y qued
 | `rotate_min_z_mm / release_max_z_mm` | `10 / 5` | Altura mínima para girar; máxima para soltar. |
 | `vacuum_target_kpa / vacuum_hold_min_kpa` | `50 / 35` | Vacío para sujetar; por debajo del segundo se pierde. |
 | `vacuum_settle_ms / vacuum_loss_ms / blow_ms` | `600 / 100 / 80` | Tiempo de asentamiento, de pérdida y soplo. |
+| `release_check_ms` | `500` | Tras soltar, lo máximo que puede tardar en caer el vacío; después la boquilla queda con `HEAD-V03`. |
 | `pump_max_run_s` | `600` | Máximo de bomba en marcha, s. |
 | `nozzle_1_sensor .. nozzle_6_sensor` | `analog` | `analog` o `digital`. |
 | `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (bruto - cero) x escala. |
@@ -107,6 +109,7 @@ Códigos de autocomprobación (en `selfcheck_codes`; el veredicto es `ok`, `warn
 |---|---|---|
 | `HDN-S01` | warn | Sin token. |
 | `HDN-S02` | fail | Estado seguro. |
+| `HDN-M01` | fail | Un motor se ha atascado; reinicie el nodo. |
 | `HDN-F01` | warn | Una boquilla en fallo. |
 | `HDN-V01` | info | Una toma no alcanzó el vacío. |
 | `HDN-C01` | info | Calibración permitida. |
@@ -115,6 +118,7 @@ Códigos de autocomprobación (en `selfcheck_codes`; el veredicto es `ok`, `warn
 |---|---|
 | `HEAD-V01` | Vacío no alcanzado (alarma, no fallo). |
 | `HEAD-V02` | Pieza sujeta perdida; fallo. |
+| `HEAD-V03` | La pieza no se soltó: el vacío no cayó; fallo. |
 | `HEAD-S01` | El sensor lee lo imposible; fallo. |
 | `HEAD-S02` | Sensor congelado; fallo. |
 | `HEAD-P01` | Bomba demasiado tiempo; fallo. |

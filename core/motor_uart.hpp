@@ -19,6 +19,7 @@ namespace motor_uart {
 constexpr std::uint8_t kSync = 0x05;
 constexpr std::uint8_t kRegGconf = 0x00;
 constexpr std::uint8_t kRegIholdIrun = 0x10;
+constexpr std::uint8_t kRegTcoolthrs = 0x14;
 constexpr std::uint8_t kRegSgthrs = 0x40;
 constexpr std::uint8_t kRegChopconf = 0x6C;
 constexpr int kMaxAddress = 3;  // two address pins: four drivers on one line
@@ -56,17 +57,19 @@ inline int mres_code(int microsteps) {
 }
 
 /// The writes that set one driver: the serial line in charge of the micro-steps, the micro-steps, the currents (percent of the full scale, the holding current half of the
-/// running one) and the stall threshold.
-inline std::vector<Datagram> driver_setup(std::uint8_t address, int microsteps, int current_pct, int stall_threshold) {
+/// running one) and the stall threshold. With a stall threshold, TCOOLTHRS is written too: the driver warns of a stall only while TSTEP is not above it, and it starts at 0 (never).
+inline std::vector<Datagram> driver_setup(std::uint8_t address, int microsteps, int current_pct, int stall_threshold, std::uint32_t tcoolthrs = 0xFFFFFu) {
     const int code = mres_code(microsteps) < 0 ? mres_code(16) : mres_code(microsteps);
     const int pct = current_pct < 1 ? 1 : (current_pct > 100 ? 100 : current_pct);
     const std::uint32_t run = static_cast<std::uint32_t>((pct * 31 + 50) / 100);
     const std::uint32_t hold = run / 2;
     const std::uint32_t gconf = (1u << 6) | (1u << 7);                                     // the serial line is used; the micro-steps come from the register
     const std::uint32_t chopconf = 0x10000053u | (static_cast<std::uint32_t>(code) << 24);  // the reset value with the micro-step field
-    return {write_datagram(address, kRegGconf, gconf), write_datagram(address, kRegChopconf, chopconf),
-            write_datagram(address, kRegIholdIrun, hold | (run << 8) | (8u << 16)),
-            write_datagram(address, kRegSgthrs, static_cast<std::uint32_t>(stall_threshold < 0 ? 0 : (stall_threshold > 255 ? 255 : stall_threshold)))};
+    std::vector<Datagram> out = {write_datagram(address, kRegGconf, gconf), write_datagram(address, kRegChopconf, chopconf),
+                                 write_datagram(address, kRegIholdIrun, hold | (run << 8) | (8u << 16)),
+                                 write_datagram(address, kRegSgthrs, static_cast<std::uint32_t>(stall_threshold < 0 ? 0 : (stall_threshold > 255 ? 255 : stall_threshold)))};
+    if (stall_threshold > 0) out.push_back(write_datagram(address, kRegTcoolthrs, tcoolthrs & 0xFFFFFu));
+    return out;
 }
 
 }  // namespace motor_uart

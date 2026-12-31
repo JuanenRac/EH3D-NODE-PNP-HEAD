@@ -24,7 +24,7 @@
 
 ## 首次设置
 
-没有可刷写的内容。目前能运行的是带模拟器的逻辑，需要有 C++17 编译器和 CMake 3.16 以上的电脑：
+固件按照 [接线与刷写指南](WIRING_AND_FLASHING_zho.md) 用 `esptool` 刷写到电路板上；尚未在任何电路板上试过。之后在管理面板（系统页面）中用专用令牌和引脚启用机器部分，它在端口 `8080` 上应答。逻辑部分也可以用模拟器运行，需要有 C++17 编译器和 CMake 3.16 以上的电脑：
 
 ```text
 cmake -S tests -B build/host
@@ -35,15 +35,15 @@ ctest --test-dir build/host --output-on-failure
 1. 把 `head.cfg.example` 复制为 `head.cfg` 并按需修改。
 2. 设置 `token`（8 到 64 个字符）。没有令牌时所有移动或修改指令都被拒绝。
 3. 设置 `nozzles` 和每个吸嘴的传感器类型。
-4. 仅在 `calibration_enabled = 1` 时校准模拟传感器：先通大气归零，再用已知真空。
+4. 仅在 `calibration_enabled = 1` 时校准模拟传感器：先通大气归零，再用已知真空。每个吸嘴的校准保持到重启为止：需要保留的数值请抄入设置。
 
 ## 网页面板
 
-机器部分的固件带有管理面板（FIRMWARE.md），仅在计算机上试过。对于驱动电机的贴装头，其概览页面有 **吸嘴归位确认** 卡片：每次启动后查看贴装头，勾选复选框并按 **吸嘴已归位**（仅管理员）。发生物理急停后，在节点重启之前都会被拒绝。其作用与 `POST /api/parked` 相同。
+机器部分的固件带有管理面板（FIRMWARE.md），仅在计算机上试过。对于驱动电机的贴装头，其概览页面有 **吸嘴归位确认** 卡片：每次启动后查看贴装头，勾选复选框并按 **吸嘴已归位**（仅管理员）。发生物理急停后，在急停被确认（`POST /api/ack`）之前都会被拒绝，重启后也一样。其作用与 `POST /api/parked` 相同。贴装头持有元件、正在运动或泵在运转时，面板的重启、恢复出厂设置和固件更新会被拒绝，除非勾选 **即使贴装头忙碌也执行**。
 
 ## 接口
 
-这些请求由模拟器中的节点逻辑应答；目前没有服务程序或固件对外提供。每个应答一行 JSON；令牌用 `Authorization: Bearer`。全部字段见 CONTRACT.md。
+这些请求由固件的机器部分在端口 `8080` 上应答（模拟器也一样）；尚未与任何服务程序联调。每个应答一行 JSON；令牌用 `Authorization: Bearer`。全部字段见 CONTRACT.md。
 
 | 请求 | 含义 |
 |---|---|
@@ -61,6 +61,7 @@ ctest --test-dir build/host --output-on-failure
 | `POST /api/xy?moving=1\|0` | 机器申请 XY 移动或报告已停。 |
 | `GET\|POST /api/actuator?id=I[&percent=P]` | 通用执行器。 |
 | `GET /api/dispenser, POST /api/dispenser/pulse\|prime\|stop` | 点锡膏配置（模拟器）。 |
+| `POST /api/selftest` | 贴装头自检：会打开每个阀。 |
 
 ## 设置
 
@@ -77,6 +78,7 @@ ctest --test-dir build/host --output-on-failure
 | `rotate_min_z_mm / release_max_z_mm` | `10 / 5` | 允许旋转的最低高度；允许放件的最高高度。 |
 | `vacuum_target_kpa / vacuum_hold_min_kpa` | `50 / 35` | 持件所需真空；低于后者视为丢件。 |
 | `vacuum_settle_ms / vacuum_loss_ms / blow_ms` | `600 / 100 / 80` | 建立时间、丢失时间、吹气时间。 |
+| `release_check_ms` | `500` | 放件后真空下降的最长时间；超时吸嘴记为 `HEAD-V03`。 |
 | `pump_max_run_s` | `600` | 泵最长连续运行（秒）。 |
 | `nozzle_1_sensor .. nozzle_6_sensor` | `analog` | `analog` 或 `digital`。 |
 | `pressure_zero / pressure_scale` | `0 / 0.1` | kPa =（原始值 - 零点）x 比例。 |
@@ -107,6 +109,7 @@ ctest --test-dir build/host --output-on-failure
 |---|---|---|
 | `HDN-S01` | warn | 无令牌。 |
 | `HDN-S02` | fail | 安全状态。 |
+| `HDN-M01` | fail | 电机堵转；请重启节点。 |
 | `HDN-F01` | warn | 某吸嘴有故障。 |
 | `HDN-V01` | info | 一次取件未达到真空。 |
 | `HDN-C01` | info | 已允许校准。 |
@@ -115,6 +118,7 @@ ctest --test-dir build/host --output-on-failure
 |---|---|
 | `HEAD-V01` | 未达到真空（报警，非故障）。 |
 | `HEAD-V02` | 持有的元件丢失；故障。 |
+| `HEAD-V03` | 元件未放下：真空没有下降；故障。 |
 | `HEAD-S01` | 传感器读数不可能；故障。 |
 | `HEAD-S02` | 传感器读数冻结；故障。 |
 | `HEAD-P01` | 泵运行过久；故障。 |

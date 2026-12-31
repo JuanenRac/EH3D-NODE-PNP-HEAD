@@ -41,11 +41,14 @@ Les réglages ne nomment aucune broche d'origine. Les broches de la partie machi
 | Z pas / sens, buse 1 | 4 / 5 |
 | Z pas / sens, buse 2 | 6 / 7 |
 | Rotation pas / sens, buse 1 | 39 / 40 |
-| Rotation pas / sens, buse 2 | 41 / 42 |
+| Ligne série des pilotes (`pin_uart_tx`) | 41 |
+| Signal de calage (`pin_motor_diag`) | 42 |
 | Activation des pilotes moteur | 8 |
-| Éclairages haut / bas | 18 / 21 |
+| Vanne de soufflage (`pin_blow_N`), buses 1 / 2 | 18 / 21 |
 | Bouton d'arrêt (`stop_pin`) | 38 |
 | Buses relevées (`xy_clear_pin`) | 47 |
+
+Ce tableau ne laisse aucune broche libre pour les deux éclairages ni pour la rotation de la buse 2 : choisissez-les selon votre carte.
 
 ## 4. Arrêt physique
 

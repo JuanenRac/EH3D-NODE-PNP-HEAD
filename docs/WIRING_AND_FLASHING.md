@@ -39,11 +39,14 @@ The settings name no pin by default. The pins of the machine part are settings o
 | Z step / direction, nozzle 1 | 4 / 5 |
 | Z step / direction, nozzle 2 | 6 / 7 |
 | Rotation step / direction, nozzle 1 | 39 / 40 |
-| Rotation step / direction, nozzle 2 | 41 / 42 |
+| Driver serial line (`pin_uart_tx`) | 41 |
+| Stall warning (`pin_motor_diag`) | 42 |
 | Motor driver enable | 8 |
-| Lights up / down | 18 / 21 |
+| Puff valve (`pin_blow_N`), nozzles 1 / 2 | 18 / 21 |
 | Stop button (`stop_pin`) | 38 |
 | Nozzles raised (`xy_clear_pin`) | 47 |
+
+No free pin is left in this table for the two lights and the rotation of nozzle 2: choose them for your board.
 
 ## 4. Physical stop
 

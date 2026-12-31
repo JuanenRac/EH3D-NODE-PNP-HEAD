@@ -253,14 +253,18 @@ public:
         }
         if (status) return {200, status_json()};
         if (!authorized && stop_order && cfg.open_stop) {
-            // a stop needs no token: it only makes the node safer. It does not count as hearing the server (that needs the token), and two of them are not taken closer than the gap of the settings
-            if (cfg.open_stop_gap_ms > 0 && open_stop_seen_ && static_cast<std::uint32_t>(now - open_stop_at_) < static_cast<std::uint32_t>(cfg.open_stop_gap_ms))
-                return {429, error_body("too_many_requests")};
-            open_stop_seen_ = true;
-            open_stop_at_ = now;
+            // a stop needs no token: it only makes the node safer, and it is always carried out. It does not count as hearing the server (that needs the token). Two of them closer than the gap of
+            // the settings still stop; only the answer of the second says that they came too fast.
+            const bool soon = cfg.open_stop_gap_ms > 0 && open_stop_seen_ && static_cast<std::uint32_t>(now - open_stop_at_) < static_cast<std::uint32_t>(cfg.open_stop_gap_ms);
+            if (!soon) {
+                open_stop_seen_ = true;
+                open_stop_at_ = now;
+            }
             ++stops_;
             disp_.stop();
-            return finish(head_.stop(), 0);
+            const Result stopped = head_.stop();
+            if (soon) return {429, error_body("too_many_requests")};
+            return finish(stopped, 0);
         }
         if (!authorized) return {401, error_body("unauthorized")};
         if (r.path == "/api/nozzle") {
@@ -339,11 +343,14 @@ public:
             Result res = r.path == "/api/nozzle/place" ? head_.place(n, io_.now_ms()) : head_.blow(n, io_.now_ms());
             if (!res.ok) return finish(res, n);
             wait_for(static_cast<std::uint32_t>(head_.settings().blow_ms) + 20);
+            // a place waits for the sensor to say that the vacuum is gone
+            const std::uint32_t check = static_cast<std::uint32_t>(head_.settings().release_check_ms) + 20;
+            for (std::uint32_t t = 0; t < check && head_.nozzle(n).phase == Phase::Releasing; t += 10) wait_for(10);
             // the safe state closes the puff short (unless safe_vacuum is hold): that is not a puff that was done
             if (head_.safe() && head_.settings().safe_vacuum == SafeVacuum::Off) return finish(Result{false, "safe_state"}, n);
             Result out;
             out.ok = head_.nozzle(n).phase == Phase::Idle;
-            out.why = out.ok ? head_.nozzle(n).last_result : "not_finished";
+            out.why = out.ok || head_.nozzle(n).phase == Phase::Fault ? head_.nozzle(n).last_result : "not_finished";
             return finish(out, n);
         }
         if (r.path == "/api/z") {
@@ -379,6 +386,7 @@ public:
         std::vector<std::string> codes;
         if (head_.settings().token.empty()) codes.push_back("HDN-S01");
         if (head_.safe()) codes.push_back("HDN-S02");
+        if (head_.motor_fault()) codes.push_back("HDN-M01");
         bool faulty = false;
         for (int n = 1; n <= head_.count(); ++n) if (head_.nozzle(n).phase == Phase::Fault) faulty = true;
         if (faulty) codes.push_back("HDN-F01");
@@ -390,10 +398,10 @@ public:
     }
 
     /// Every code the node's check can raise, for the page of the contract and its test.
-    static std::vector<const char*> all_codes() { return {"HDN-S01", "HDN-S02", "HDN-F01", "HDN-V01", "HDN-C01"}; }
+    static std::vector<const char*> all_codes() { return {"HDN-S01", "HDN-S02", "HDN-M01", "HDN-F01", "HDN-V01", "HDN-C01"}; }
 
     static const char* severity(const std::string& code) {
-        if (code == "HDN-S02") return "fail";
+        if (code == "HDN-S02" || code == "HDN-M01") return "fail";
         if (code == "HDN-C01" || code == "HDN-V01") return "info";
         return "warn";
     }
@@ -420,6 +428,7 @@ public:
         w.field("pump", head_.pump()).field("pump_run_s", static_cast<long long>(head_.pump_run_ms() / 1000u));
         w.field("light_up", head_.light_up()).field("light_down", head_.light_down());
         w.field("parked", head_.parked());
+        w.field("motor_fault", head_.motor_fault());
         w.field("xy_clear", head_.xy_clear()).field("xy_moving", head_.xy_moving()).field("xy_blocking", head_.xy_blocking());
         w.key("z_safe_mm").number(head_.settings().z_safe_mm, 2);
         w.field("calibrated", head_.calibrated()).field("calibration_allowed", head_.settings().calibration_enabled);
@@ -542,6 +551,7 @@ private:
 
     /// A move is done only when the axis is where it was asked to go: the safe state or a fault in the middle of it sends the axis elsewhere or stops it.
     Result arrived(double now_at, double wanted, int n) const {
+        if (head_.motor_fault()) return Result{false, "motor_fault"};  // the computed height says nothing about a motor that stalled
         if (std::fabs(now_at - wanted) < 1e-6) return Result();
         if (head_.safe()) return Result{false, "safe_state"};
         return Result{false, head_.nozzle(n).phase == Phase::Fault ? "fault" : "not_finished"};

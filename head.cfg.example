@@ -26,6 +26,7 @@
 # motor_current_pct = 30        # 1 to 80
 # motor_microsteps = 16
 # motor_stall_threshold = 0
+# motor_stall_tcoolthrs = 1048575   # 1 to 1048575: the stall warning works up to this TSTEP; needs pin_motor_diag and pin_uart_tx
 # z_steps_per_mm = 80           # 1 to 2000
 # rot_steps_per_deg = 8.889     # 0.1 to 200
 # motors_start_parked = 0       # 1 only if every start finds the nozzles parked: without it no motor is driven; each start still needs POST /api/parked
@@ -59,6 +60,7 @@ vacuum_hold_min_kpa = 35      # 3 to 95, below the target: a held part whose vac
 vacuum_settle_ms = 600        # 50 to 5000
 vacuum_loss_ms = 100          # 10 to 5000
 blow_ms = 80                  # 10 to 2000: the puff that lets a part go
+release_check_ms = 500        # 50 to 5000: after a place, the longest the vacuum may take to fall
 pump_max_run_s = 600          # 5 to 86400: the longest the pump may run without a stop
 
 # --- the pressure sensors, one per nozzle: kPa = (raw - pressure_zero) * pressure_scale ---

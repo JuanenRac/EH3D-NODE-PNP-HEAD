@@ -304,7 +304,8 @@ TEST(the_bytes_for_a_driver_carry_their_check_and_their_register) {
     }
     CHECK(d[7] == crc);
     CHECK(motor_uart::mres_code(256) == 0 && motor_uart::mres_code(16) == 4 && motor_uart::mres_code(1) == 8 && motor_uart::mres_code(5) == -1);
-    CHECK(motor_uart::driver_setup(0, 16, 30, 10).size() == 4u);
+    CHECK(motor_uart::driver_setup(0, 16, 30, 10).size() == 5u);
+    CHECK(motor_uart::driver_setup(0, 16, 30, 0).size() == 4u);
 }
 
 TEST(the_settings_of_the_panel_keep_the_machine_off_and_never_give_its_token_back) {
@@ -432,6 +433,18 @@ TEST(the_calibration_of_one_sensor_leaves_the_others_as_they_were) {
     rig.run(10);
     CHECK(has(rig.ask("GET /api/nozzle?n=1"), "\"kpa\":10."));
     CHECK(has(rig.ask("GET /api/nozzle?n=2"), "\"kpa\":5."));
+}
+
+TEST(the_machine_says_that_it_is_busy_while_a_restart_would_drop_something) {
+    Rig rig(kWired);
+    ParkedBox box;
+    rig.machine.attach(&box);
+    rig.run(2);
+    CHECK(!box.busy);
+    rig.board.part[0] = true;
+    CHECK(has(rig.ask("POST /api/nozzle/pick?n=1"), "\"why\":\"held\""));
+    rig.run(2);
+    CHECK(box.busy);
 }
 
 int main() { return check::run_all("machine"); }

@@ -39,9 +39,9 @@
 namespace pnp_head {
 
 enum class Phase { Idle, Evacuating, Holding, Releasing, Fault };
-enum class Fault { None, VacuumLost, PumpOverrun, SensorFault, SensorFrozen };
+enum class Fault { None, VacuumLost, PumpOverrun, SensorFault, SensorFrozen, NotReleased };
 /// What a nozzle reports as an alarm: the last thing that went wrong with its vacuum or its sensor, until a person acknowledges it or the next pick starts.
-enum class Alarm { None, VacuumNotReached, PartLost, SensorRange, SensorFrozen };
+enum class Alarm { None, VacuumNotReached, PartLost, SensorRange, SensorFrozen, NotReleased };
 
 inline const char* phase_text(Phase p) {
     switch (p) {
@@ -62,6 +62,7 @@ inline const char* fault_code(Fault f) {
         case Fault::PumpOverrun: return "HEAD-P01";
         case Fault::SensorFault: return "HEAD-S01";
         case Fault::SensorFrozen: return "HEAD-S02";
+        case Fault::NotReleased: return "HEAD-V03";
     }
     return "none";
 }
@@ -73,6 +74,7 @@ inline const char* alarm_text(Alarm a) {
         case Alarm::PartLost: return "part_lost";
         case Alarm::SensorRange: return "sensor_out_of_range";
         case Alarm::SensorFrozen: return "sensor_frozen";
+        case Alarm::NotReleased: return "part_not_released";
     }
     return "none";
 }
@@ -84,15 +86,16 @@ inline const char* alarm_code(Alarm a) {
         case Alarm::PartLost: return "HEAD-V02";
         case Alarm::SensorRange: return "HEAD-S01";
         case Alarm::SensorFrozen: return "HEAD-S02";
+        case Alarm::NotReleased: return "HEAD-V03";
     }
     return "none";
 }
 
 /// Every code an alarm can carry, for the page of the contract and its test.
-inline std::vector<const char*> all_alarm_codes() { return {"HEAD-V01", "HEAD-V02", "HEAD-S01", "HEAD-S02"}; }
+inline std::vector<const char*> all_alarm_codes() { return {"HEAD-V01", "HEAD-V02", "HEAD-V03", "HEAD-S01", "HEAD-S02"}; }
 
 /// Every code a nozzle can hold, and the one of the safe state, for the page of the contract and its test.
-inline std::vector<const char*> all_fault_codes() { return {"HEAD-V02", "HEAD-P01", "HEAD-S01", "HEAD-S02", "HEAD-L01", "HEAD-E01"}; }
+inline std::vector<const char*> all_fault_codes() { return {"HEAD-V02", "HEAD-V03", "HEAD-P01", "HEAD-S01", "HEAD-S02", "HEAD-L01", "HEAD-E01"}; }
 
 struct Result {
     bool ok = true;
@@ -119,6 +122,8 @@ struct Nozzle {
     std::uint32_t since_ms = 0;           // since when it is in this phase
     std::uint32_t loss_since_ms = 0;      // since when the held vacuum is under the limit (0: it is not)
     std::uint32_t blow_until_ms = 0;
+    bool releasing_part = false;          // the puff under way lets a part go (a place), so the vacuum has to fall before it counts
+    double zero = 0.0, scale = 0.1;       // the calibration of this nozzle's sensor: the settings at the start, then what a calibration found (not kept through a restart)
     std::uint32_t same_since_ms = 0;
     double last_raw = 0.0;
     std::vector<double> ring;
@@ -129,7 +134,11 @@ struct Nozzle {
 class Head {
 public:
     explicit Head(const Settings& s) : cfg_(s), nozzles_(static_cast<std::size_t>(s.nozzles)) {
-        for (Nozzle& n : nozzles_) { n.z = n.z_target = cfg_.z_max_mm; }  // parked at the top
+        for (Nozzle& n : nozzles_) {
+            n.z = n.z_target = cfg_.z_max_mm;  // parked at the top
+            n.zero = cfg_.pressure_zero;
+            n.scale = cfg_.pressure_scale;
+        }
         light_up_ = cfg_.light_up_pct;
         light_down_ = cfg_.light_down_pct;
     }
@@ -151,8 +160,24 @@ public:
     /// Called by whoever drives real motors, at every start: the heights and angles kept here are not those of the hardware until a person says so.
     void forget_position() { parked_ = false; }
 
+    /// A stall: the heights and angles are not known any more, and only a restart brings them back. Every move stops.
+    void motor_lost() {
+        motor_lost_ = true;
+        parked_ = false;
+        xy_moving_ = false;
+        stop();
+    }
+    bool motor_fault() const { return motor_lost_; }
+
+    /// What the node was holding when it restarted: the safe state, or the latched physical stop. A person clears it as if the node had not restarted.
+    void restore_held(bool button) {
+        if (button) stop_.restore();
+        enter_safe(button ? "stop_input" : "server_lost");
+    }
+
     /// A person says that every nozzle is at the top and every rotation at zero. Refused after a physical stop; taken again with no effect.
     Result confirm_parked() {
+        if (motor_lost_) return no("motor_fault");
         if (parked_) return Result{true, "not_held"};
         if (stop_.latched()) return no("safe_state");
         parked_ = true;
@@ -196,6 +221,11 @@ public:
         if (safe_) return no("safe_state");
         if (z.phase == Phase::Fault) return no("fault");
         if (z.phase != Phase::Idle) return no("busy");
+        // a sensor that already says vacuum with the valve closed would say "held" with no part: a blocked hose, a wrong zero or a broken sensor
+        if (cfg_.sensor[n - 1] == SensorKind::Analog && !z.ring.empty() && z.kpa >= cfg_.vacuum_hold_min_kpa) {
+            z.last_result = "vacuum_at_rest";
+            return no("vacuum_at_rest");
+        }
         z.valve = true;
         z.phase = Phase::Evacuating;
         z.since_ms = now;
@@ -218,6 +248,7 @@ public:
         z.valve = false;
         z.blow = true;
         z.blow_until_ms = now + static_cast<std::uint32_t>(cfg_.blow_ms);
+        z.releasing_part = true;
         z.phase = Phase::Releasing;
         z.since_ms = now;
         z.last_result = "placed";
@@ -236,6 +267,7 @@ public:
         if (z.phase != Phase::Idle) return no("busy");
         z.blow = true;
         z.blow_until_ms = now + static_cast<std::uint32_t>(cfg_.blow_ms);
+        z.releasing_part = false;
         z.phase = Phase::Releasing;
         z.since_ms = now;
         z.last_result = "blown";
@@ -341,6 +373,7 @@ public:
         }
         if (z.fault == Fault::SensorFault && sensor_out_of_range(n, z)) return no("still_active");
         if (z.fault == Fault::SensorFrozen && cfg_.sensor[n - 1] == SensorKind::Digital && z.level_ok) return no("still_active");
+        if (z.fault == Fault::NotReleased && !gone(n - 1, z)) return no("still_active");
         z.fault = Fault::None;
         z.alarm = Alarm::None;
         z.phase = Phase::Idle;
@@ -362,15 +395,16 @@ public:
         raw /= static_cast<double>(z.ring.size());
         if (zero) {
             if (!(raw >= -1000 && raw <= 1000)) return no("bad_reading");
-            cfg_.pressure_zero = raw;
+            z.zero = cfg_.pressure_zero = raw;
         } else {
-            double span = raw - cfg_.pressure_zero;
+            double span = raw - z.zero;
             if (!(known_kpa > 1 && known_kpa <= 200) || std::fabs(span) < 1e-6) return no("bad_reading");
             double scale = known_kpa / span;
             if (!(scale >= 0.0001 && scale <= 100)) return no("bad_reading");
-            cfg_.pressure_scale = scale;
+            z.scale = cfg_.pressure_scale = scale;
         }
-        for (Nozzle& o : nozzles_) { o.ring.clear(); o.ring_at = 0; }
+        z.ring.clear();
+        z.ring_at = 0;
         calibrated_ = true;
         return Result();
     }
@@ -422,10 +456,11 @@ private:
         z.blow = false;
         z.since_ms = now;
         z.loss_since_ms = 0;
-        z.last_result = f == Fault::VacuumLost ? "vacuum_lost" : f == Fault::PumpOverrun ? "pump_overrun" : f == Fault::SensorFrozen ? "sensor_frozen" : "sensor_fault";
+        z.last_result = f == Fault::NotReleased ? "not_released" : f == Fault::VacuumLost ? "vacuum_lost" : f == Fault::PumpOverrun ? "pump_overrun" : f == Fault::SensorFrozen ? "sensor_frozen" : "sensor_fault";
         if (f == Fault::VacuumLost) { ++z.losses; z.alarm = Alarm::PartLost; }
         else if (f == Fault::SensorFault) z.alarm = Alarm::SensorRange;
         else if (f == Fault::SensorFrozen) z.alarm = Alarm::SensorFrozen;
+        else if (f == Fault::NotReleased) z.alarm = Alarm::NotReleased;
         z.z_target = z.z;  // nothing keeps moving down while a nozzle holds a fault; going up is still allowed
     }
 
@@ -438,7 +473,7 @@ private:
         double avg = 0;
         for (double v : z.ring) avg += v;
         avg /= static_cast<double>(want);
-        z.kpa = (avg - cfg_.pressure_zero) * cfg_.pressure_scale;
+        z.kpa = (avg - z.zero) * z.scale;
         if (z.kpa >= cfg_.vacuum_target_kpa) z.vac_ok = true; else if (z.kpa < cfg_.vacuum_hold_min_kpa) z.vac_ok = false;
         // a sensor that does not change at all while a valve is open is frozen
         if (z.valve) {
@@ -492,7 +527,7 @@ private:
                 z.blow = false;
             }
             // whatever was moving stops where it is; only the way up to the safe height goes on, and not after a physical stop
-            z.z_target = cfg_.safe_z_retract && !stop_.latched() && z.z < cfg_.z_safe_mm ? cfg_.z_safe_mm : z.z;
+            z.z_target = cfg_.safe_z_retract && !stop_.latched() && !motor_lost_ && z.z < cfg_.z_safe_mm ? cfg_.z_safe_mm : z.z;
             if (stop_.latched()) z.blow = false;
             z.a_target = z.a;
         }
@@ -536,7 +571,11 @@ private:
                 break;
             case Phase::Releasing:
                 if (static_cast<std::int32_t>(now - z.blow_until_ms) >= 0) {  // also right when the clock wraps around (49.7 days)
-                    z.blow = false; z.phase = Phase::Idle; z.since_ms = now; }
+                    z.blow = false;
+                    // a part is let go only when the sensor says that the vacuum is gone: a valve that sticks or a bent hose keeps it on the nozzle
+                    if (!z.releasing_part || gone(index, z)) { z.phase = Phase::Idle; z.since_ms = now; }
+                    else if (static_cast<std::int32_t>(now - z.blow_until_ms) >= cfg_.release_check_ms) raise(z, Fault::NotReleased, now);
+                }
                 break;
             default: break;
         }
@@ -556,6 +595,7 @@ private:
     bool calibrated_ = false;
     bool xy_moving_ = false;
     bool parked_ = true;                             // a head with no real motors starts where it says
+    bool motor_lost_ = false;                        // a stall: see motor_lost()
     StopInput stop_;
 };
 
