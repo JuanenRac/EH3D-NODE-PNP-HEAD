@@ -189,6 +189,8 @@ public:
     /// A second judge of the orders, given by whoever knows the hardware (core/head_machine.hpp): it says why an order cannot be carried out, or "" when it can. It is asked only for
     /// orders with the token that would move or change something.
     void set_gate(std::function<const char*(const Request&)> gate) { gate_ = std::move(gate); }
+    /// The numbers of the nozzles whose height the wiring cannot answer for, separated by commas ("" when it can for all): the status never says that X and Y are clear then.
+    void set_blind_nozzles(std::function<std::string()> blind) { blind_ = std::move(blind); }
 
     Actuators& actuators() { return acts_; }
     const Actuators& actuators() const { return acts_; }
@@ -429,7 +431,9 @@ public:
         w.field("light_up", head_.light_up()).field("light_down", head_.light_down());
         w.field("parked", head_.parked());
         w.field("motor_fault", head_.motor_fault());
-        w.field("xy_clear", head_.xy_clear()).field("xy_moving", head_.xy_moving()).field("xy_blocking", head_.xy_blocking());
+        const std::string blind = blind_ ? blind_() : std::string();
+        // the same answer as POST /api/xy?moving=1: a nozzle with no live height motor (or after a motor fault) is not known to be up
+        w.field("xy_clear", blind.empty() && head_.xy_clear()).field("xy_moving", head_.xy_moving()).field("xy_blocking", blind.empty() ? head_.xy_blocking() : blind);
         w.key("z_safe_mm").number(head_.settings().z_safe_mm, 2);
         w.field("calibrated", head_.calibrated()).field("calibration_allowed", head_.settings().calibration_enabled);
         w.field("uptime_s", static_cast<long long>((io_.now_ms() - started_) / 1000u));
@@ -584,6 +588,7 @@ private:
     std::uint32_t started_ = 0;
     bool waiting_ = false;
     std::function<const char*(const Request&)> gate_;
+    std::function<std::string()> blind_;
 };
 
 }  // namespace pnp_head

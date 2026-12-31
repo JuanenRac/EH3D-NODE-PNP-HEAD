@@ -35,7 +35,7 @@ ctest --test-dir build/host --output-on-failure
 1. Copie `head.cfg.example` para `head.cfg` e altere o necessário.
 2. Defina `token` (8 a 64 caracteres). Sem ele qualquer ordem que mova ou altere é recusada.
 3. Defina `nozzles` e o tipo de sensor de cada um.
-4. Calibre sensores analógicos só com `calibration_enabled = 1`: zero ao ar e depois um vácuo conhecido. Cada bico mantém a sua calibração até reiniciar: copie para as definições os valores a manter.
+4. Calibre sensores analógicos só com `calibration_enabled = 1`: zero ao ar e depois um vácuo conhecido. Cada bico mantém a sua calibração, mesmo após reiniciar, até `pressure_zero` ou `pressure_scale` serem alterados nas definições.
 
 ## Painel web
 

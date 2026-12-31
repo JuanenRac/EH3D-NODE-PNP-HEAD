@@ -35,7 +35,7 @@ ctest --test-dir build/host --output-on-failure
 1. 把 `head.cfg.example` 复制为 `head.cfg` 并按需修改。
 2. 设置 `token`（8 到 64 个字符）。没有令牌时所有移动或修改指令都被拒绝。
 3. 设置 `nozzles` 和每个吸嘴的传感器类型。
-4. 仅在 `calibration_enabled = 1` 时校准模拟传感器：先通大气归零，再用已知真空。每个吸嘴的校准保持到重启为止：需要保留的数值请抄入设置。
+4. 仅在 `calibration_enabled = 1` 时校准模拟传感器：先通大气归零，再用已知真空。每个吸嘴的校准在重启后仍然保留，直到在设置中修改 `pressure_zero` 或 `pressure_scale`。
 
 ## 网页面板
 

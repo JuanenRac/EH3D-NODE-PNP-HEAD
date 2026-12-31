@@ -35,7 +35,7 @@ ctest --test-dir build/host --output-on-failure
 1. `head.cfg.example` nach `head.cfg` kopieren und anpassen.
 2. `token` setzen (8 bis 64 Zeichen). Ohne Token wird jeder bewegende oder ändernde Befehl abgelehnt.
 3. `nozzles` und die Sensorart je Düse setzen.
-4. Analogsensoren nur mit `calibration_enabled = 1` kalibrieren: Nullpunkt an Luft, dann bekanntes Vakuum. Jede Düse behält ihre Kalibrierung bis zum Neustart: Werte, die bleiben sollen, in die Einstellungen übernehmen.
+4. Analogsensoren nur mit `calibration_enabled = 1` kalibrieren: Nullpunkt an Luft, dann bekanntes Vakuum. Jede Düse behält ihre Kalibrierung auch über einen Neustart, bis `pressure_zero` oder `pressure_scale` in den Einstellungen geändert wird.
 
 ## Web-Oberfläche
 

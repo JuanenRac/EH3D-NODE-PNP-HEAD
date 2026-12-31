@@ -15,6 +15,7 @@
 // Nothing here has run on a board.
 #pragma once
 
+#include <cstdio>
 #include <atomic>
 #include <cmath>
 #include <cstdint>
@@ -229,6 +230,9 @@ public:
     /// What is kept through a restart: 0 nothing, 1 the safe state, 2 the latched physical stop.
     virtual int load_held() = 0;
     virtual void save_held(int code) = 0;
+    /// The text of the calibrations of the sensors, kept through a restart ("" when there is none). A board that keeps nothing loses them at a restart.
+    virtual std::string load_calibration() { return std::string(); }
+    virtual void save_calibration(const std::string&) {}
 };
 
 /// What another task (the web panel) may see of the parked nozzles, and how it asks to confirm them. Only the task of the machine touches the head.
@@ -285,6 +289,7 @@ public:
     Machine(BoardPort& board, const MachineSetup& setup)
         : board_(board), setup_(setup), outputs_port_(board), bank_(outputs_port_), node_(setup_.head, *this) {
         node_.set_gate([this](const Request& r) { return refusal(r); });
+        node_.set_blind_nozzles([this] { return blind_nozzles(); });
         for (int n = 1; n <= kMaxNozzles; ++n) {
             z_at_[n - 1] = std::lround(setup_.head.z_max_mm * setup_.pins.z_steps_per_mm);  // parked at the top, as a person declared
             r_at_[n - 1] = 0;
@@ -345,6 +350,7 @@ public:
         }
         held_saved_ = board_.load_held();
         if (held_saved_ != 0) node_.head().restore_held(held_saved_ == 2);
+        restore_calibration();
         node_.start();
         apply();
     }
@@ -372,6 +378,17 @@ public:
             AnalogIn in(board_);
             raw[i] = read_median(in, pin, 5);
         }
+    }
+
+    /// The nozzles whose height nobody can answer for: no live height motor, or every one of them after a motor fault.
+    std::string blind_nozzles() const {
+        std::string out;
+        for (int i = 1; i <= setup_.head.nozzles; ++i) {
+            if (!motor_fault_ && z_motor_live(setup_.pins, i)) continue;
+            if (!out.empty()) out += ",";
+            out += std::to_string(i);
+        }
+        return out;
     }
 
     /// Why an order is not carried out because of what is wired ("" when it may be).
@@ -504,7 +521,50 @@ private:
             board_.save_held(held);
             held_saved_ = held;
         }
+        keep_calibration();
         if (box_) box_->busy = busy();
+    }
+
+    /// One line for each nozzle: its number, its zero and scale, and the zero and scale of the settings it was calibrated over. When a person changes those two settings, the
+    /// kept calibration is left aside: what was written by hand wins.
+    void restore_calibration() {
+        const std::string text = board_.load_calibration();
+        std::size_t pos = 0;
+        while (pos < text.size()) {
+            std::size_t end = text.find('\n', pos);
+            if (end == std::string::npos) end = text.size();
+            int n = 0;
+            double zero = 0, scale = 0, base_zero = 0, base_scale = 0;
+            if (std::sscanf(text.substr(pos, end - pos).c_str(), "%d %lf %lf %lf %lf", &n, &zero, &scale, &base_zero, &base_scale) == 5
+                && base_zero == setup_.head.pressure_zero && base_scale == setup_.head.pressure_scale)
+                node_.head().restore_calibration(n, zero, scale);
+            pos = end + 1;
+        }
+        for (int i = 1; i <= setup_.head.nozzles; ++i) {
+            zero_kept_[i - 1] = node_.head().nozzle(i).zero;
+            scale_kept_[i - 1] = node_.head().nozzle(i).scale;
+        }
+    }
+
+    void keep_calibration() {
+        bool changed = false;
+        for (int i = 1; i <= setup_.head.nozzles; ++i) {
+            const Nozzle& z = node_.head().nozzle(i);
+            if (z.zero == zero_kept_[i - 1] && z.scale == scale_kept_[i - 1]) continue;
+            zero_kept_[i - 1] = z.zero;
+            scale_kept_[i - 1] = z.scale;
+            changed = true;
+        }
+        if (!changed) return;
+        std::string text;
+        for (int i = 1; i <= setup_.head.nozzles; ++i) {
+            const Nozzle& z = node_.head().nozzle(i);
+            if (z.zero == setup_.head.pressure_zero && z.scale == setup_.head.pressure_scale) continue;
+            char line[128];
+            std::snprintf(line, sizeof line, "%d %.17g %.17g %.17g %.17g\n", i, z.zero, z.scale, setup_.head.pressure_zero, setup_.head.pressure_scale);
+            text += line;
+        }
+        board_.save_calibration(text);
     }
 
     BoardPort& board_;
@@ -519,6 +579,8 @@ private:
     static constexpr int kStallWatchTurns = 3;
     int stall_watch_ = 0;
     int held_saved_ = 0;
+    double zero_kept_[kMaxNozzles] = {0, 0, 0, 0, 0, 0};
+    double scale_kept_[kMaxNozzles] = {0, 0, 0, 0, 0, 0};
     ParkedBox* box_ = nullptr;
 };
 

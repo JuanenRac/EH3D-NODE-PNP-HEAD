@@ -6,6 +6,8 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- The status no longer says that X and Y are clear when the machine port would refuse to move (a nozzle with no live height motor, or a motor fault).
+- The calibration of each vacuum sensor is kept through a restart, until `pressure_zero` or `pressure_scale` is changed in the settings.
 - **A restart no longer clears the physical stop or the safe state:** both are kept through it and a person clears them with `POST /api/ack`. Never run on a board.
 - **A restart from the panel no longer drops a held part or cuts a move short:** the restart, the factory reset and the update are refused (`machine_busy`) while the head holds a part, moves or runs the pump, unless it is asked for all the same; the periodic restart waits.
 - **A stalled motor is now said:** `motor_fault` in the status, `HDN-M01`, no height taken for known, and the order that was moving is answered `motor_fault`, also when the stall comes with the last steps.
