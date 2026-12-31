@@ -165,6 +165,43 @@ TEST(the_line_of_the_lifted_nozzles_follows_the_head_only_when_every_z_motor_is_
     CHECK(!bare.board.outputs[43]);
 }
 
+TEST(the_status_does_not_say_clear_when_the_machine_port_refuses_to_move) {
+    Rig bare("xy_clear_pin = 43\n");  // no height motor: X and Y are refused, so the status must not say they are clear
+    bare.run(2);
+    CHECK(has(bare.ask("POST /api/xy?moving=1"), "no_motor"));
+    const std::string status = bare.ask("GET /api/status");
+    CHECK(has(status, "\"xy_clear\":false"));
+    CHECK(!has(status, "\"xy_blocking\":\"\""));
+    Rig rig(kWired);
+    rig.confirm();
+    rig.run(2);
+    CHECK(has(rig.ask("GET /api/status"), "\"xy_clear\":true"));
+}
+
+TEST(the_calibration_of_a_sensor_is_kept_through_a_restart) {
+    const std::string cfg = std::string(kWired) + "calibration_enabled = 1\n";
+    std::string kept;
+    double scale = 0;
+    {
+        Rig rig(cfg);
+        rig.confirm();
+        rig.run(20);
+        CHECK(has(rig.ask("POST /api/vacuum/calibrate?n=2&kind=zero"), "200 OK"));
+        rig.run(20);
+        kept = rig.board.calibration;
+        scale = rig.machine.node().head().nozzle(2).zero;
+        CHECK(!kept.empty());
+    }
+    Rig again(cfg, [&](TwinBoard& b) { b.calibration = kept; });
+    CHECK(again.machine.node().head().nozzle(2).zero == scale);
+    CHECK(has(again.ask("GET /api/status"), "\"calibrated\":true"));
+    CHECK(again.machine.node().head().nozzle(1).zero == again.setup.head.pressure_zero);
+    // the settings written by hand since then win over what was kept
+    Rig changed(cfg + "pressure_zero = 123\n", [&](TwinBoard& b) { b.calibration = kept; });
+    CHECK(changed.machine.node().head().nozzle(2).zero == 123);
+    CHECK(!changed.machine.node().head().calibrated());
+}
+
 TEST(a_stall_releases_the_motors_and_refuses_every_move_until_a_restart) {
     Rig rig(std::string(kWired) + "pin_motor_diag = 9\n");
     rig.board.inputs[9] = true;

@@ -35,7 +35,7 @@ ctest --test-dir build/host --output-on-failure
 1. Copiare `head.cfg.example` in `head.cfg` e modificarlo.
 2. Impostare `token` (da 8 a 64 caratteri). Senza, ogni ordine che muove o cambia è rifiutato.
 3. Impostare `nozzles` e il tipo di sensore di ciascuno.
-4. Calibrare i sensori analogici solo con `calibration_enabled = 1`: zero all'aria, poi un vuoto noto. Ogni ugello conserva la sua calibrazione fino al riavvio: copiate nelle impostazioni i valori da conservare.
+4. Calibrare i sensori analogici solo con `calibration_enabled = 1`: zero all'aria, poi un vuoto noto. Ogni ugello conserva la sua calibrazione anche dopo un riavvio, finché `pressure_zero` o `pressure_scale` non vengono cambiati nelle impostazioni.
 
 ## Pannello web
 

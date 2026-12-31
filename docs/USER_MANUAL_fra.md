@@ -35,7 +35,7 @@ ctest --test-dir build/host --output-on-failure
 1. Copier `head.cfg.example` en `head.cfg` et modifier.
 2. Définir `token` (8 à 64 caractères). Sans lui tout ordre qui déplace ou modifie est refusé.
 3. Fixer `nozzles` et le type de capteur de chacune.
-4. Étalonner les capteurs analogiques seulement avec `calibration_enabled = 1` : zéro à l'air puis un vide connu. Chaque buse garde son étalonnage jusqu'au redémarrage : recopiez dans les réglages les valeurs à conserver.
+4. Étalonner les capteurs analogiques seulement avec `calibration_enabled = 1` : zéro à l'air puis un vide connu. Chaque buse garde son étalonnage, même après un redémarrage, tant que `pressure_zero` et `pressure_scale` ne changent pas dans les réglages.
 
 ## Panneau web
 

@@ -37,6 +37,9 @@ public:
 
     int load_held() override { return held; }
     void save_held(int code) override { held = code; }
+    std::string calibration;            // the calibrations of the sensors that the node keeps through a restart
+    std::string load_calibration() override { return calibration; }
+    void save_calibration(const std::string& text) override { calibration = text; }
 
     std::uint32_t now_ms() const override { return now_; }
     void sleep_ms(std::uint32_t ms) override { now_ += ms; }

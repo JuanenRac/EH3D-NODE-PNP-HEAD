@@ -35,7 +35,7 @@ ctest --test-dir build/host --output-on-failure
 1. Copy `head.cfg.example` to `head.cfg` and change what you need.
 2. Set `token` (8 to 64 characters). Without it every order that moves or changes something is refused.
 3. Set `nozzles` and the sensor kind of each.
-4. Calibrate analog sensors only with `calibration_enabled = 1`: zero open to air, then a known vacuum. Each nozzle keeps its own calibration until a restart: copy the values you want to keep into the settings.
+4. Calibrate analog sensors only with `calibration_enabled = 1`: zero open to air, then a known vacuum. Each nozzle keeps its own calibration, also through a restart, until `pressure_zero` or `pressure_scale` is changed in the settings.
 
 ## Web panel
 

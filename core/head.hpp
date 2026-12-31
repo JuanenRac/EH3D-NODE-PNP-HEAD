@@ -123,7 +123,7 @@ struct Nozzle {
     std::uint32_t loss_since_ms = 0;      // since when the held vacuum is under the limit (0: it is not)
     std::uint32_t blow_until_ms = 0;
     bool releasing_part = false;          // the puff under way lets a part go (a place), so the vacuum has to fall before it counts
-    double zero = 0.0, scale = 0.1;       // the calibration of this nozzle's sensor: the settings at the start, then what a calibration found (not kept through a restart)
+    double zero = 0.0, scale = 0.1;       // the calibration of this nozzle's sensor: the settings at the start, then what a calibration found (the machine part keeps it through a restart)
     std::uint32_t same_since_ms = 0;
     double last_raw = 0.0;
     std::vector<double> ring;
@@ -168,6 +168,14 @@ public:
         stop();
     }
     bool motor_fault() const { return motor_lost_; }
+
+    /// The calibration of one sensor kept from before a restart. A nozzle that is not there, or values that a calibration could not have found, are not taken.
+    void restore_calibration(int n, double zero, double scale) {
+        if (!valid(n) || !(zero >= -1000 && zero <= 1000) || !(scale >= 0.0001 && scale <= 100)) return;
+        at(n).zero = zero;
+        at(n).scale = scale;
+        calibrated_ = true;
+    }
 
     /// What the node was holding when it restarted: the safe state, or the latched physical stop. A person clears it as if the node had not restarted.
     void restore_held(bool button) {

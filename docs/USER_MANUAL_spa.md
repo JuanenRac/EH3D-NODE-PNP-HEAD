@@ -35,7 +35,7 @@ ctest --test-dir build/host --output-on-failure
 1. Copie `head.cfg.example` a `head.cfg` y cambie lo que necesite.
 2. Ponga `token` (8 a 64 caracteres). Sin él se rechaza toda orden que mueva o cambie algo.
 3. Fije `nozzles` y el tipo de sensor de cada una.
-4. Calibre los sensores analógicos solo con `calibration_enabled = 1`: cero abierto al aire y luego un vacío conocido. Cada boquilla conserva su calibración hasta el reinicio: copie en los ajustes los valores que quiera conservar.
+4. Calibre los sensores analógicos solo con `calibration_enabled = 1`: cero abierto al aire y luego un vacío conocido. Cada boquilla conserva su calibración, también tras un reinicio, hasta que se cambie `pressure_zero` o `pressure_scale` en los ajustes.
 
 ## Panel web
 

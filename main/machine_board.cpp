@@ -191,6 +191,27 @@ public:
     nvs_close(handle);
   }
 
+  // The calibrations of the vacuum sensors outlive a restart. A text that cannot be read is no calibration: the settings are used.
+  std::string load_calibration() override {
+    nvs_handle_t handle;
+    if (nvs_open("pnp_machine", NVS_READONLY, &handle) != ESP_OK) return std::string();
+    char text[800] = {};
+    std::size_t size = sizeof(text);
+    const esp_err_t read = nvs_get_str(handle, "calib", text, &size);
+    nvs_close(handle);
+    return read == ESP_OK ? std::string(text) : std::string();
+  }
+  void save_calibration(const std::string& text) override {
+    nvs_handle_t handle;
+    if (nvs_open("pnp_machine", NVS_READWRITE, &handle) != ESP_OK) {
+      ESP_LOGE(kTag, "the calibration could not be written: it will not outlive a restart");
+      return;
+    }
+    if (nvs_set_str(handle, "calib", text.c_str()) != ESP_OK || nvs_commit(handle) != ESP_OK)
+      ESP_LOGE(kTag, "the calibration could not be written: it will not outlive a restart");
+    nvs_close(handle);
+  }
+
   // The loop of this task reads the stop button: core/machine_port.hpp never waits for a client, and no socket here does either.
   void serve(const std::function<std::string(const std::string&, std::uint32_t)>& answer) override { port_.serve(*this, answer); }
 

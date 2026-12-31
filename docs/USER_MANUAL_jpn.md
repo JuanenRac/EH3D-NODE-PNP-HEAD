@@ -35,7 +35,7 @@ ctest --test-dir build/host --output-on-failure
 1. `head.cfg.example` を `head.cfg` にコピーして必要な箇所を変更します。
 2. `token`（8〜64 文字）を設定します。なければ移動や変更の指令はすべて拒否されます。
 3. `nozzles` と各ノズルのセンサー種別を設定します。
-4. アナログセンサーの校正は `calibration_enabled = 1` の場合のみ。大気開放でゼロ、次に既知の真空。各ノズルの校正は再起動まで保持されます。残したい値は設定に書き写してください。
+4. アナログセンサーの校正は `calibration_enabled = 1` の場合のみ。大気開放でゼロ、次に既知の真空。各ノズルの校正は再起動後も保持されます。設定の `pressure_zero` または `pressure_scale` を変更すると、設定値が使われます。
 
 ## Web パネル
 
