@@ -409,13 +409,21 @@ esp_err_t post_logout(httpd_req_t* r) {
   return send_ok(r);
 }
 
+// A restart drops a held part and cuts a move short, so it is refused while the machine part is busy, unless the person asks for it all the same (`?force=1`).
+bool restart_forced(httpd_req_t* r) {
+  char query[32], value[4];
+  return httpd_req_get_url_query_str(r, query, sizeof query) == ESP_OK && httpd_query_key_value(query, "force", value, sizeof value) == ESP_OK && std::strcmp(value, "1") == 0;
+}
+bool machine_in_the_way(httpd_req_t* r) { return !restart_forced(r) && machine::parked_box().busy.load(); }
+
 // The parked nozzles of the head. The machine part answers its own port with its own token; this is for the person at the panel.
 esp_err_t get_machine(httpd_req_t* r) {
   Who who;
   if (!require(r, who, false, false)) return ESP_OK;
   const pnp_head::ParkedBox& box = machine::parked_box();
   json::Writer w;
-  w.begin_object().field("running", box.running.load()).field("motors", box.motors.load()).field("parked", box.parked.load()).field("stop_latched", box.latched.load()).end_object();
+  w.begin_object().field("running", box.running.load()).field("motors", box.motors.load()).field("parked", box.parked.load()).field("stop_latched", box.latched.load());
+  w.field("motor_fault", box.motor_fault.load()).field("busy", box.busy.load()).end_object();
   return send_json(r, 200, w.str());
 }
 
@@ -588,6 +596,7 @@ esp_err_t put_account(httpd_req_t* r) {
 esp_err_t post_reboot(httpd_req_t* r) {
   Who who;
   if (!require(r, who, true, true)) return ESP_OK;
+  if (machine_in_the_way(r)) return send_error(r, 409, "machine_busy");
   ESP_LOGI(kTag, "restart requested by \"%s\"", who.user.c_str());
   restart_after(1500);
   return send_ok(r);
@@ -599,6 +608,7 @@ esp_err_t post_factory_reset(httpd_req_t* r) {
   json::Value in;
   if (!read_json(r, in)) return ESP_OK;
   if (in.string_or("confirm", "") != "RESET") return send_error(r, 422, "confirm_required");
+  if (machine_in_the_way(r)) return send_error(r, 409, "machine_busy");
   ESP_LOGW(kTag, "factory reset requested by \"%s\"", who.user.c_str());
   if (!store::factory_reset()) return send_error(r, 500, "storage");
   restart_after(1500);
@@ -664,6 +674,7 @@ esp_err_t post_ota(httpd_req_t* r) {
     signature = g_upload_signature.take(now_ms());
   }
   if (signature.empty()) return send_error(r, 422, "upload_no_signature");   // refused before a byte of the slot is written
+  if (machine_in_the_way(r)) return send_error(r, 409, "machine_busy");     // the flash is not written while motors may run
   if (g_update_busy.exchange(true)) return send_error(r, 409, "ota_busy");
   struct Busy { ~Busy() { nodeguard::note_firmware_write(false); g_update_busy = false; } } busy;
   nodeguard::note_firmware_write(true);
@@ -719,7 +730,8 @@ esp_err_t post_ota(httpd_req_t* r) {
   if (esp_ota_set_boot_partition(target) != ESP_OK) return send_error(r, 500, "ota_boot");
   image.keep();
   ESP_LOGW(kTag, "firmware %s (%u bytes) installed in %s by \"%s\"; restarting", description.version, static_cast<unsigned>(total), target->label, who.user.c_str());
-  restart_after(2000);
+  if (restart_forced(r)) restart_after(2000);
+  else restart_when_idle(2000);   // the machine may have started working while the image was written
   return send_ok(r, true);
 }
 
@@ -810,13 +822,20 @@ void register_handlers(httpd_handle_t server, bool redirect_only) {
   }
 }
 
+std::atomic<bool> g_restart_waits{false};   // the restart under way waits for the machine to be idle
+
 void restart_now(void*) {
+  if (g_restart_waits.load() && machine::parked_box().busy.load()) {
+    restart_when_idle(5000);
+    return;
+  }
   network::disconnect_before_restart();
   esp_restart();
 }
 }  // namespace
 
-void restart_after(unsigned delay_ms) {
+namespace {
+void start_restart_timer(unsigned delay_ms) {
   static std::mutex timer_lock;   // two handlers may ask at once: the timer is made once and started by one of them at a time
   std::lock_guard<std::mutex> guard(timer_lock);
   static esp_timer_handle_t timer = nullptr;
@@ -828,6 +847,17 @@ void restart_after(unsigned delay_ms) {
   }
   esp_timer_stop(timer);
   esp_timer_start_once(timer, static_cast<std::uint64_t>(delay_ms) * 1000ULL);
+}
+}  // namespace
+
+void restart_after(unsigned delay_ms) {
+  g_restart_waits = false;
+  start_restart_timer(delay_ms);
+}
+
+void restart_when_idle(unsigned delay_ms) {
+  g_restart_waits = true;
+  start_restart_timer(delay_ms);
 }
 
 TlsStatus tls_status() {

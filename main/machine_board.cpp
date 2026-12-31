@@ -23,6 +23,7 @@ extern "C" {
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "lwip/sockets.h"
+#include "nvs.h"
 }
 
 #include "core/admin_sources.hpp"
@@ -165,6 +166,29 @@ public:
     uart_write_bytes(UART_NUM_1, data, length);
     uart_wait_tx_done(UART_NUM_1, pdMS_TO_TICKS(20));
     esp_rom_delay_us(200);  // a gap between two datagrams
+  }
+
+  // The safe state and the physical stop outlive a restart. A value that cannot be read counts as the safe state.
+  int load_held() override {
+    nvs_handle_t handle;
+    const esp_err_t opened = nvs_open("pnp_machine", NVS_READONLY, &handle);
+    if (opened == ESP_ERR_NVS_NOT_FOUND) return 0;
+    if (opened != ESP_OK) return 1;
+    std::uint8_t code = 0;
+    const esp_err_t read = nvs_get_u8(handle, "held", &code);
+    nvs_close(handle);
+    if (read == ESP_ERR_NVS_NOT_FOUND) return 0;
+    return read == ESP_OK && code <= 2 ? code : 1;
+  }
+  void save_held(int code) override {
+    nvs_handle_t handle;
+    if (nvs_open("pnp_machine", NVS_READWRITE, &handle) != ESP_OK) {
+      ESP_LOGE(kTag, "the safe state could not be written: it will not outlive a restart");
+      return;
+    }
+    if (nvs_set_u8(handle, "held", static_cast<std::uint8_t>(code)) != ESP_OK || nvs_commit(handle) != ESP_OK)
+      ESP_LOGE(kTag, "the safe state could not be written: it will not outlive a restart");
+    nvs_close(handle);
   }
 
   // The loop of this task reads the stop button: core/machine_port.hpp never waits for a client, and no socket here does either.

@@ -10,7 +10,7 @@
 #pragma once
 
 #ifndef PNP_HEAD_VERSION
-#define PNP_HEAD_VERSION "0.0.9"
+#define PNP_HEAD_VERSION "0.1.0"
 #endif
 
 namespace pnp_head {

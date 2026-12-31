@@ -41,11 +41,14 @@ Ab Werk benennen die Einstellungen keinen Pin. Die Pins des Maschinenteils sind 
 | Z Schritt / Richtung, Düse 1 | 4 / 5 |
 | Z Schritt / Richtung, Düse 2 | 6 / 7 |
 | Drehung Schritt / Richtung, Düse 1 | 39 / 40 |
-| Drehung Schritt / Richtung, Düse 2 | 41 / 42 |
+| Serielle Leitung der Treiber (`pin_uart_tx`) | 41 |
+| Blockiermeldung (`pin_motor_diag`) | 42 |
 | Freigabe der Motortreiber | 8 |
-| Licht oben / unten | 18 / 21 |
+| Blasventil (`pin_blow_N`), Düsen 1 / 2 | 18 / 21 |
 | Stopptaster (`stop_pin`) | 38 |
 | Düsen oben (`xy_clear_pin`) | 47 |
+
+In dieser Tabelle bleibt kein freier Pin für die beiden Lichter und die Drehung von Düse 2: passend zur Platine wählen.
 
 ## 4. Physischer Stopp
 

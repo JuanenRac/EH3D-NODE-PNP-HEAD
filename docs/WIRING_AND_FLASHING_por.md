@@ -41,11 +41,14 @@ De origem, as definições não nomeiam nenhum pino. Os pinos da parte da máqui
 | Z passo / direção, bico 1 | 4 / 5 |
 | Z passo / direção, bico 2 | 6 / 7 |
 | Rotação passo / direção, bico 1 | 39 / 40 |
-| Rotação passo / direção, bico 2 | 41 / 42 |
+| Linha série dos controladores (`pin_uart_tx`) | 41 |
+| Aviso de bloqueio (`pin_motor_diag`) | 42 |
 | Ativação dos controladores de motor | 8 |
-| Luzes superior / inferior | 18 / 21 |
+| Válvula de sopro (`pin_blow_N`), bicos 1 / 2 | 18 / 21 |
 | Botão de paragem (`stop_pin`) | 38 |
 | Bicos levantados (`xy_clear_pin`) | 47 |
+
+Nesta tabela não sobra nenhum pino livre para as duas luzes nem para a rotação do bico 2: escolha-os conforme a sua placa.
 
 ## 4. Paragem física
 

@@ -6,6 +6,7 @@
 // The machine part of the firmware on the twin of the board (evidence = simulator): the pins of the settings, what is refused, what reaches the pins, the steps of the motors and the
 // bytes for their drivers.
 #include <cmath>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -37,6 +38,10 @@ struct Rig {
     TwinBoard board;
     Machine machine;
     explicit Rig(const std::string& text) : setup(load_machine(text, kToken)), board(setup), machine(board, setup) { machine.begin(); }
+    Rig(const std::string& text, const std::function<void(TwinBoard&)>& before) : setup(load_machine(text, kToken)), board(setup), machine(board, setup) {
+        before(board);
+        machine.begin();
+    }
     std::string ask(const std::string& line, const std::string& token = kToken) {
         board.requests.push_back(request(line, token));
         const std::size_t before = board.answers.size();
@@ -299,7 +304,8 @@ TEST(the_bytes_for_a_driver_carry_their_check_and_their_register) {
     }
     CHECK(d[7] == crc);
     CHECK(motor_uart::mres_code(256) == 0 && motor_uart::mres_code(16) == 4 && motor_uart::mres_code(1) == 8 && motor_uart::mres_code(5) == -1);
-    CHECK(motor_uart::driver_setup(0, 16, 30, 10).size() == 4u);
+    CHECK(motor_uart::driver_setup(0, 16, 30, 10).size() == 5u);
+    CHECK(motor_uart::driver_setup(0, 16, 30, 0).size() == 4u);
 }
 
 TEST(the_settings_of_the_panel_keep_the_machine_off_and_never_give_its_token_back) {
@@ -322,6 +328,123 @@ TEST(the_settings_of_the_panel_keep_the_machine_off_and_never_give_its_token_bac
     config::Settings again;
     CHECK(config::load(config::to_json(out, true), s, again, problems));
     CHECK(again.machine.config == "pin_pump = 4" && again.machine.token == "a-test-token");
+}
+
+TEST(a_physical_stop_is_still_latched_after_a_restart) {
+    const std::string text = std::string(kWired) + "stop_input = nc\nstop_pin = 9\n";
+    Rig before(text, [](TwinBoard& b) { b.inputs[9] = false; });   // the loop is closed
+    before.run(1);
+    before.board.inputs[9] = true;                                 // the button is pressed and let go
+    before.run(1);
+    before.board.inputs[9] = false;
+    before.run(10);
+    const int held = before.board.held;
+    Rig rig(text, [held](TwinBoard& b) { b.inputs[9] = false; b.held = held; });
+    CHECK(has(rig.ask("GET /api/status"), "\"stop_latched\":true"));
+    CHECK(has(rig.ask("POST /api/nozzle/pick?n=1"), "safe_state"));
+    CHECK(!rig.board.outputs[5]);
+}
+
+TEST(the_safe_state_is_still_there_after_a_restart) {
+    Rig before(kWired);
+    before.run(300);                                               // the server is lost
+    const int held = before.board.held;
+    Rig rig(kWired, [held](TwinBoard& b) { b.held = held; });
+    CHECK(has(rig.ask("GET /api/status"), "\"safe\":true"));
+    CHECK(has(rig.ask("POST /api/nozzle/pick?n=1"), "safe_state"));
+}
+
+TEST(a_stall_is_said_in_the_status_and_the_height_is_not_taken_for_known) {
+    Rig rig(std::string(kWired) + "pin_motor_diag = 9\n");
+    rig.board.inputs[9] = true;
+    rig.confirm();
+    rig.ask("POST /api/z?n=1&mm=20");
+    rig.run(400);
+    const std::string status = rig.ask("GET /api/status");
+    CHECK(has(status, "\"motor_fault\":true"));
+    CHECK(has(status, "HDN-M01"));
+    CHECK(has(status, "\"parked\":false"));
+    CHECK(has(status, "\"xy_clear\":false"));
+    CHECK(has(rig.ask("POST /api/parked"), "motor_fault"));
+}
+
+TEST(a_stall_with_the_last_steps_is_not_answered_as_done) {
+    Rig rig(std::string(kWired) + "pin_motor_diag = 9\n", [](TwinBoard& b) { b.diag_pin = 9; b.diag_after = 800; });
+    rig.confirm();
+    CHECK(has(rig.ask("POST /api/z?n=1&mm=30"), "motor_fault"));
+}
+
+TEST(a_stall_threshold_writes_the_register_that_arms_it_and_needs_the_pin_that_says_it) {
+    Rig rig(std::string(kWired) + "pin_motor_diag = 9\nmotor_stall_threshold = 10\n");
+    CHECK(rig.board.uart.size() == 4u * 5u * 8u);
+    bool armed = false;
+    for (std::size_t i = 0; i + 7 < rig.board.uart.size(); i += 8)
+        if (rig.board.uart[i + 2] == (0x14 | 0x80)) armed = true;
+    CHECK(armed);
+    CHECK(refused("motor_stall_threshold = 10\n", "motor_stall_threshold"));
+}
+
+TEST(a_sensor_that_reads_vacuum_at_rest_does_not_say_that_a_part_is_held) {
+    Rig rig(kWired);
+    rig.board.forced_kpa[0] = 60.0;
+    rig.run(5);
+    const std::string answer = rig.ask("POST /api/nozzle/pick?n=1");
+    CHECK(has(answer, "vacuum_at_rest"));
+    CHECK(!rig.board.outputs[5]);
+}
+
+TEST(a_place_whose_vacuum_does_not_fall_is_not_answered_as_placed) {
+    Rig rig(kWired);
+    rig.confirm();
+    rig.board.part[0] = true;
+    CHECK(has(rig.ask("POST /api/nozzle/pick?n=1"), "\"why\":\"held\""));
+    CHECK(has(rig.ask("POST /api/z?n=1&mm=3"), "200 OK"));
+    rig.board.forced_kpa[0] = 70.0;                                // the valve stays open
+    const std::string answer = rig.ask("POST /api/nozzle/place?n=1");
+    CHECK(has(answer, "409"));
+    CHECK(has(answer, "not_released"));
+    CHECK(has(answer, "HEAD-V03"));
+}
+
+TEST(without_its_own_height_motor_a_nozzle_does_not_take_a_part_it_cannot_release) {
+    std::string text = kWired;
+    text.replace(text.find("motors_start_parked = 1"), 23, "motors_start_parked = 0");
+    Rig rig(text);
+    CHECK(has(rig.ask("POST /api/nozzle/pick?n=1"), "no_motor"));
+    CHECK(!rig.board.outputs[5]);
+}
+
+TEST(a_second_stop_without_a_token_inside_the_gap_still_stops) {
+    Rig rig(kWired);
+    rig.confirm();
+    rig.board.requests.push_back(request("POST /api/stop", ""));
+    rig.board.requests.push_back(request("POST /api/z?n=1&mm=20"));
+    rig.board.requests.push_back(request("POST /api/stop", ""));   // arrives while the nozzle goes down
+    rig.run(100);
+    CHECK(rig.board.position[38] > -800);                          // the whole way is 1600 steps
+}
+
+TEST(the_calibration_of_one_sensor_leaves_the_others_as_they_were) {
+    Rig rig(std::string(kWired) + "calibration_enabled = 1\n");
+    rig.board.forced_kpa[0] = 10.0;
+    rig.board.forced_kpa[1] = 50.0;
+    rig.run(10);
+    CHECK(has(rig.ask("POST /api/vacuum/calibrate?n=2&kind=scale&kpa=5"), "200 OK"));
+    rig.run(10);
+    CHECK(has(rig.ask("GET /api/nozzle?n=1"), "\"kpa\":10."));
+    CHECK(has(rig.ask("GET /api/nozzle?n=2"), "\"kpa\":5."));
+}
+
+TEST(the_machine_says_that_it_is_busy_while_a_restart_would_drop_something) {
+    Rig rig(kWired);
+    ParkedBox box;
+    rig.machine.attach(&box);
+    rig.run(2);
+    CHECK(!box.busy);
+    rig.board.part[0] = true;
+    CHECK(has(rig.ask("POST /api/nozzle/pick?n=1"), "\"why\":\"held\""));
+    rig.run(2);
+    CHECK(box.busy);
 }
 
 int main() { return check::run_all("machine"); }

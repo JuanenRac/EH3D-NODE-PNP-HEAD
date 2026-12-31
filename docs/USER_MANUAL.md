@@ -24,7 +24,7 @@ Status: **the machine part has run in the simulator only. The firmware carries t
 
 ## First setup
 
-There is nothing to flash. What can be run today is the logic with its simulator, on a computer with a C++17 compiler and CMake 3.16 or newer:
+The firmware is flashed on the board with `esptool`, as the [wiring and flashing guide](WIRING_AND_FLASHING.md) says; no board has been tried. The machine part is then switched on in the panel (System page) with its own token and pins, and answers on port `8080`. The logic can also be run with its simulator, on a computer with a C++17 compiler and CMake 3.16 or newer:
 
 ```text
 cmake -S tests -B build/host
@@ -35,15 +35,15 @@ ctest --test-dir build/host --output-on-failure
 1. Copy `head.cfg.example` to `head.cfg` and change what you need.
 2. Set `token` (8 to 64 characters). Without it every order that moves or changes something is refused.
 3. Set `nozzles` and the sensor kind of each.
-4. Calibrate analog sensors only with `calibration_enabled = 1`: zero open to air, then a known vacuum.
+4. Calibrate analog sensors only with `calibration_enabled = 1`: zero open to air, then a known vacuum. Each nozzle keeps its own calibration until a restart: copy the values you want to keep into the settings.
 
 ## Web panel
 
-The firmware of the machine part has an administration panel (FIRMWARE.md), tried on a computer only. On a head whose motors are driven, its Overview page has the card **Parked nozzles**: after every start, look at the head, tick the box and press **Nozzles parked** (administrators only). A physical stop keeps it refused until the node is restarted. It does the same as `POST /api/parked`.
+The firmware of the machine part has an administration panel (FIRMWARE.md), tried on a computer only. On a head whose motors are driven, its Overview page has the card **Parked nozzles**: after every start, look at the head, tick the box and press **Nozzles parked** (administrators only). A physical stop keeps it refused until the stop is acknowledged (`POST /api/ack`), also after a restart. It does the same as `POST /api/parked`. The restart, the factory reset and the firmware update of the panel are refused while the head holds a part, moves or runs the pump, unless **even if the head is busy** is ticked.
 
 ## Interfaces
 
-These requests are answered by the node logic in the simulator; no server program or firmware serves them yet. One line of JSON per answer; token as `Authorization: Bearer`. CONTRACT.md lists every field.
+The machine part of the firmware answers these requests on port `8080` (and the simulator does too); no server program has been tried against it. One line of JSON per answer; token as `Authorization: Bearer`. CONTRACT.md lists every field.
 
 | Request | Meaning |
 |---|---|
@@ -61,6 +61,7 @@ These requests are answered by the node logic in the simulator; no server progra
 | `POST /api/xy?moving=1\|0` | The machine asks to move in X and Y, or says it stopped. |
 | `GET\|POST /api/actuator?id=I[&percent=P]` | A generic actuator. |
 | `GET /api/dispenser, POST /api/dispenser/pulse\|prime\|stop` | Paste dispenser profile (simulator). |
+| `POST /api/selftest` | The check of the head on itself: it opens each valve. |
 
 ## Settings
 
@@ -77,6 +78,7 @@ In `head.cfg`; a value out of range or an unknown key is reported and the defaul
 | `rotate_min_z_mm / release_max_z_mm` | `10 / 5` | Lowest height to turn; highest to release. |
 | `vacuum_target_kpa / vacuum_hold_min_kpa` | `50 / 35` | Vacuum to hold a part; below the second it is lost. |
 | `vacuum_settle_ms / vacuum_loss_ms / blow_ms` | `600 / 100 / 80` | Settle time, loss time, puff. |
+| `release_check_ms` | `500` | After a place, the longest the vacuum may take to fall; then the nozzle holds `HEAD-V03`. |
 | `pump_max_run_s` | `600` | Longest pump run, s. |
 | `nozzle_1_sensor .. nozzle_6_sensor` | `analog` | `analog` or `digital`. |
 | `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (raw - zero) x scale. |
@@ -107,6 +109,7 @@ Self-check codes (in `selfcheck_codes`; the verdict is `ok`, `warn` or `fail`):
 |---|---|---|
 | `HDN-S01` | warn | No token. |
 | `HDN-S02` | fail | Safe state. |
+| `HDN-M01` | fail | A motor stalled; restart the node. |
 | `HDN-F01` | warn | A nozzle has a fault. |
 | `HDN-V01` | info | A pick did not reach vacuum. |
 | `HDN-C01` | info | Calibration allowed. |
@@ -115,6 +118,7 @@ Self-check codes (in `selfcheck_codes`; the verdict is `ok`, `warn` or `fail`):
 |---|---|
 | `HEAD-V01` | Vacuum not reached (alarm, no fault). |
 | `HEAD-V02` | Held part lost; fault. |
+| `HEAD-V03` | The part was not released: the vacuum did not fall; fault. |
 | `HEAD-S01` | Sensor reads the impossible; fault. |
 | `HEAD-S02` | Sensor frozen; fault. |
 | `HEAD-P01` | Pump ran too long; fault. |

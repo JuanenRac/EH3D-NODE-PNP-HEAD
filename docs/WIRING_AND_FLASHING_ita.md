@@ -41,11 +41,14 @@ Di fabbrica le impostazioni non nominano alcun pin. I pin della parte macchina s
 | Z passo / direzione, ugello 1 | 4 / 5 |
 | Z passo / direzione, ugello 2 | 6 / 7 |
 | Rotazione passo / direzione, ugello 1 | 39 / 40 |
-| Rotazione passo / direzione, ugello 2 | 41 / 42 |
+| Linea seriale dei driver (`pin_uart_tx`) | 41 |
+| Segnale di stallo (`pin_motor_diag`) | 42 |
 | Abilitazione dei driver motore | 8 |
-| Luci superiore / inferiore | 18 / 21 |
+| Valvola di soffio (`pin_blow_N`), ugelli 1 / 2 | 18 / 21 |
 | Pulsante di arresto (`stop_pin`) | 38 |
 | Ugelli alzati (`xy_clear_pin`) | 47 |
+
+In questa tabella non resta alcun pin libero per le due luci e per la rotazione dell'ugello 2: sceglieteli in base alla scheda.
 
 ## 4. Arresto fisico
 

@@ -4,6 +4,20 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A restart no longer clears the physical stop or the safe state:** both are kept through it and a person clears them with `POST /api/ack`. Never run on a board.
+- **A restart from the panel no longer drops a held part or cuts a move short:** the restart, the factory reset and the update are refused (`machine_busy`) while the head holds a part, moves or runs the pump, unless it is asked for all the same; the periodic restart waits.
+- **A stalled motor is now said:** `motor_fault` in the status, `HDN-M01`, no height taken for known, and the order that was moving is answered `motor_fault`, also when the stall comes with the last steps.
+- **The stall warning of the drivers is armed:** TCOOLTHRS is written with a stall threshold (`motor_stall_tcoolthrs`), and a threshold without `pin_motor_diag` and `pin_uart_tx` is refused. Not tried on a driver.
+- **A pick is no longer answered "held" by a sensor that already reads vacuum at rest** (`vacuum_at_rest`), **and a place is no longer answered "placed" while the vacuum stays** (`not_released`, fault `HEAD-V03`, new setting `release_check_ms`).
+- **A nozzle with no height motor driven does not take a part** (`no_motor`): it could never be brought down to release it.
+- **A second stop without a token is carried out** even inside `open_stop_gap_ms`; only its answer says that it came too fast.
+- **The calibration of one sensor no longer changes the others.** It still lasts until a restart.
+- **A new image is confirmed only after 60 s of the node being reachable and, when the machine part is on, running.**
+- **`test.bat` returns a failure code when a step fails.**
+- **The user manual (eight languages) describes the firmware, its panel and its port, and the proposed pins of the wiring guide include the puff valves, the serial line of the drivers and the stall warning;** the two lights and the rotation of nozzle 2 are no longer in the table.
+
 ## [0.1.0] - Slower password hashing and the self-test route
 
 ### Security

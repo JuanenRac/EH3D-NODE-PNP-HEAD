@@ -24,7 +24,7 @@ Stato: **la parte macchina ha funzionato solo nel simulatore. Il firmware contie
 
 ## Prima configurazione
 
-Non c'è nulla da scrivere. Oggi si può eseguire la logica con il suo simulatore, su un computer con compilatore C++17 e CMake 3.16 o successivo:
+Il firmware si scrive sulla scheda con `esptool`, come spiega la [guida di cablaggio e scrittura](WIRING_AND_FLASHING_ita.md); nessuna scheda è stata provata. La parte macchina si attiva poi nel pannello (pagina Sistema) con un token e dei pin propri, e risponde sulla porta `8080`. La logica si può eseguire anche con il suo simulatore, su un computer con compilatore C++17 e CMake 3.16 o successivo:
 
 ```text
 cmake -S tests -B build/host
@@ -35,15 +35,15 @@ ctest --test-dir build/host --output-on-failure
 1. Copiare `head.cfg.example` in `head.cfg` e modificarlo.
 2. Impostare `token` (da 8 a 64 caratteri). Senza, ogni ordine che muove o cambia è rifiutato.
 3. Impostare `nozzles` e il tipo di sensore di ciascuno.
-4. Calibrare i sensori analogici solo con `calibration_enabled = 1`: zero all'aria, poi un vuoto noto.
+4. Calibrare i sensori analogici solo con `calibration_enabled = 1`: zero all'aria, poi un vuoto noto. Ogni ugello conserva la sua calibrazione fino al riavvio: copiate nelle impostazioni i valori da conservare.
 
 ## Pannello web
 
-Il firmware della parte macchina ha un pannello di amministrazione (FIRMWARE.md), provato solo su un computer. Su una testa con motori comandati, la pagina Riepilogo ha la scheda **Ugelli parcheggiati**: dopo ogni avvio, guarda la testa, spunta la casella e premi **Ugelli parcheggiati** (solo amministratori). Un arresto fisico la fa rifiutare fino al riavvio del nodo. Fa lo stesso di `POST /api/parked`.
+Il firmware della parte macchina ha un pannello di amministrazione (FIRMWARE.md), provato solo su un computer. Su una testa con motori comandati, la pagina Riepilogo ha la scheda **Ugelli parcheggiati**: dopo ogni avvio, guarda la testa, spunta la casella e premi **Ugelli parcheggiati** (solo amministratori). Un arresto fisico la fa rifiutare finché l'arresto non è confermato (`POST /api/ack`), anche dopo un riavvio. Fa lo stesso di `POST /api/parked`. Il riavvio, il ripristino di fabbrica e l'aggiornamento dal pannello sono rifiutati mentre la testa tiene un pezzo, si muove o ha la pompa accesa, salvo spuntare **anche se la testa è occupata**.
 
 ## Interfacce
 
-A queste richieste risponde la logica del nodo nel simulatore; nessun programma server né firmware le serve ancora. Una riga JSON per risposta; token come `Authorization: Bearer`. CONTRACT.md elenca tutti i campi.
+A queste richieste risponde la parte macchina del firmware sulla porta `8080` (e anche il simulatore); nessun programma server è stato provato con essa. Una riga JSON per risposta; token come `Authorization: Bearer`. CONTRACT.md elenca tutti i campi.
 
 | Richiesta | Significato |
 |---|---|
@@ -61,6 +61,7 @@ A queste richieste risponde la logica del nodo nel simulatore; nessun programma 
 | `POST /api/xy?moving=1\|0` | La macchina chiede di muoversi in X e Y, o dice di essersi fermata. |
 | `GET\|POST /api/actuator?id=I[&percent=P]` | Un attuatore generico. |
 | `GET /api/dispenser, POST /api/dispenser/pulse\|prime\|stop` | Profilo dosatore di pasta (simulatore). |
+| `POST /api/selftest` | Il controllo della testa su sé stessa: apre ogni valvola. |
 
 ## Impostazioni
 
@@ -77,6 +78,7 @@ In `head.cfg`; un valore fuori intervallo o una chiave ignota è segnalato e res
 | `rotate_min_z_mm / release_max_z_mm` | `10 / 5` | Altezza minima per ruotare; massima per rilasciare. |
 | `vacuum_target_kpa / vacuum_hold_min_kpa` | `50 / 35` | Vuoto per tenere; sotto il secondo il pezzo è perso. |
 | `vacuum_settle_ms / vacuum_loss_ms / blow_ms` | `600 / 100 / 80` | Assestamento, perdita, soffio. |
+| `release_check_ms` | `500` | Dopo il rilascio, il tempo massimo perché il vuoto cada; poi l'ugello ha `HEAD-V03`. |
 | `pump_max_run_s` | `600` | Marcia massima della pompa, s. |
 | `nozzle_1_sensor .. nozzle_6_sensor` | `analog` | `analog` o `digital`. |
 | `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (grezzo - zero) x scala. |
@@ -107,6 +109,7 @@ Codici di autodiagnosi (in `selfcheck_codes`; il verdetto è `ok`, `warn` o `fai
 |---|---|---|
 | `HDN-S01` | warn | Nessun token. |
 | `HDN-S02` | fail | Stato sicuro. |
+| `HDN-M01` | fail | Un motore è in stallo; riavviare il nodo. |
 | `HDN-F01` | warn | Un ugello in guasto. |
 | `HDN-V01` | info | Una presa senza vuoto. |
 | `HDN-C01` | info | Calibrazione consentita. |
@@ -115,6 +118,7 @@ Codici di autodiagnosi (in `selfcheck_codes`; il verdetto è `ok`, `warn` o `fai
 |---|---|
 | `HEAD-V01` | Vuoto non raggiunto (allarme, non guasto). |
 | `HEAD-V02` | Pezzo tenuto perso; guasto. |
+| `HEAD-V03` | Pezzo non rilasciato: il vuoto non è caduto; guasto. |
 | `HEAD-S01` | Il sensore legge l'impossibile; guasto. |
 | `HEAD-S02` | Sensore bloccato; guasto. |
 | `HEAD-P01` | Pompa troppo a lungo; guasto. |

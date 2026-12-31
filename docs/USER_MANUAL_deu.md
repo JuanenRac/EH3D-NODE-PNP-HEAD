@@ -24,7 +24,7 @@ Stand: **der Maschinenteil lief nur im Simulator. Die Firmware enthält Panel, N
 
 ## Erste Einrichtung
 
-Es gibt nichts zu flashen. Heute läuft die Logik mit ihrem Simulator auf einem Rechner mit C++17-Compiler und CMake ab 3.16:
+Die Firmware wird mit `esptool` auf die Platine geschrieben, wie die [Verdrahtungs- und Flash-Anleitung](WIRING_AND_FLASHING_deu.md) beschreibt; auf keiner Platine erprobt. Danach wird der Maschinenteil in der Oberfläche (Seite System) mit eigenem Token und eigenen Pins eingeschaltet und antwortet auf Port `8080`. Die Logik läuft auch mit ihrem Simulator auf einem Rechner mit C++17-Compiler und CMake ab 3.16:
 
 ```text
 cmake -S tests -B build/host
@@ -35,15 +35,15 @@ ctest --test-dir build/host --output-on-failure
 1. `head.cfg.example` nach `head.cfg` kopieren und anpassen.
 2. `token` setzen (8 bis 64 Zeichen). Ohne Token wird jeder bewegende oder ändernde Befehl abgelehnt.
 3. `nozzles` und die Sensorart je Düse setzen.
-4. Analogsensoren nur mit `calibration_enabled = 1` kalibrieren: Nullpunkt an Luft, dann bekanntes Vakuum.
+4. Analogsensoren nur mit `calibration_enabled = 1` kalibrieren: Nullpunkt an Luft, dann bekanntes Vakuum. Jede Düse behält ihre Kalibrierung bis zum Neustart: Werte, die bleiben sollen, in die Einstellungen übernehmen.
 
 ## Web-Oberfläche
 
-Die Firmware des Maschinenteils hat eine Verwaltungsoberfläche (FIRMWARE.md), nur auf einem Rechner erprobt. Bei einem Kopf mit angetriebenen Motoren hat die Übersichtsseite die Karte **Geparkte Düsen**: nach jedem Start den Kopf prüfen, das Kästchen ankreuzen und **Düsen geparkt** drücken (nur Administratoren). Nach einem physischen Stopp wird dies bis zum Neustart des Knotens abgelehnt. Es wirkt wie `POST /api/parked`.
+Die Firmware des Maschinenteils hat eine Verwaltungsoberfläche (FIRMWARE.md), nur auf einem Rechner erprobt. Bei einem Kopf mit angetriebenen Motoren hat die Übersichtsseite die Karte **Geparkte Düsen**: nach jedem Start den Kopf prüfen, das Kästchen ankreuzen und **Düsen geparkt** drücken (nur Administratoren). Nach einem physischen Stopp wird dies abgelehnt, bis der Stopp quittiert ist (`POST /api/ack`), auch nach einem Neustart. Es wirkt wie `POST /api/parked`. Neustart, Werksreset und Firmware-Update der Oberfläche werden abgelehnt, solange der Kopf ein Teil hält, sich bewegt oder die Pumpe läuft, außer **auch wenn der Kopf beschäftigt ist** ist angekreuzt.
 
 ## Schnittstellen
 
-Diese Anfragen beantwortet die Knotenlogik im Simulator; weder Serverprogramm noch Firmware bieten sie bisher an. Eine JSON-Zeile je Antwort; Token als `Authorization: Bearer`. CONTRACT.md führt alle Felder auf.
+Diese Anfragen beantwortet der Maschinenteil der Firmware auf Port `8080` (ebenso der Simulator); noch kein Serverprogramm wurde damit erprobt. Eine JSON-Zeile je Antwort; Token als `Authorization: Bearer`. CONTRACT.md führt alle Felder auf.
 
 | Anfrage | Bedeutung |
 |---|---|
@@ -61,6 +61,7 @@ Diese Anfragen beantwortet die Knotenlogik im Simulator; weder Serverprogramm no
 | `POST /api/xy?moving=1\|0` | Maschine bittet um X/Y-Fahrt oder meldet Stillstand. |
 | `GET\|POST /api/actuator?id=I[&percent=P]` | Ein allgemeiner Aktor. |
 | `GET /api/dispenser, POST /api/dispenser/pulse\|prime\|stop` | Pastendosierer-Profil (Simulator). |
+| `POST /api/selftest` | Die Selbstprüfung des Kopfes: sie öffnet jedes Ventil. |
 
 ## Einstellungen
 
@@ -77,6 +78,7 @@ In `head.cfg`; Werte außerhalb des Bereichs oder unbekannte Schlüssel werden g
 | `rotate_min_z_mm / release_max_z_mm` | `10 / 5` | Mindesthöhe zum Drehen; Höchsthöhe zum Ablegen. |
 | `vacuum_target_kpa / vacuum_hold_min_kpa` | `50 / 35` | Vakuum zum Halten; unter dem zweiten ist das Teil verloren. |
 | `vacuum_settle_ms / vacuum_loss_ms / blow_ms` | `600 / 100 / 80` | Aufbauzeit, Verlustzeit, Blasstoß. |
+| `release_check_ms` | `500` | Nach dem Ablegen die längste Zeit, bis das Vakuum fallen muss; sonst hat die Düse `HEAD-V03`. |
 | `pump_max_run_s` | `600` | Längster Pumpenlauf, s. |
 | `nozzle_1_sensor .. nozzle_6_sensor` | `analog` | `analog` oder `digital`. |
 | `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (Rohwert - Null) x Faktor. |
@@ -107,6 +109,7 @@ Codes der Selbstprüfung (in `selfcheck_codes`; das Urteil ist `ok`, `warn` oder
 |---|---|---|
 | `HDN-S01` | warn | Kein Token. |
 | `HDN-S02` | fail | Sicherer Zustand. |
+| `HDN-M01` | fail | Ein Motor blockiert; Knoten neu starten. |
 | `HDN-F01` | warn | Eine Düse hat einen Fehler. |
 | `HDN-V01` | info | Aufnahme ohne Vakuum. |
 | `HDN-C01` | info | Kalibrierung erlaubt. |
@@ -115,6 +118,7 @@ Codes der Selbstprüfung (in `selfcheck_codes`; das Urteil ist `ok`, `warn` oder
 |---|---|
 | `HEAD-V01` | Vakuum nicht erreicht (Alarm, kein Fehler). |
 | `HEAD-V02` | Gehaltenes Teil verloren; Fehler. |
+| `HEAD-V03` | Teil nicht abgelegt: das Vakuum fiel nicht; Fehler. |
 | `HEAD-S01` | Sensor liest Unmögliches; Fehler. |
 | `HEAD-S02` | Sensor eingefroren; Fehler. |
 | `HEAD-P01` | Pumpe lief zu lang; Fehler. |

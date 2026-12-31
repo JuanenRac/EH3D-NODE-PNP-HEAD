@@ -130,6 +130,7 @@ async function overviewPage() {
 // After every start a head with motors waits until a person says that the nozzles are at the top.
 function parkedCard(machine) {
   const status = el('p', { class: 'hint' });
+  if (machine.motor_fault) return card(t('parked_title'), el('p', { class: 'note bad' }, t('err_motor_fault')));
   if (machine.parked) return card(t('parked_title'), el('p', { class: 'muted' }, t('parked_done')));
   if (session.role !== 'admin') return card(t('parked_title'), el('p', { class: 'note bad' }, t('parked_needed')), el('p', { class: 'note' }, t('read_only')));
   if (machine.stop_latched) return card(t('parked_title'), el('p', { class: 'note bad' }, t('parked_needed')), el('p', { class: 'note bad' }, t('err_safe_state')));
@@ -215,13 +216,16 @@ async function systemPage() {
   const cards = [card(t('log'), pre)];
   if (admin) {
     const confirmText = input('text', '', { placeholder: 'RESET', autocomplete: 'off' });
+    // the node refuses a restart while the head holds a part or moves, unless this is ticked
+    const [forceLabel, force] = check(t('restart_anyway'), false);
+    const forced = () => (force.checked ? '?force=1' : '');
     cards.push(await machineCard());
-    cards.push(updateCard());
-    cards.push(card(t('maintenance'),
+    cards.push(updateCard(forced));
+    cards.push(card(t('maintenance'), forceLabel,
       button(t('set_clock'), run(status, async () => { await api('POST', 'time', { epoch: Math.floor(Date.now() / 1000) }); })),
-      button(t('restart'), run(status, async () => { await api('POST', 'reboot'); return t('restarting'); })),
+      button(t('restart'), run(status, async () => { await api('POST', 'reboot' + forced()); return t('restarting'); })),
       field(t('factory_reset_help'), confirmText),
-      button(t('factory_reset'), run(status, async () => { await api('POST', 'factory-reset', { confirm: confirmText.value }); return t('restarting'); }), 'danger'),
+      button(t('factory_reset'), run(status, async () => { await api('POST', 'factory-reset' + forced(), { confirm: confirmText.value }); return t('restarting'); }), 'danger'),
       status));
   }
   return [el('div', { class: 'grid wide' }, cards)];
@@ -246,7 +250,7 @@ async function machineCard() {
 }
 
 // The firmware update: the signature of the release is sent first, then the image itself.
-function updateCard() {
+function updateCard(forced) {
   const image = el('input', { type: 'file', accept: '.bin' });
   const signature = el('input', { type: 'file', accept: '.sig' });
   const status = el('p', { class: 'hint' });
@@ -260,7 +264,7 @@ function updateCard() {
       if (!image.files[0]) throw new Error('not_firmware');
       if (!signature.files[0]) throw new Error('upload_no_signature');
       await send('ota/signature', signature.files[0]);
-      await send('ota', image.files[0]);
+      await send('ota' + forced(), image.files[0]);
       return t('restarting');
     }), 'primary'), status);
 }
