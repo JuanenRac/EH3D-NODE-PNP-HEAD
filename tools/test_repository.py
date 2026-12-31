@@ -45,5 +45,32 @@ class BaseTests(unittest.TestCase):
             self.assertGreaterEqual(len(re.findall(rf"(?<!\d){total}(?!\d)", text)), 5, name)
 
 
+class NodeClaims(unittest.TestCase):
+    def read(self, name):
+        return (ROOT / name).read_text(encoding="utf-8")
+
+    def test_the_wiring_guides_name_every_pin_that_a_pick_and_place_needs(self):
+        for guide in sorted((ROOT / "docs").glob("WIRING_AND_FLASHING*.md")):
+            text = guide.read_text(encoding="utf-8")
+            for key in ("pin_blow_", "pin_uart_tx", "pin_motor_diag"):
+                self.assertIn(key, text, f"{guide.name}: {key}")
+
+    def test_the_manuals_describe_the_firmware_that_exists(self):
+        for manual in sorted((ROOT / "docs").glob("USER_MANUAL*.md")):
+            text = manual.read_text(encoding="utf-8")
+            for word in ("/api/selftest", "8080", "esptool"):
+                self.assertIn(word, text, f"{manual.name}: {word}")
+
+    def test_a_new_image_is_confirmed_only_with_the_machine_part_running(self):
+        main = self.read("main/app_main.cpp")
+        self.assertIn("image_may_be_confirmed(", main)
+        self.assertIn("parked_box().running", main)
+
+    def test_the_test_script_keeps_the_exit_code_of_a_failure(self):
+        script = self.read("test.bat")
+        self.assertNotIn("|| goto :end", script)
+        self.assertIn("exit /b %CODE%", script)
+
+
 if __name__ == "__main__":
     unittest.main()

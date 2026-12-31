@@ -30,6 +30,13 @@ public:
     std::vector<std::string> requests;  // what arrives next on the machine port
     std::vector<std::string> answers;   // what went back
     std::uint32_t source = 0xC0A80001u;
+    double forced_kpa[kMaxNozzles] = {-1, -1, -1, -1, -1, -1};  // a sensor that reads this whatever the pump and the valve do (below 0: it follows them)
+    int diag_pin = -1;                  // the pin of the stall warning that rises once a motor has taken diag_after steps
+    long diag_after = 0;
+    int held = 0;                       // what the node keeps through a restart: 0 nothing, 1 the safe state, 2 the physical stop
+
+    int load_held() { return held; }
+    void save_held(int code) { held = code; }
 
     std::uint32_t now_ms() const override { return now_; }
     void sleep_ms(std::uint32_t ms) override { now_ += ms; }
@@ -50,13 +57,16 @@ public:
             const MachinePins& p = setup_.pins;
             if (p.nozzle[i].sensor != pin) continue;
             const bool pulling = p.pump >= 0 && outputs[p.pump] && p.nozzle[i].valve >= 0 && outputs[p.nozzle[i].valve];
-            const double kpa = pulling ? (part[i] ? 70.0 : 12.0) : 0.0;
+            const double kpa = forced_kpa[i] >= 0 ? forced_kpa[i] : (pulling ? (part[i] ? 70.0 : 12.0) : 0.0);
             // a real line is never still (a reading that never changes would be judged a dead sensor): a little noise that changes with the time
             return kpa / setup_.head.pressure_scale + setup_.head.pressure_zero + static_cast<double>((now_ / 10u) % 3u);
         }
         return 0.0;
     }
-    void pulse_steps(int step_pin, int, bool forward, long count) override { position[step_pin] += forward ? count : -count; }
+    void pulse_steps(int step_pin, int, bool forward, long count) override {
+        position[step_pin] += forward ? count : -count;
+        if (diag_pin >= 0 && (position[step_pin] >= diag_after || position[step_pin] <= -diag_after)) inputs[diag_pin] = true;
+    }
     void uart_begin(int, int) override {}
     void uart_write(const std::uint8_t* data, std::size_t length) override { uart.insert(uart.end(), data, data + length); }
     void serve(const std::function<std::string(const std::string&, std::uint32_t)>& answer) override {
