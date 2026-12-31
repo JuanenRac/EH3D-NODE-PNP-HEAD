@@ -19,7 +19,7 @@ In the panel, System page, card "Machine" (administrators; `PUT /api/v1/config` 
 
 All pins default to none. Pins of the flash, the PSRAM, USB, the cable chip of `s3-eth` and the boot pins are refused, and so is a pin named twice. An order for hardware that is not wired is refused (`not_wired`, `no_motor`); a stall on the diagnostic line releases the motors until a restart (`motor_fault`). The stop button, the generic actuators and the line of the lifted nozzles use their keys of `head.cfg.example`. At reset every pin floats: the drivers need their own pull resistors.
 
-Not there yet: homing, the rack and the nozzle changer, the check at the start.
+Not there yet: homing, the rack and the nozzle changer. The check of the head (`POST /api/selftest`, see `CONTRACT.md`) is answered on the machine port and needs the whole vacuum of every nozzle wired; it runs only when it is asked for, never by itself at the start.
 
 ## What the panel has
 
