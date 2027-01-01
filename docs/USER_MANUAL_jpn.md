@@ -55,7 +55,7 @@ ctest --test-dir build/host --output-on-failure
 | `POST /api/z?n=N&mm=H` | 高さ H へ移動。 |
 | `POST /api/rotate?n=N&deg=D` | 角度 D へ回転。十分な高さのみ。 |
 | `POST /api/light?up=P&down=Q` | 照明（パーセント）。 |
-| `POST /api/stop` | すべての移動を停止。真空は維持。 |
+| `POST /api/stop` | すべての移動を停止し、アクチュエータを切る。真空は維持。 |
 | `POST /api/ack[?n=N]` | ノズルの故障を解除。`n` なしは安全状態を解除。 |
 | `POST /api/vacuum/calibrate?n=N&kind=zero\|scale[&kpa=K]` | アナログセンサーのゼロまたは傾き。 |
 | `POST /api/xy?moving=1\|0` | 機械が XY 移動を要求、または停止を報告。 |

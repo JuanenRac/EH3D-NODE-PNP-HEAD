@@ -25,9 +25,11 @@ struct TlsStatus {
 };
 TlsStatus tls_status();
 
-// Restarts the node after `delay_ms` (the answer that caused it has time to leave).
+// Restarts the node after `delay_ms` (the answer that caused it has time to leave). While the machine part is busy (a held part, a move, the pump) it is put off, for two minutes at most.
 void restart_after(unsigned delay_ms);
-// The same, but put off while the machine part is busy (a held part, a move, the pump).
+// The same, with no limit to the wait.
 void restart_when_idle(unsigned delay_ms);
+// Without looking at the machine: for a person who asked for it all the same.
+void restart_at_once(unsigned delay_ms);
 
 }  // namespace eh3d::web

@@ -58,6 +58,7 @@ public:
 
   std::uint32_t now_ms() const override { return static_cast<std::uint32_t>(esp_timer_get_time() / 1000); }
   void sleep_ms(std::uint32_t ms) override { vTaskDelay(pdMS_TO_TICKS(ms) > 0 ? pdMS_TO_TICKS(ms) : 1); }
+  void alive() override { nodeguard::beat("machine"); }
 
   void setup_output(int pin, bool level_high) override {
     const gpio_num_t gpio = static_cast<gpio_num_t>(pin);
@@ -81,7 +82,7 @@ public:
     channel.speed_mode = LEDC_LOW_SPEED_MODE;
     channel.channel = static_cast<ledc_channel_t>(channels_);
     channel.timer_sel = LEDC_TIMER_0;
-    channel.duty = static_cast<uint32_t>(pct * 1023 / 100);
+    channel.duty = pnp_head::pwm_duty(pct);
     ESP_ERROR_CHECK(ledc_channel_config(&channel));
     pwm_pin_[channels_] = pin;
     pwm_pct_[channels_] = pct;
@@ -99,7 +100,7 @@ public:
     for (int i = 0; i < channels_; ++i) {
       if (pwm_pin_[i] != pin || pwm_pct_[i] == pct) continue;
       const ledc_channel_t channel = static_cast<ledc_channel_t>(i);
-      ledc_set_duty(LEDC_LOW_SPEED_MODE, channel, static_cast<uint32_t>(pct * 1023 / 100));
+      ledc_set_duty(LEDC_LOW_SPEED_MODE, channel, pnp_head::pwm_duty(pct));
       ledc_update_duty(LEDC_LOW_SPEED_MODE, channel);
       pwm_pct_[i] = pct;
     }
@@ -143,11 +144,14 @@ public:
       }
     }
     // what has not been sent yet and goes the other way is taken off, so that the count stays right when a move turns round
+    // under the lock of the step timer: a step taken between the reading and the writing of the count would be sent twice or towards the wrong side
+    portENTER_CRITICAL(&steps_lock_);
     const long left = axis->pending.exchange(0);
     const long total = (axis->forward ? left : -left) + (forward ? count : -count);
     if (total != 0) axis->forward = total > 0;
     gpio_set_level(static_cast<gpio_num_t>(dir_pin), axis->forward ? 1 : 0);
     axis->pending.store(total >= 0 ? total : -total);
+    portEXIT_CRITICAL(&steps_lock_);
   }
 
   void uart_begin(int tx_pin, int baud) override {
@@ -251,12 +255,14 @@ private:
   static void on_timer(void* self) {
     EspBoard& board = *static_cast<EspBoard*>(self);
     bool high[kMaxAxes] = {};
+    portENTER_CRITICAL(&board.steps_lock_);
     for (int i = 0; i < board.axes_; ++i) {
       if (board.axis_[i].pending.load() <= 0) continue;
       board.axis_[i].pending.fetch_sub(1);
       gpio_set_level(static_cast<gpio_num_t>(board.axis_[i].step), 1);
       high[i] = true;
     }
+    portEXIT_CRITICAL(&board.steps_lock_);
     esp_rom_delay_us(2);
     for (int i = 0; i < board.axes_; ++i)
       if (high[i]) gpio_set_level(static_cast<gpio_num_t>(board.axis_[i].step), 0);
@@ -272,6 +278,7 @@ private:
   unsigned adc_ready_ = 0;
   Axis axis_[kMaxAxes];
   std::atomic<int> axes_{0};
+  portMUX_TYPE steps_lock_ = portMUX_INITIALIZER_UNLOCKED;
   esp_timer_handle_t timer_ = nullptr;
 };
 

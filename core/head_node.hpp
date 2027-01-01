@@ -14,7 +14,7 @@
 //   POST /api/z?n=N&mm=H                   moves the nozzle to the height H and answers when it is there
 //   POST /api/rotate?n=N&deg=D             turns the nozzle to the angle D and answers when it is there; only at or above the turning height
 //   POST /api/light?up=P&down=Q            the two lights, in percent (a word that is left out stays as it is)
-//   POST /api/stop                         stops every move; the vacuum is not touched
+//   POST /api/stop                         stops every move and switches the actuators off; the vacuum is not touched
 //   POST /api/parked                       a person confirms that the nozzles are at the top and the rotations at zero; needed after every start when motors are driven
 //   POST /api/ack[?n=N]                    clears the fault of a nozzle whose cause is gone, or (without n) the safe state of the head
 //   POST /api/vacuum/calibrate?n=N&kind=zero|scale[&kpa=K]   sets the zero or the scale of a sensor from its reading; only if the settings allow it and the sensor is analog
@@ -264,6 +264,7 @@ public:
             }
             ++stops_;
             disp_.stop();
+            actuators_off(now);
             const Result stopped = head_.stop();
             if (soon) return {429, error_body("too_many_requests")};
             return finish(stopped, 0);
@@ -291,6 +292,7 @@ public:
         if (r.path == "/api/stop") {
             ++stops_;
             disp_.stop();  // a dispenser that runs is stopped by a stop too (the vacuum is not)
+            actuators_off(io_.now_ms());
             return finish(head_.stop(), 0);
         }
         if (r.path == "/api/actuator") {
@@ -495,6 +497,12 @@ public:
     }
 
 private:
+    /// A stop from the network switches every generic actuator off too; none of them is held off, the server may start it again.
+    void actuators_off(std::uint32_t now) {
+        for (int id = 1; id <= kMaxActuators; ++id)
+            if (acts_.configured(id)) acts_.set(id, 0, now);
+    }
+
     /// Time passing inside a command: the same as step(), and the node goes on listening.
     void wait_for(std::uint32_t ms) {
         waiting_ = true;

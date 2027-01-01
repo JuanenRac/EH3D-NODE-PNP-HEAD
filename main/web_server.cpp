@@ -598,7 +598,8 @@ esp_err_t post_reboot(httpd_req_t* r) {
   if (!require(r, who, true, true)) return ESP_OK;
   if (machine_in_the_way(r)) return send_error(r, 409, "machine_busy");
   ESP_LOGI(kTag, "restart requested by \"%s\"", who.user.c_str());
-  restart_after(1500);
+  if (restart_forced(r)) restart_at_once(1500);
+  else restart_after(1500);
   return send_ok(r);
 }
 
@@ -611,7 +612,8 @@ esp_err_t post_factory_reset(httpd_req_t* r) {
   if (machine_in_the_way(r)) return send_error(r, 409, "machine_busy");
   ESP_LOGW(kTag, "factory reset requested by \"%s\"", who.user.c_str());
   if (!store::factory_reset()) return send_error(r, 500, "storage");
-  restart_after(1500);
+  if (restart_forced(r)) restart_at_once(1500);
+  else restart_after(1500);
   return send_ok(r, true);
 }
 
@@ -730,7 +732,7 @@ esp_err_t post_ota(httpd_req_t* r) {
   if (esp_ota_set_boot_partition(target) != ESP_OK) return send_error(r, 500, "ota_boot");
   image.keep();
   ESP_LOGW(kTag, "firmware %s (%u bytes) installed in %s by \"%s\"; restarting", description.version, static_cast<unsigned>(total), target->label, who.user.c_str());
-  if (restart_forced(r)) restart_after(2000);
+  if (restart_forced(r)) restart_at_once(2000);
   else restart_when_idle(2000);   // the machine may have started working while the image was written
   return send_ok(r, true);
 }
@@ -822,11 +824,18 @@ void register_handlers(httpd_handle_t server, bool redirect_only) {
   }
 }
 
-std::atomic<bool> g_restart_waits{false};   // the restart under way waits for the machine to be idle
+constexpr std::uint32_t kNoWait = 0xFFFFFFFFu;
+constexpr std::uint32_t kLongestWaitMs = 120000;
+std::atomic<std::uint32_t> g_restart_wait_ms{kNoWait};   // how long the restart under way waits for a busy machine (kNoWait: not at all, 0: no limit)
+std::atomic<std::int64_t> g_restart_asked_us{0};
+
+void start_restart_timer(unsigned delay_ms);
 
 void restart_now(void*) {
-  if (g_restart_waits.load() && machine::parked_box().busy.load()) {
-    restart_when_idle(5000);
+  const std::uint32_t longest = g_restart_wait_ms.load();
+  const std::uint32_t waited = static_cast<std::uint32_t>((esp_timer_get_time() - g_restart_asked_us.load()) / 1000);
+  if (longest != kNoWait && pnp_head::restart_must_wait(machine::parked_box().busy.load(), waited, longest)) {
+    start_restart_timer(5000);
     return;
   }
   network::disconnect_before_restart();
@@ -850,15 +859,17 @@ void start_restart_timer(unsigned delay_ms) {
 }
 }  // namespace
 
-void restart_after(unsigned delay_ms) {
-  g_restart_waits = false;
+namespace {
+void arm_restart(unsigned delay_ms, std::uint32_t longest_ms) {
+  g_restart_wait_ms = longest_ms;
+  g_restart_asked_us = esp_timer_get_time();
   start_restart_timer(delay_ms);
 }
+}  // namespace
 
-void restart_when_idle(unsigned delay_ms) {
-  g_restart_waits = true;
-  start_restart_timer(delay_ms);
-}
+void restart_after(unsigned delay_ms) { arm_restart(delay_ms, kLongestWaitMs); }
+void restart_when_idle(unsigned delay_ms) { arm_restart(delay_ms, 0); }
+void restart_at_once(unsigned delay_ms) { arm_restart(delay_ms, kNoWait); }
 
 TlsStatus tls_status() {
   TlsStatus s;

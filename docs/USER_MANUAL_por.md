@@ -55,7 +55,7 @@ Estes pedidos são respondidos pela parte da máquina do firmware na porta `8080
 | `POST /api/z?n=N&mm=H` | Ir para a altura H. |
 | `POST /api/rotate?n=N&deg=D` | Rodar para o ângulo D, só em cima. |
 | `POST /api/light?up=P&down=Q` | Luzes em percentagem. |
-| `POST /api/stop` | Para todos os movimentos; o vácuo mantém-se. |
+| `POST /api/stop` | Para todos os movimentos e desliga os atuadores; o vácuo mantém-se. |
 | `POST /api/ack[?n=N]` | Limpa a falha de um bocal ou, sem `n`, o estado seguro. |
 | `POST /api/vacuum/calibrate?n=N&kind=zero\|scale[&kpa=K]` | Zero ou escala de um sensor analógico. |
 | `POST /api/xy?moving=1\|0` | A máquina pede para mover em X e Y, ou diz que parou. |

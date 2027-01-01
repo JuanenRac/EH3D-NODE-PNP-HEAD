@@ -300,6 +300,27 @@ TEST(a_confirmation_the_machine_did_not_take_is_never_carried_out_later) {
     CHECK(!rig.board.outputs[43]);
 }
 
+TEST(a_long_order_tells_the_watchdog_that_the_task_of_the_machine_is_alive) {
+    Rig rig(kWired);
+    rig.confirm();
+    const int before = rig.board.alive_calls;
+    rig.ask("POST /api/selftest");
+    CHECK(rig.board.alive_calls > before + 1);
+}
+
+TEST(a_full_duty_keeps_a_pwm_output_always_on) {
+    CHECK(pwm_duty(0) == 0u);
+    CHECK(pwm_duty(50) == 512u);
+    CHECK(pwm_duty(100) == 1024u);
+}
+
+TEST(a_restart_waits_for_a_busy_machine_up_to_a_limit) {
+    CHECK(!restart_must_wait(false, 0, 120000));
+    CHECK(restart_must_wait(true, 1000, 120000));
+    CHECK(!restart_must_wait(true, 120000, 120000));  // a task that hangs must not put a restart off for ever
+    CHECK(restart_must_wait(true, 3600000, 0));
+}
+
 TEST(a_silent_server_switches_off_what_runs) {
     Rig rig(kWired);
     rig.ask("POST /api/light?up=80");

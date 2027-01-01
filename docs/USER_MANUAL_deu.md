@@ -55,7 +55,7 @@ Diese Anfragen beantwortet der Maschinenteil der Firmware auf Port `8080` (ebens
 | `POST /api/z?n=N&mm=H` | Auf Höhe H fahren. |
 | `POST /api/rotate?n=N&deg=D` | Auf Winkel D drehen, nur hoch genug. |
 | `POST /api/light?up=P&down=Q` | Lichter in Prozent. |
-| `POST /api/stop` | Jede Bewegung stoppen; Vakuum bleibt. |
+| `POST /api/stop` | Jede Bewegung stoppen und die Aktoren ausschalten; Vakuum bleibt. |
 | `POST /api/ack[?n=N]` | Düsenfehler löschen, ohne `n` den sicheren Zustand. |
 | `POST /api/vacuum/calibrate?n=N&kind=zero\|scale[&kpa=K]` | Nullpunkt oder Steigung eines Analogsensors. |
 | `POST /api/xy?moving=1\|0` | Maschine bittet um X/Y-Fahrt oder meldet Stillstand. |

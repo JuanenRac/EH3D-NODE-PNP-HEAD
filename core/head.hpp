@@ -424,7 +424,11 @@ public:
         watch(now);
         for (int i = 0; i < cfg_.nozzles; ++i) step_nozzle(nozzles_[static_cast<std::size_t>(i)], i, now, dt_ms, raw[i]);
         update_pump();
-        if (pump_) pump_run_ms_ += dt_ms; else pump_run_ms_ = 0;
+        // the limit of the pump is a limit in time: a turn of a board takes longer than the step it hands over, so the clock is read too
+        const std::uint32_t passed = ticked_ && now - last_tick_ > dt_ms ? now - last_tick_ : dt_ms;
+        ticked_ = true;
+        last_tick_ = now;
+        if (pump_) pump_run_ms_ += pump_run_ms_ > 0 ? passed : dt_ms; else pump_run_ms_ = 0;
         if (pump_ && pump_run_ms_ > static_cast<std::uint32_t>(cfg_.pump_max_run_s) * 1000u) {
             for (Nozzle& z : nozzles_) if (z.valve) raise(z, Fault::PumpOverrun, now);
             update_pump();
@@ -593,6 +597,8 @@ private:
     std::vector<Nozzle> nozzles_;
     bool pump_ = false;
     std::uint32_t pump_run_ms_ = 0;
+    std::uint32_t last_tick_ = 0;
+    bool ticked_ = false;
     bool safe_ = false;
     std::string safe_reason_ = "none";
     bool watching_ = false;

@@ -55,7 +55,7 @@ ctest --test-dir build/host --output-on-failure
 | `POST /api/z?n=N&mm=H` | 移到高度 H。 |
 | `POST /api/rotate?n=N&deg=D` | 转到角度 D，仅限足够高处。 |
 | `POST /api/light?up=P&down=Q` | 灯光百分比。 |
-| `POST /api/stop` | 停止全部运动；真空保持。 |
+| `POST /api/stop` | 停止全部运动并关闭执行器；真空保持。 |
 | `POST /api/ack[?n=N]` | 清除吸嘴故障；不带 `n` 时解除安全状态。 |
 | `POST /api/vacuum/calibrate?n=N&kind=zero\|scale[&kpa=K]` | 模拟传感器的零点或比例。 |
 | `POST /api/xy?moving=1\|0` | 机器申请 XY 移动或报告已停。 |
