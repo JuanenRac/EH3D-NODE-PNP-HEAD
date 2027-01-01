@@ -55,7 +55,7 @@ A queste richieste risponde la parte macchina del firmware sulla porta `8080` (e
 | `POST /api/z?n=N&mm=H` | Andare all'altezza H. |
 | `POST /api/rotate?n=N&deg=D` | Ruotare all'angolo D, solo in alto. |
 | `POST /api/light?up=P&down=Q` | Luci in percentuale. |
-| `POST /api/stop` | Ferma ogni movimento; il vuoto resta. |
+| `POST /api/stop` | Ferma ogni movimento e spegne gli attuatori; il vuoto resta. |
 | `POST /api/ack[?n=N]` | Cancella il guasto di un ugello o, senza `n`, lo stato sicuro. |
 | `POST /api/vacuum/calibrate?n=N&kind=zero\|scale[&kpa=K]` | Zero o scala di un sensore analogico. |
 | `POST /api/xy?moving=1\|0` | La macchina chiede di muoversi in X e Y, o dice di essersi fermata. |

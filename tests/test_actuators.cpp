@@ -131,6 +131,16 @@ TEST(the_safe_state_switches_every_actuator_off_and_refuses_to_start_one) {
     CHECK(r.node.actuators().set(1, 100, r.node.now_ms()).ok);
 }
 
+TEST(a_network_stop_switches_the_actuators_off_with_and_without_the_token) {
+    Rig r(with_actuators());
+    CHECK(r.node.actuators().set(1, 100, r.node.now_ms()).ok && r.node.actuators().set(2, 80, r.node.now_ms()).ok);
+    CHECK(r.node.handle("POST /api/stop HTTP/1.1", "tok").status == 200);
+    CHECK(!r.node.actuators().on(1) && !r.node.actuators().on(2));
+    CHECK(r.node.actuators().set(1, 100, r.node.now_ms()).ok);  // it is not latched: the server may start it again
+    r.node.handle("POST /api/stop HTTP/1.1", "");
+    CHECK(!r.node.actuators().on(1));
+}
+
 TEST(an_actuator_that_stays_on_too_long_is_switched_off_by_the_node_itself) {
     Settings s = with_actuators();
     s.link_lost_ms = 600000;

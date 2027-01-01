@@ -8,6 +8,7 @@
  * users. The machine part (main/machine_board.cpp, core/head_machine.hpp) is off until the settings switch it on; no pin is named at the start. Nothing here has run on a board.
  */
 #include <cstdint>
+#include <cstdio>
 extern "C" {
 #include "driver/gpio.h"
 #include "esp_app_desc.h"
@@ -40,8 +41,9 @@ void setup_reminder_task(void*) {
   for (;;) {
     if (!eh3d::store::users_empty()) vTaskDelete(nullptr);
     const eh3d::network::Status n = eh3d::network::status();
-    ESP_LOGW(kTag, "SETUP: this node has no user yet. Join the Wi-Fi \"%s\", open http://192.168.4.1/ and enter the setup code %s", n.ap_ssid.empty() ? "EH3D-SETUP-..." : n.ap_ssid.c_str(),
-             eh3d::store::setup_code().c_str());
+    // printed, not logged: the log is kept for the panel, where an account that only looks could read the code
+    std::printf("SETUP: this node has no user yet. Join the Wi-Fi \"%s\", open http://192.168.4.1/ and enter the setup code %s\n", n.ap_ssid.empty() ? "EH3D-SETUP-..." : n.ap_ssid.c_str(),
+                eh3d::store::setup_code().c_str());
     vTaskDelay(pdMS_TO_TICKS(15000));
   }
 }

@@ -18,14 +18,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-C%2B%2B17%20%2B%20Python-blue.svg" alt="C++17 and Python">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-233-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-239-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.1.0-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**Ehrlichkeitscheck - was heute tatsächlich läuft:** ein Knoten, der in der Simulation funktioniert: echte, getestete Logik, mit einer Panel-Firmware, die gebaut wird, aber noch nie auf einer Platine lief, und ohne Hardware. Die Regeln des Knotens laufen auf einem Rechner gegen einen Simulator (233 Tests bestehen), aber nichts davon wurde geflasht oder mit einer Pumpe, einem Ventil, einem Drucksensor oder einer Achse verbunden.
+**Ehrlichkeitscheck - was heute tatsächlich läuft:** ein Knoten, der in der Simulation funktioniert: echte, getestete Logik, mit einer Panel-Firmware, die gebaut wird, aber noch nie auf einer Platine lief, und ohne Hardware. Die Regeln des Knotens laufen auf einem Rechner gegen einen Simulator (239 Tests bestehen), aber nichts davon wurde geflasht oder mit einer Pumpe, einem Ventil, einem Drucksensor oder einer Achse verbunden.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Version | `0.1.0` |
 | Reifegrad | Gerüst |
-| Tests | 233 |
+| Tests | 239 |
 | Technologie-Stack | C++17 (host tests), Python 3.10+ |
 | Auf echter Hardware | Noch nicht auf Hardware ausgeführt |
 
@@ -51,7 +51,7 @@ Jede Zeile ist ein Teil dieses Repositorys, und die Ampel sagt, wie weit er heut
 
 | Bereich | Stand | Was das hier bedeutet |
 |---|---|---|
-| Logik und Simulator | 🟡 | Die Regeln des Knotens laufen gegen einen Simulator mit festem Seed; 233 Tests bestehen auf einem Rechner. |
+| Logik und Simulator | 🟡 | Die Regeln des Knotens laufen gegen einen Simulator mit festem Seed; 239 Tests bestehen auf einem Rechner. |
 | Netzwerkvertrag | 🟡 | Die Worte des Knotens stehen in docs/CONTRACT.md und ein Test schlägt fehl, wenn Seite und Antworten abweichen; das Plugin des Servers nutzt diesen Knoten noch nicht. |
 | Firmware | 🟠 | Die Firmware (Web-Panel, Netzwerk, WLAN-Einrichtung über USB, signierte Aktualisierung und der Maschinenteil, der bis zum Einschalten aus ist) wird für den ESP32-S3 gebaut und lief nie auf einer Platine. |
 | Echte Hardware | 🔴 | Auf einer Pumpe, einem Ventil, einem Drucksensor oder einer Achse ist noch nichts gelaufen. |
@@ -94,7 +94,7 @@ POST /api/nozzle/blow?n=N                a puff alone (not while a part is held)
 POST /api/z?n=N&mm=H                     move the nozzle to the height H
 POST /api/rotate?n=N&deg=D               turn the nozzle (only high enough)
 POST /api/light?up=P&down=Q              the two lights, in percent
-POST /api/stop                           stop every move (the vacuum is not touched)
+POST /api/stop                           stop every move, actuators off (the vacuum is not touched)
 POST /api/ack[?n=N]                      clear a fault that is gone (or the safe state, without n)
 POST /api/vacuum/calibrate?n=N&kind=zero|scale[&kpa=K]   if the settings allow it
 POST /api/xy?moving=1|0                    the machine asks to move in X and Y (only with every nozzle raised) or says it stopped
@@ -120,7 +120,7 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🧪 Tests
 
-233 Tests: C++-Tests auf dem Rechner mit festem Seed (sie lassen den Simulator und die Netzwerkworte laufen und vergleichen die Vertragsseite mit den Antworten) und Python-Tests des Repositorys. Die CI führt die C++-Tests auch mit AddressSanitizer und UBSan aus.
+239 Tests: C++-Tests auf dem Rechner mit festem Seed (sie lassen den Simulator und die Netzwerkworte laufen und vergleichen die Vertragsseite mit den Antworten) und Python-Tests des Repositorys. Die CI führt die C++-Tests auch mit AddressSanitizer und UBSan aus.
 
 ## 🏗️ Build und Veröffentlichung
 

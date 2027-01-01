@@ -18,14 +18,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-C%2B%2B17%20%2B%20Python-blue.svg" alt="C++17 and Python">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-233-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-239-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.1.0-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**正直さの確認 - 今日実際に動くもの：** シミュレーションで動作するノードです。ロジックは実物でテスト済みですが、パネル用ファームウェアはビルドできますが、基板で実行したことはなく、ハードウェアもありません。ノードの規則はコンピュータ上でシミュレータに対して動作します（233 件のテストが成功）が、ここにあるものは書き込まれたことも、ポンプ、バルブ、圧力センサー、軸に接続されたこともありません。
+**正直さの確認 - 今日実際に動くもの：** シミュレーションで動作するノードです。ロジックは実物でテスト済みですが、パネル用ファームウェアはビルドできますが、基板で実行したことはなく、ハードウェアもありません。ノードの規則はコンピュータ上でシミュレータに対して動作します（239 件のテストが成功）が、ここにあるものは書き込まれたことも、ポンプ、バルブ、圧力センサー、軸に接続されたこともありません。
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | バージョン | `0.1.0` |
 | 成熟度 | 足場 |
-| テスト | 233 |
+| テスト | 239 |
 | 技術スタック | C++17 (host tests), Python 3.10+ |
 | 実機での動作 | まだハードウェアでは実行していません |
 
@@ -51,7 +51,7 @@ GPL-3.0-or-later - see LICENSE
 
 | 領域 | 状態 | ここでの意味 |
 |---|---|---|
-| ロジックとシミュレータ | 🟡 | ノードの規則は固定シードのシミュレータに対して動作し、233 件のテストがコンピュータ上で成功します。 |
+| ロジックとシミュレータ | 🟡 | ノードの規則は固定シードのシミュレータに対して動作し、239 件のテストがコンピュータ上で成功します。 |
 | ネットワーク契約 | 🟡 | ノードの語は docs/CONTRACT.md に書かれており、ページと応答が異なるとテストが失敗します。サーバーのプラグインはまだこのノードを使っていません。 |
 | ファームウェア | 🟠 | ファームウェア（Webパネル、ネットワーク、USB経由のWi-Fi設定、署名付き更新、有効にするまで停止しているマシン部分）はESP32-S3向けにビルドできますが、基板で実行したことはありません。 |
 | 実機ハードウェア | 🔴 | ポンプ、バルブ、圧力センサー、軸では何も動いていません。 |
@@ -94,7 +94,7 @@ POST /api/nozzle/blow?n=N                a puff alone (not while a part is held)
 POST /api/z?n=N&mm=H                     move the nozzle to the height H
 POST /api/rotate?n=N&deg=D               turn the nozzle (only high enough)
 POST /api/light?up=P&down=Q              the two lights, in percent
-POST /api/stop                           stop every move (the vacuum is not touched)
+POST /api/stop                           stop every move, actuators off (the vacuum is not touched)
 POST /api/ack[?n=N]                      clear a fault that is gone (or the safe state, without n)
 POST /api/vacuum/calibrate?n=N&kind=zero|scale[&kpa=K]   if the settings allow it
 POST /api/xy?moving=1|0                    the machine asks to move in X and Y (only with every nozzle raised) or says it stopped
@@ -120,7 +120,7 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🧪 テスト
 
-233 件のテスト：固定シードの C++ ホストテスト（シミュレータとネットワークの語を動かし、契約ページと応答を比較）と、リポジトリの Python テストです。CI は C++ テストを AddressSanitizer と UBSan でも実行します。
+239 件のテスト：固定シードの C++ ホストテスト（シミュレータとネットワークの語を動かし、契約ページと応答を比較）と、リポジトリの Python テストです。CI は C++ テストを AddressSanitizer と UBSan でも実行します。
 
 ## 🏗️ ビルドとリリース
 

@@ -18,14 +18,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-C%2B%2B17%20%2B%20Python-blue.svg" alt="C++17 and Python">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-233-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-239-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.1.0-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**Comprobación de honestidad - lo que se ejecuta hoy:** un nodo que funciona en simulación: lógica real y probada, con un firmware de panel que se compila pero nunca se ha ejecutado en una placa, y sin hardware. Las reglas del nodo se ejecutan en un ordenador contra un simulador (pasan 233 pruebas), pero nada de esto se ha flasheado ni conectado a una bomba, una válvula, un sensor de presión o un eje.
+**Comprobación de honestidad - lo que se ejecuta hoy:** un nodo que funciona en simulación: lógica real y probada, con un firmware de panel que se compila pero nunca se ha ejecutado en una placa, y sin hardware. Las reglas del nodo se ejecutan en un ordenador contra un simulador (pasan 239 pruebas), pero nada de esto se ha flasheado ni conectado a una bomba, una válvula, un sensor de presión o un eje.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Versión | `0.1.0` |
 | Madurez | Andamiaje |
-| Pruebas | 233 |
+| Pruebas | 239 |
 | Pila tecnológica | C++17 (host tests), Python 3.10+ |
 | En hardware real | Aún no se ha ejecutado en hardware |
 
@@ -51,7 +51,7 @@ Cada línea es una parte de este repositorio y la luz dice hasta dónde llega ho
 
 | Área | Estado | Qué significa aquí |
 |---|---|---|
-| Lógica y simulador | 🟡 | Las reglas del nodo se ejecutan contra un simulador con semilla fija; pasan 233 pruebas en un ordenador. |
+| Lógica y simulador | 🟡 | Las reglas del nodo se ejecutan contra un simulador con semilla fija; pasan 239 pruebas en un ordenador. |
 | Contrato de red | 🟡 | Las palabras del nodo están en docs/CONTRACT.md y una prueba falla si la página y las respuestas difieren; el plugin del servidor todavía no usa este nodo. |
 | Firmware | 🟠 | El firmware (panel web, red, configuración Wi-Fi por USB, actualización firmada y la parte de máquina, apagada hasta que se enciende) compila para el ESP32-S3 y nunca se ha ejecutado en una placa. |
 | Hardware real | 🔴 | Nada se ha ejecutado en una bomba, una válvula, un sensor de presión o un eje. |
@@ -94,7 +94,7 @@ POST /api/nozzle/blow?n=N                a puff alone (not while a part is held)
 POST /api/z?n=N&mm=H                     move the nozzle to the height H
 POST /api/rotate?n=N&deg=D               turn the nozzle (only high enough)
 POST /api/light?up=P&down=Q              the two lights, in percent
-POST /api/stop                           stop every move (the vacuum is not touched)
+POST /api/stop                           stop every move, actuators off (the vacuum is not touched)
 POST /api/ack[?n=N]                      clear a fault that is gone (or the safe state, without n)
 POST /api/vacuum/calibrate?n=N&kind=zero|scale[&kpa=K]   if the settings allow it
 POST /api/xy?moving=1|0                    the machine asks to move in X and Y (only with every nozzle raised) or says it stopped
@@ -120,7 +120,7 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🧪 Pruebas
 
-233 pruebas: pruebas de C++ en el ordenador con semilla fija (ejecutan el simulador y las palabras de la red y comparan la página del contrato con las respuestas) y pruebas de Python del repositorio. La CI también ejecuta las de C++ con AddressSanitizer y UBSan.
+239 pruebas: pruebas de C++ en el ordenador con semilla fija (ejecutan el simulador y las palabras de la red y comparan la página del contrato con las respuestas) y pruebas de Python del repositorio. La CI también ejecuta las de C++ con AddressSanitizer y UBSan.
 
 ## 🏗️ Compilación y publicación
 

@@ -35,6 +35,9 @@ public:
     long diag_after = 0;
     int held = 0;                       // what the node keeps through a restart: 0 nothing, 1 the safe state, 2 the physical stop
 
+    int alive_calls = 0;                // how often a waiting order told the watchdog that the task is there
+    void alive() override { ++alive_calls; }
+
     int load_held() override { return held; }
     void save_held(int code) override { held = code; }
     std::string calibration;            // the calibrations of the sensors that the node keeps through a restart

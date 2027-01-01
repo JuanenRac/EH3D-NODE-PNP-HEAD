@@ -55,7 +55,7 @@ The machine part of the firmware answers these requests on port `8080` (and the 
 | `POST /api/z?n=N&mm=H` | Move to height H. |
 | `POST /api/rotate?n=N&deg=D` | Turn to angle D, only high enough. |
 | `POST /api/light?up=P&down=Q` | Lights in percent. |
-| `POST /api/stop` | Stop every move; the vacuum stays. |
+| `POST /api/stop` | Stop every move and switch the actuators off; the vacuum stays. |
 | `POST /api/ack[?n=N]` | Clear a nozzle fault, or without `n` the safe state. |
 | `POST /api/vacuum/calibrate?n=N&kind=zero\|scale[&kpa=K]` | Zero or scale of an analog sensor. |
 | `POST /api/xy?moving=1\|0` | The machine asks to move in X and Y, or says it stopped. |

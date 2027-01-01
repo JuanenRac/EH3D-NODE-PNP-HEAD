@@ -183,6 +183,23 @@ TEST(a_pump_that_runs_too_long_is_stopped_and_the_nozzles_that_used_it_hold_a_fa
     CHECK(r.z(2).phase == Phase::Idle);  // the other nozzle never used it
 }
 
+TEST(the_limit_of_the_pump_is_counted_in_time_that_passed_not_in_turns) {
+    Settings s = base();
+    s.pump_max_run_s = 5;
+    Rig r(s);
+    go_low(r);
+    r.plant.part[0] = true;
+    CHECK(r.post("/api/nozzle/pick?n=1").status == 200);
+    double raw[6] = {};
+    for (int i = 0; i < 8; ++i) {  // each turn takes a second, but the head is only told of 10 ms
+        r.keep_alive();
+        r.plant.wait(1000);
+        r.plant.read_raw(raw, r.s.nozzles);
+        r.head().tick(r.plant.now_ms(), 10, raw);
+    }
+    CHECK(r.z().fault == Fault::PumpOverrun);
+}
+
 TEST(a_sensor_that_does_not_change_while_a_valve_is_open_is_a_dead_sensor) {
     Rig r(base());
     go_low(r);

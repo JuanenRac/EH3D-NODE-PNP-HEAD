@@ -66,6 +66,11 @@ class NodeClaims(unittest.TestCase):
         self.assertIn("image_may_be_confirmed(", main)
         self.assertIn("parked_box().running", main)
 
+    def test_the_setup_code_is_never_written_to_the_log_the_panel_shows(self):
+        main = self.read("main/app_main.cpp")
+        self.assertIn("setup_code()", main)
+        self.assertNotRegex(main, r"ESP_LOG\w\([^;]*setup_code\(\)")
+
     def test_the_test_script_keeps_the_exit_code_of_a_failure(self):
         script = self.read("test.bat")
         self.assertNotIn("|| goto :end", script)

@@ -233,7 +233,18 @@ public:
     /// The text of the calibrations of the sensors, kept through a restart ("" when there is none). A board that keeps nothing loses them at a restart.
     virtual std::string load_calibration() { return std::string(); }
     virtual void save_calibration(const std::string&) {}
+    /// Called while a long order makes the task of the machine wait, so that a watchdog of the board does not take it for a task that hangs.
+    virtual void alive() {}
 };
+
+/// The duty of a 10-bit PWM for a percentage: 100 % is 1024, the output always on (1023 leaves a short low pulse in every period).
+inline std::uint32_t pwm_duty(int pct) {
+    if (pct <= 0) return 0;
+    return pct >= 100 ? 1024u : static_cast<std::uint32_t>(pct) * 1024u / 100u;
+}
+
+/// Whether a restart still has to wait: the machine part is busy (a held part, a move, the pump) and the longest wait is not over (0: no limit).
+inline bool restart_must_wait(bool busy, std::uint32_t waited_ms, std::uint32_t longest_ms) { return busy && (longest_ms == 0 || waited_ms < longest_ms); }
 
 /// What another task (the web panel) may see of the parked nozzles, and how it asks to confirm them. Only the task of the machine touches the head.
 struct ParkedBox {
@@ -366,6 +377,7 @@ public:
     std::uint32_t now_ms() const override { return board_.now_ms(); }
     void wait(std::uint32_t ms) override {
         apply();  // what the last tick decided reaches the pins before the time passes
+        board_.alive();  // a long order waits inside one turn of the task
         board_.sleep_ms(ms);
     }
     void listen() override { serve_pending(); }

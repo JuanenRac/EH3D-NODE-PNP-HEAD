@@ -71,6 +71,10 @@ TEST(an_output_that_follows_is_ok_and_one_that_does_not_is_switched_off_and_held
     CHECK(std::string(bank.drive(10, 100).why) == "output_fault" && port.level[10] == 0);   // held: only 0 is accepted
     port.follow_as[10] = 0;
     CHECK(bank.drive(10, 0).ok);
+    port.follow_as[10] = 100;  // stuck on: every turn reads it again, and it is still one fault
+    CHECK(!bank.drive(10, 0).ok && !bank.drive(10, 0).ok);
+    CHECK(bank.faults() == 1);
+    CHECK(std::string(status_text(429)) == "Too Many Requests");
     port.follow_as.clear();
     bank.release(10);
     CHECK(!bank.held(10) && bank.drive(10, 100).ok && port.level[10] == 100);

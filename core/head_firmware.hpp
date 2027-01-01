@@ -63,8 +63,10 @@ public:
         const int off = r.seen > level_pct ? r.seen - level_pct : level_pct - r.seen;
         if (off > tolerance_) {
             port_.write(pin, 0);
-            if (!held(pin)) faulty_.push_back(pin);
-            ++faults_;
+            if (!held(pin)) {  // an output that is already held is not a new fault at every turn
+                faulty_.push_back(pin);
+                ++faults_;
+            }
             r.why = "no_follow";
             return r;
         }
@@ -186,6 +188,8 @@ inline const char* status_text(int status) {
         case 405: return "Method Not Allowed";
         case 409: return "Conflict";
         case 413: return "Payload Too Large";
+        case 429: return "Too Many Requests";
+        case 503: return "Service Unavailable";
         default: return "Error";
     }
 }

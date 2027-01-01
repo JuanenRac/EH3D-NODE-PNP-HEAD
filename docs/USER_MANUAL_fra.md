@@ -55,7 +55,7 @@ La partie machine du micrologiciel répond à ces requêtes sur le port `8080` (
 | `POST /api/z?n=N&mm=H` | Aller à la hauteur H. |
 | `POST /api/rotate?n=N&deg=D` | Tourner à l'angle D, assez haut seulement. |
 | `POST /api/light?up=P&down=Q` | Lumières en pourcent. |
-| `POST /api/stop` | Arrête tout mouvement ; le vide reste. |
+| `POST /api/stop` | Arrête tout mouvement et coupe les actionneurs ; le vide reste. |
 | `POST /api/ack[?n=N]` | Efface le défaut d'une buse ou, sans `n`, l'état sûr. |
 | `POST /api/vacuum/calibrate?n=N&kind=zero\|scale[&kpa=K]` | Zéro ou échelle d'un capteur analogique. |
 | `POST /api/xy?moving=1\|0` | La machine demande à bouger en X et Y, ou dit s'être arrêtée. |

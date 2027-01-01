@@ -4,8 +4,23 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- **`POST /api/stop` switches the generic actuators off**, with and without the token. They are not latched: the server may start them again.
+
+### Security
+
+- **The setup code is printed on the USB console only:** the reminder of a node with no user was written to the log, which the panel shows to accounts that only look.
+
 ### Fixed
 
+- A restart the node starts by itself (first set-up, Improv, its own watchdog, the panel) is put off while the head holds a part, moves or runs the pump, for two minutes at most; `?force=1` restarts at once.
+- A long order (a pick, a self-check) no longer lets the watchdog of the node take the task of the machine for one that hangs.
+- A full duty of 100 % keeps a PWM output always on instead of leaving a short low pulse in every period.
+- The longest run of the pump is counted in time that passed, not in turns of the task, which take longer on a board.
+- The count of steps not yet sent is changed under the lock of the step timer.
+- An output that is held after it did not follow is counted as one fault, not one at every turn.
+- The port of the machine names the answers `429` and `503` instead of `Error`.
 - The status no longer says that X and Y are clear when the machine port would refuse to move (a nozzle with no live height motor, or a motor fault).
 - The calibration of each vacuum sensor is kept through a restart, until `pressure_zero` or `pressure_scale` is changed in the settings.
 - **A restart no longer clears the physical stop or the safe state:** both are kept through it and a person clears them with `POST /api/ack`. Never run on a board.
