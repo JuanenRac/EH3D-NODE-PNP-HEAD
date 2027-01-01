@@ -29,6 +29,7 @@ Always answered, with or without the token. One line of JSON.
 | `light_down` | number | the light of the lower camera, 0 to 100 |
 | `parked` | true or false | false after a start of a head whose motors are driven, until `POST /api/parked`: while false the heights (`z_mm`) are not to be trusted |
 | `motor_fault` | true or false | a motor stalled: the heights are not known (`parked` and `xy_clear` are false) until the node restarts |
+| `output_faults` | number | how many times an output (pump, valve, actuator) did not follow what was written to it since the start; such an output is held off until a restart |
 | `xy_clear` | bool | every nozzle is raised (at or above `z_safe_mm` less `interlock_z_tolerance_mm`, and going to stay there): the machine may move in X and Y. On the machine part a nozzle with no live height motor, or any nozzle after a motor fault, is never counted as raised |
 | `xy_moving` | bool | the machine has the permission to move in X and Y (see `POST /api/xy`) |
 | `xy_blocking` | text | the numbers of the nozzles that are not raised, separated by commas; empty when `xy_clear` |

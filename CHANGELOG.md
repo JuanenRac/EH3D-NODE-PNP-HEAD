@@ -19,6 +19,7 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- **The status says that an output did not follow** (`output_faults`), so that the server can tell; it was only in the log of the node. Not built or tried on a board.
 - **A sensor that rests high or falls with the vacuum can be calibrated** (not built or tried on a board): `pressure_zero` takes the whole range of the converter (-4095 to 4095) and `pressure_scale` may be below 0.
 - **`machine.cfg.example`** can be pasted into the machine card of the panel; `head.cfg.example` was over its 4096 bytes and named the port of the panel.
 - Texts that said the machine part was not there are corrected.
