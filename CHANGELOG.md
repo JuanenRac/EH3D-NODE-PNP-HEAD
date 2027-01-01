@@ -11,6 +11,7 @@ All notable changes to this project are documented here.
 ### Changed
 
 - **`POST /api/stop` switches the generic actuators off**, with and without the token. They are not latched: the server may start them again.
+- The workflows use the current releases of the artifact upload, artifact download and build attestation actions, the same ones other repositories of the suite use, so that no step runs on the retired Node 20 runtime.
 
 ### Security
 
