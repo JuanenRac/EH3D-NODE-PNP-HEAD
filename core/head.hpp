@@ -425,7 +425,7 @@ public:
         for (int i = 0; i < cfg_.nozzles; ++i) step_nozzle(nozzles_[static_cast<std::size_t>(i)], i, now, dt_ms, raw[i]);
         update_pump();
         // the limit of the pump is a limit in time: a turn of a board takes longer than the step it hands over, so the clock is read too
-        const std::uint32_t passed = ticked_ && now - last_tick_ > dt_ms ? now - last_tick_ : dt_ms;
+        const std::uint32_t passed = ticked_ && now - last_tick_ > dt_ms && now - last_tick_ < 0x80000000u ? now - last_tick_ : dt_ms;  // not a clock that went back
         ticked_ = true;
         last_tick_ = now;
         if (pump_) pump_run_ms_ += pump_run_ms_ > 0 ? passed : dt_ms; else pump_run_ms_ = 0;
