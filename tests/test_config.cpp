@@ -195,6 +195,30 @@ TEST(the_zero_and_the_scale_are_set_from_the_readings) {
     CHECK(h.calibrate(9, true, 0).why == "bad_nozzle");
 }
 
+TEST(a_sensor_that_rests_high_and_falls_with_the_vacuum_can_be_calibrated) {
+    Settings s;
+    s.calibration_enabled = true;
+    Head h(s);
+    std::uint32_t now = 1000;
+    feed(h, now, 100, 3000.0);                  // open to the air, near the top of the converter
+    CHECK(h.nozzle(1).fault == Fault::SensorFault);   // out of range with the calibration of fabrication
+    CHECK(h.calibrate(1, true, 0).ok);
+    CHECK(h.settings().pressure_zero == 3000.0);
+    feed(h, now, 100, 2995.0);                  // a few counts of noise are not a vacuum
+    CHECK(h.calibrate(1, false, 60.0).why == "bad_reading");
+    feed(h, now, 100, 2400.0);                  // 60 kPa: the signal has fallen 600 counts
+    CHECK(h.calibrate(1, false, 60.0).ok);
+    CHECK(std::fabs(h.settings().pressure_scale + 0.1) < 1e-9);
+    feed(h, now, 100, 2500.0);
+    CHECK(std::fabs(h.nozzle(1).kpa - 50.0) < 1e-6);
+    CHECK(h.ack(1, now).ok && h.nozzle(1).fault == Fault::None);
+    Settings back;
+    CHECK(parse_settings("pressure_zero = 3000\npressure_scale = -0.1\n", back).empty());
+    CHECK(back.pressure_zero == 3000.0 && back.pressure_scale == -0.1);
+    CHECK(!parse_settings("pressure_scale = 0\n", back).empty());
+    CHECK(back.pressure_scale == -0.1);
+}
+
 TEST(a_calibration_is_refused_while_a_valve_is_open) {
     Settings s;
     s.calibration_enabled = true;

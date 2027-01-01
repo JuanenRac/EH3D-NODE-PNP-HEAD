@@ -80,6 +80,18 @@ class RegisterTests(unittest.TestCase):
 
     def test_the_example_settings_file_exists_and_the_settings_are_not_in_the_code_as_secrets(self) -> None:
         self.assertTrue((ROOT / "head.cfg.example").is_file())
+
+    def test_the_example_of_the_machine_part_can_be_pasted_into_the_panel(self):
+        text = (ROOT / "machine.cfg.example").read_text(encoding="utf-8")
+        limit = int(re.search(r"kMaxMachineText = (\d+);", (ROOT / "core" / "head_machine.hpp").read_text(encoding="utf-8")).group(1))
+        self.assertLessEqual(len(text.replace("\n", "\r\n").encode("utf-8")), limit)
+        lines = re.findall(r"(?m)^(?:# )?([a-z][a-z0-9_]*) = (\S+)", text)
+        self.assertNotIn("token", [k for k, _ in lines])
+        self.assertNotIn(("port", "80"), lines)
+        known = (ROOT / "core" / "head_config.hpp").read_text(encoding="utf-8") + (ROOT / "core" / "head_machine.hpp").read_text(encoding="utf-8")
+        for key, _ in lines:
+            stem = re.sub(r"_\d+_", "_", re.sub(r"_\d+$", "_", key))
+            self.assertTrue(any('"%s"' % name in known for name in (key, stem)) or key.startswith("nozzle_"), key)
         for path in (ROOT / "core").glob("*.hpp"):
             text = path.read_text(encoding="utf-8")
             self.assertNotRegex(text, r'token\s*=\s*"[^"]+"', path.name)

@@ -83,7 +83,7 @@ ctest --test-dir build/host --output-on-failure
 | `release_check_ms` | `500` | 放件后真空下降的最长时间；超时吸嘴记为 `HEAD-V03`。 |
 | `pump_max_run_s` | `600` | 泵最长连续运行（秒）。 |
 | `nozzle_1_sensor .. nozzle_6_sensor` | `analog` | `analog` 或 `digital`。 |
-| `pressure_zero / pressure_scale` | `0 / 0.1` | kPa =（原始值 - 零点）x 比例。 |
+| `pressure_zero / pressure_scale` | `0 / 0.1` | kPa =（原始值 - 零点）x 比例。 小于 0 的比例用于信号随真空下降的传感器。 |
 | `calibration_enabled` | `0` | 允许校准。 |
 | `link_lost_ms` | `2000` | 服务器静默多久进入安全状态。 |
 | `ack_min_heartbeats / ack_min_window_ms` | `3 / 3000` | 解除安全状态之前需要的连续状态读取；`0 / 0` 表示不要求。 |

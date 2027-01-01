@@ -83,7 +83,7 @@ In `head.cfg`; a value out of range or an unknown key is reported and the defaul
 | `release_check_ms` | `500` | After a place, the longest the vacuum may take to fall; then the nozzle holds `HEAD-V03`. |
 | `pump_max_run_s` | `600` | Longest pump run, s. |
 | `nozzle_1_sensor .. nozzle_6_sensor` | `analog` | `analog` or `digital`. |
-| `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (raw - zero) x scale. |
+| `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (raw - zero) x scale. A scale below 0 is for a signal that falls with the vacuum. |
 | `calibration_enabled` | `0` | Allow calibration. |
 | `link_lost_ms` | `2000` | Silence of the server before the safe state. |
 | `ack_min_heartbeats / ack_min_window_ms` | `3 / 3000` | Run of status reads needed before the safe state can be cleared; `0 / 0` asks for none. |

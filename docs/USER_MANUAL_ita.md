@@ -83,7 +83,7 @@ In `head.cfg`; un valore fuori intervallo o una chiave ignota è segnalato e res
 | `release_check_ms` | `500` | Dopo il rilascio, il tempo massimo perché il vuoto cada; poi l'ugello ha `HEAD-V03`. |
 | `pump_max_run_s` | `600` | Marcia massima della pompa, s. |
 | `nozzle_1_sensor .. nozzle_6_sensor` | `analog` | `analog` o `digital`. |
-| `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (grezzo - zero) x scala. |
+| `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (grezzo - zero) x scala. Una scala sotto 0 serve per un segnale che scende con il vuoto. |
 | `calibration_enabled` | `0` | Consentire la calibrazione. |
 | `link_lost_ms` | `2000` | Silenzio del server prima dello stato sicuro. |
 | `ack_min_heartbeats / ack_min_window_ms` | `3 / 3000` | Serie di letture dello stato richiesta prima di poter uscire dallo stato sicuro; `0 / 0` non ne richiede. |

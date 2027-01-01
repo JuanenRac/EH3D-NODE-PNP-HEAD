@@ -18,14 +18,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-C%2B%2B17%20%2B%20Python-blue.svg" alt="C++17 and Python">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-242-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-244-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.1.0-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**Verifica di onestà - cosa funziona oggi:** un nodo che funziona in simulazione: logica reale e provata, con un firmware del pannello che si compila ma non ha mai girato su una scheda, e senza hardware. Le regole del nodo girano su un computer contro un simulatore (242 test superati), ma nulla qui è stato scritto su una scheda o collegato a una pompa, una valvola, un sensore di pressione o un asse.
+**Verifica di onestà - cosa funziona oggi:** un nodo che funziona in simulazione: logica reale e provata, con un firmware del pannello che si compila ma non ha mai girato su una scheda, e senza hardware. Le regole del nodo girano su un computer contro un simulatore (244 test superati), ma nulla qui è stato scritto su una scheda o collegato a una pompa, una valvola, un sensore di pressione o un asse.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Versione | `0.1.0` |
 | Maturità | Impalcatura |
-| Test | 242 |
+| Test | 244 |
 | Stack tecnologico | C++17 (host tests), Python 3.10+ |
 | Su hardware reale | Non ancora eseguito su hardware |
 
@@ -51,7 +51,7 @@ Ogni riga è una parte di questo repository e il semaforo dice a che punto è og
 
 | Area | Stato | Cosa significa qui |
 |---|---|---|
-| Logica e simulatore | 🟡 | Le regole del nodo girano contro un simulatore con seme fisso; 242 test superati su un computer. |
+| Logica e simulatore | 🟡 | Le regole del nodo girano contro un simulatore con seme fisso; 244 test superati su un computer. |
 | Contratto di rete | 🟡 | Le parole del nodo sono scritte in docs/CONTRACT.md e un test fallisce quando pagina e risposte differiscono; il plugin del server non usa ancora questo nodo. |
 | Firmware | 🟠 | Il firmware (pannello web, rete, configurazione Wi-Fi via USB, aggiornamento firmato e la parte macchina, spenta finché non la si accende) si compila per l'ESP32-S3 e non ha mai girato su una scheda. |
 | Hardware reale | 🔴 | Nulla è girato su una pompa, una valvola, un sensore di pressione o un asse. |
@@ -120,7 +120,7 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🧪 Test
 
-242 test: test C++ su computer con seme fisso (eseguono il simulatore e le parole della rete e confrontano la pagina del contratto con le risposte) e test Python del repository. La CI esegue i test C++ anche con AddressSanitizer e UBSan.
+244 test: test C++ su computer con seme fisso (eseguono il simulatore e le parole della rete e confrontano la pagina del contratto con le risposte) e test Python del repository. La CI esegue i test C++ anche con AddressSanitizer e UBSan.
 
 ## 🏗️ Compilazione e rilascio
 
@@ -174,6 +174,7 @@ EH3D-NODE-PNP-HEAD/
 ├── sdkconfig.board.s3-wifi                                                                                                                  scheda Wi-Fi
 ├── eh3d.project.json                                                                                                                        manifesto: versione, ruolo, maturità e comando di compilazione
 ├── head.cfg.example                                                                                                                         tutte le impostazioni con valori predefiniti e intervalli
+├── machine.cfg.example                                                                                                                      le impostazioni della parte macchina, da incollare nel pannello
 ├── VERSION                                                                                                                                  la versione del repository
 ├── CHANGELOG.md                                                                                                                             cosa è cambiato in ogni versione
 ├── AGENTS.md                                                                                                                                regole per chi modifica il repository

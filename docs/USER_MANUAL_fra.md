@@ -83,7 +83,7 @@ Dans `head.cfg` ; une valeur hors plage ou une clé inconnue est signalée et le
 | `release_check_ms` | `500` | Après une dépose, durée maximale pour que le vide tombe ; ensuite la buse porte `HEAD-V03`. |
 | `pump_max_run_s` | `600` | Marche maximale de la pompe, s. |
 | `nozzle_1_sensor .. nozzle_6_sensor` | `analog` | `analog` ou `digital`. |
-| `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (brut - zéro) x échelle. |
+| `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (brut - zéro) x échelle. Une échelle négative convient à un signal qui baisse avec le vide. |
 | `calibration_enabled` | `0` | Autoriser l'étalonnage. |
 | `link_lost_ms` | `2000` | Silence du serveur avant l'état sûr. |
 | `ack_min_heartbeats / ack_min_window_ms` | `3 / 3000` | Suite de lectures de l'état exigée avant de pouvoir lever l'état sûr ; `0 / 0` n'en exige aucune. |

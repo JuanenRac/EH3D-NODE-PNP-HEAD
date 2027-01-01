@@ -19,6 +19,9 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- **A sensor that rests high or falls with the vacuum can be calibrated** (not built or tried on a board): `pressure_zero` takes the whole range of the converter (-4095 to 4095) and `pressure_scale` may be below 0.
+- **`machine.cfg.example`** can be pasted into the machine card of the panel; `head.cfg.example` was over its 4096 bytes and named the port of the panel.
+- Texts that said the machine part was not there are corrected.
 - **A first set-up that cannot be stored answers `500`** instead of `ok`, and the node does not restart.
 - A restart the node starts by itself (first set-up, Improv, its own watchdog, the panel) is put off while the head holds a part, moves or runs the pump, for two minutes at most; `?force=1` restarts at once.
 - A long order (a pick, a self-check) no longer lets the watchdog of the node take the task of the machine for one that hangs.

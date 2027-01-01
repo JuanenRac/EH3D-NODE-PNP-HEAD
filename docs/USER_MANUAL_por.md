@@ -83,7 +83,7 @@ Em `head.cfg`; um valor fora do intervalo ou uma chave desconhecida é comunicad
 | `release_check_ms` | `500` | Depois de largar, o máximo que o vácuo pode demorar a cair; depois o bico fica com `HEAD-V03`. |
 | `pump_max_run_s` | `600` | Máximo da bomba ligada, s. |
 | `nozzle_1_sensor .. nozzle_6_sensor` | `analog` | `analog` ou `digital`. |
-| `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (bruto - zero) x escala. |
+| `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (bruto - zero) x escala. Uma escala abaixo de 0 é para um sinal que desce com o vácuo. |
 | `calibration_enabled` | `0` | Permitir calibração. |
 | `link_lost_ms` | `2000` | Silêncio do servidor antes do estado seguro. |
 | `ack_min_heartbeats / ack_min_window_ms` | `3 / 3000` | Série de leituras do estado exigida antes de poder sair do estado seguro; `0 / 0` não exige nenhuma. |

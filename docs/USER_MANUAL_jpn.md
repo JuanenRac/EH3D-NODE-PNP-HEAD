@@ -83,7 +83,7 @@ ctest --test-dir build/host --output-on-failure
 | `release_check_ms` | `500` | 置いた後、真空が下がるまでの最長時間。超えるとノズルは `HEAD-V03` になります。 |
 | `pump_max_run_s` | `600` | ポンプ連続運転の上限（秒）。 |
 | `nozzle_1_sensor .. nozzle_6_sensor` | `analog` | `analog` または `digital`。 |
-| `pressure_zero / pressure_scale` | `0 / 0.1` | kPa =（生値 - ゼロ）x 係数。 |
+| `pressure_zero / pressure_scale` | `0 / 0.1` | kPa =（生値 - ゼロ）x 係数。 係数が負の値は、真空で信号が下がるセンサー用です。 |
 | `calibration_enabled` | `0` | 校正を許可。 |
 | `link_lost_ms` | `2000` | 安全状態に入るまでのサーバー無通信時間。 |
 | `ack_min_heartbeats / ack_min_window_ms` | `3 / 3000` | 安全状態を解除する前に必要な状態読み取りの連続。`0 / 0` は不要にします。 |

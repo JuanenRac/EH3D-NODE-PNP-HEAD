@@ -171,7 +171,7 @@ public:
 
     /// The calibration of one sensor kept from before a restart. A nozzle that is not there, or values that a calibration could not have found, are not taken.
     void restore_calibration(int n, double zero, double scale) {
-        if (!valid(n) || !(zero >= -1000 && zero <= 1000) || !(scale >= 0.0001 && scale <= 100)) return;
+        if (!valid(n) || !(zero >= -4095 && zero <= 4095) || !(std::fabs(scale) >= 0.0001 && std::fabs(scale) <= 100)) return;
         at(n).zero = zero;
         at(n).scale = scale;
         calibrated_ = true;
@@ -396,19 +396,22 @@ public:
         if (!cfg_.calibration_enabled) return no("disabled");
         if (cfg_.sensor[n - 1] != SensorKind::Analog) return no("not_analog");  // a switch has no scale to set
         Nozzle& z = at(n);
-        if (z.phase != Phase::Idle || z.valve || pump_) return no("busy");
+        const bool out_of_range = z.phase == Phase::Fault && z.fault == Fault::SensorFault;  // what a calibration is there to mend; an ack clears it afterwards
+        if ((z.phase != Phase::Idle && !out_of_range) || z.valve || pump_) return no("busy");
         if (z.ring.empty()) return no("no_reading");
         double raw = 0;
         for (double v : z.ring) raw += v;
         raw /= static_cast<double>(z.ring.size());
         if (zero) {
-            if (!(raw >= -1000 && raw <= 1000)) return no("bad_reading");
+            if (!(raw >= -4095 && raw <= 4095)) return no("bad_reading");
             z.zero = cfg_.pressure_zero = raw;
         } else {
             double span = raw - z.zero;
             if (!(known_kpa > 1 && known_kpa <= 200) || std::fabs(span) < 1e-6) return no("bad_reading");
+            // a few counts under the zero are noise, not a sensor whose signal falls with the vacuum
+            if (span < 0 && span > -20) return no("bad_reading");
             double scale = known_kpa / span;
-            if (!(scale >= 0.0001 && scale <= 100)) return no("bad_reading");
+            if (!(std::fabs(scale) >= 0.0001 && std::fabs(scale) <= 100)) return no("bad_reading");
             z.scale = cfg_.pressure_scale = scale;
         }
         z.ring.clear();

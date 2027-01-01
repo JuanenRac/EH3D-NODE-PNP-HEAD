@@ -83,7 +83,7 @@ In `head.cfg`; Werte außerhalb des Bereichs oder unbekannte Schlüssel werden g
 | `release_check_ms` | `500` | Nach dem Ablegen die längste Zeit, bis das Vakuum fallen muss; sonst hat die Düse `HEAD-V03`. |
 | `pump_max_run_s` | `600` | Längster Pumpenlauf, s. |
 | `nozzle_1_sensor .. nozzle_6_sensor` | `analog` | `analog` oder `digital`. |
-| `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (Rohwert - Null) x Faktor. |
+| `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (Rohwert - Null) x Faktor. Ein Faktor unter 0 ist für ein Signal, das mit dem Vakuum fällt. |
 | `calibration_enabled` | `0` | Kalibrierung erlauben. |
 | `link_lost_ms` | `2000` | Stille des Servers bis zum sicheren Zustand. |
 | `ack_min_heartbeats / ack_min_window_ms` | `3 / 3000` | Folge von Statusabfragen, die vor dem Aufheben des sicheren Zustands nötig ist; `0 / 0` verlangt keine. |
