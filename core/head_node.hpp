@@ -191,6 +191,8 @@ public:
     void set_gate(std::function<const char*(const Request&)> gate) { gate_ = std::move(gate); }
     /// The numbers of the nozzles whose height the wiring cannot answer for, separated by commas ("" when it can for all): the status never says that X and Y are clear then.
     void set_blind_nozzles(std::function<std::string()> blind) { blind_ = std::move(blind); }
+    /// How many times an output did not follow what was written to it since the start (the firmware says it; a computer with no pins has none).
+    void set_output_faults(unsigned long faults) { output_faults_ = faults; }
 
     Actuators& actuators() { return acts_; }
     const Actuators& actuators() const { return acts_; }
@@ -433,6 +435,7 @@ public:
         w.field("light_up", head_.light_up()).field("light_down", head_.light_down());
         w.field("parked", head_.parked());
         w.field("motor_fault", head_.motor_fault());
+        w.field("output_faults", static_cast<long long>(output_faults_));
         const std::string blind = blind_ ? blind_() : std::string();
         // the same answer as POST /api/xy?moving=1: a nozzle with no live height motor (or after a motor fault) is not known to be up
         w.field("xy_clear", blind.empty() && head_.xy_clear()).field("xy_moving", head_.xy_moving()).field("xy_blocking", blind.empty() ? head_.xy_blocking() : blind);
@@ -596,6 +599,7 @@ private:
     std::uint32_t started_ = 0;
     bool waiting_ = false;
     std::function<const char*(const Request&)> gate_;
+    unsigned long output_faults_ = 0;
     std::function<std::string()> blind_;
 };
 

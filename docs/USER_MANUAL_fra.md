@@ -41,6 +41,8 @@ ctest --test-dir build/host --output-on-failure
 
 Le micrologiciel de la partie machine a un panneau d'administration (FIRMWARE.md), essayé seulement sur un ordinateur. Sur une tête dont les moteurs sont pilotés, sa page Vue d'ensemble a la carte **Buses garées** : après chaque démarrage, regardez la tête, cochez la case et appuyez sur **Buses garées** (administrateurs seulement). Un arrêt physique le fait refuser jusqu'à l'acquittement de l'arrêt (`POST /api/ack`), même après un redémarrage. Cela fait la même chose que `POST /api/parked`. Le redémarrage, la réinitialisation d'usine et la mise à jour du panneau sont refusés tant que la tête tient une pièce, bouge ou fait tourner la pompe, sauf si **même si la tête est occupée** est coché.
 
+Un administrateur peut exporter tous les réglages dans un fichier depuis la page Système, après avoir retapé le mot de passe (`POST /api/v1/config/export`), et charger ce fichier sur une autre carte : ses valeurs sont proposées dans la page Réseau et la carte de la machine, et rien n'est enregistré avant d'appuyer sur **Enregistrer** à ces endroits. Le fichier contient des mots de passe et le jeton.
+
 ## Interfaces
 
 La partie machine du micrologiciel répond à ces requêtes sur le port `8080` (le simulateur aussi) ; aucun programme serveur n'a été essayé avec elle. Une ligne JSON par réponse ; jeton en `Authorization: Bearer`. CONTRACT.md liste tous les champs.
@@ -81,7 +83,7 @@ Dans `head.cfg` ; une valeur hors plage ou une clé inconnue est signalée et le
 | `release_check_ms` | `500` | Après une dépose, durée maximale pour que le vide tombe ; ensuite la buse porte `HEAD-V03`. |
 | `pump_max_run_s` | `600` | Marche maximale de la pompe, s. |
 | `nozzle_1_sensor .. nozzle_6_sensor` | `analog` | `analog` ou `digital`. |
-| `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (brut - zéro) x échelle. |
+| `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (brut - zéro) x échelle. Une échelle négative convient à un signal qui baisse avec le vide. |
 | `calibration_enabled` | `0` | Autoriser l'étalonnage. |
 | `link_lost_ms` | `2000` | Silence du serveur avant l'état sûr. |
 | `ack_min_heartbeats / ack_min_window_ms` | `3 / 3000` | Suite de lectures de l'état exigée avant de pouvoir lever l'état sûr ; `0 / 0` n'en exige aucune. |

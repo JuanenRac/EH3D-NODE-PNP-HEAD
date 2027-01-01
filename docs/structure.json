@@ -538,6 +538,19 @@
           }
         },
         {
+          "name": "machine.cfg.example",
+          "desc": {
+            "en": "the settings of the machine part, to paste into the panel",
+            "es": "los ajustes de la parte de máquina, para pegar en el panel",
+            "de": "die Einstellungen des Maschinenteils, zum Einfügen in die Oberfläche",
+            "fr": "les réglages de la partie machine, à coller dans le panneau",
+            "it": "le impostazioni della parte macchina, da incollare nel pannello",
+            "ja": "パネルに貼り付けるマシン部の設定",
+            "zh": "可粘贴到面板中的机器部分设置",
+            "pt": "as definições da parte da máquina, para colar no painel"
+          }
+        },
+        {
           "name": "VERSION",
           "desc": {
             "en": "the version of the repository",

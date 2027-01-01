@@ -1,0 +1,69 @@
+# EH3D-NODE-PNP-HEAD - machine.cfg.example
+# The settings of the machine part, to paste into the panel: System, card "Machine" (4096 bytes at most). Every line is a default:
+# take the "#" off a line to change it. The ranges are in head.cfg.example. The token has its own field; port 80 and 443 are the panel's.
+
+# --- the head ---
+# nozzles = 2
+# port = 8080
+
+# --- pins: -1 is none and nothing is driven without one. Repeat the nozzle lines with 2 to 6 ---
+# pin_pump = -1
+# pin_light_up = -1
+# pin_light_down = -1
+# pin_valve_1 = -1
+# pin_blow_1 = -1
+# pin_sensor_1 = -1            # analog: GPIO 1 to 10
+# nozzle_1_sensor = analog     # analog or digital
+# pin_z_step_1 = -1
+# pin_z_dir_1 = -1
+# z_invert_1 = 0
+# pin_r_step_1 = -1
+# pin_r_dir_1 = -1
+# r_invert_1 = 0
+
+# --- motors ---
+# pin_motor_enable = -1
+# motor_enable_active_low = 1
+# pin_motor_diag = -1
+# pin_uart_tx = -1
+# z_uart_addr_1 = -1
+# r_uart_addr_1 = -1
+# motor_uart_baud = 115200
+# motor_current_pct = 30
+# motor_microsteps = 16
+# motor_stall_threshold = 0
+# motor_stall_tcoolthrs = 1048575
+# z_steps_per_mm = 80
+# rot_steps_per_deg = 8.889
+# motors_start_parked = 0      # 1 only if every start finds the nozzles parked
+
+# --- axes and interlocks ---
+# z_min_mm = 0
+# z_max_mm = 40
+# z_safe_mm = 35
+# z_speed_mm_s = 30
+# rot_min_deg = -180
+# rot_max_deg = 180
+# rot_speed_deg_s = 360
+# rotate_min_z_mm = 10
+# release_max_z_mm = 5
+# interlock_z_tolerance_mm = 0.5
+
+# --- vacuum ---
+# vacuum_target_kpa = 50
+# vacuum_hold_min_kpa = 35
+# vacuum_settle_ms = 600
+# vacuum_loss_ms = 100
+# blow_ms = 80
+# release_check_ms = 500
+# pump_max_run_s = 600
+# pressure_zero = 0
+# pressure_scale = 0.1
+
+# --- safety ---
+# link_lost_ms = 2000
+# safe_z_retract = 1
+# safe_vacuum = off
+# stop_input = off             # off or nc
+# stop_pin = -1
+# open_stop = 1

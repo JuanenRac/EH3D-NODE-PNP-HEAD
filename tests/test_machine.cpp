@@ -139,6 +139,10 @@ TEST(a_pick_drives_the_pump_and_the_valve_of_its_nozzle_and_a_stop_switches_noth
     CHECK(rig.board.outputs[4]);
     CHECK(rig.board.outputs[5]);
     CHECK(!rig.board.outputs[6]);
+    const auto before = rig.board.outputs;
+    CHECK(has(rig.ask("POST /api/stop"), "200 OK"));
+    rig.run(5);
+    for (const auto& output : rig.board.outputs) CHECK(!output.second || (before.count(output.first) != 0 && before.at(output.first)));
 }
 
 TEST(a_move_of_the_height_and_of_the_turn_sends_the_steps_that_it_takes) {
@@ -344,8 +348,11 @@ TEST(a_stop_button_on_its_pin_stops_the_node) {
 TEST(an_output_that_does_not_follow_is_held_and_counted) {
     Rig rig(kWired);
     rig.board.stuck[5] = 0;
+    CHECK(has(rig.ask("GET /api/status"), "\"output_faults\":0"));
     rig.ask("POST /api/nozzle/pick?n=1");
     CHECK(rig.machine.output_faults() > 0);
+    rig.run(2);
+    CHECK(!has(rig.ask("GET /api/status"), "\"output_faults\":0"));
 }
 
 TEST(the_bytes_for_a_driver_carry_their_check_and_their_register) {

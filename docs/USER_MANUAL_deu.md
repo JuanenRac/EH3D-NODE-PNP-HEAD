@@ -41,6 +41,8 @@ ctest --test-dir build/host --output-on-failure
 
 Die Firmware des Maschinenteils hat eine Verwaltungsoberfläche (FIRMWARE.md), nur auf einem Rechner erprobt. Bei einem Kopf mit angetriebenen Motoren hat die Übersichtsseite die Karte **Geparkte Düsen**: nach jedem Start den Kopf prüfen, das Kästchen ankreuzen und **Düsen geparkt** drücken (nur Administratoren). Nach einem physischen Stopp wird dies abgelehnt, bis der Stopp quittiert ist (`POST /api/ack`), auch nach einem Neustart. Es wirkt wie `POST /api/parked`. Neustart, Werksreset und Firmware-Update der Oberfläche werden abgelehnt, solange der Kopf ein Teil hält, sich bewegt oder die Pumpe läuft, außer **auch wenn der Kopf beschäftigt ist** ist angekreuzt.
 
+Ein Administrator kann auf der Seite System alle Einstellungen in eine Datei exportieren, nachdem er das Passwort erneut eingegeben hat (`POST /api/v1/config/export`), und die Datei auf einer anderen Platine laden: Die Werte werden auf der Seite Netzwerk und in der Maschinenkarte vorgeschlagen, und gespeichert wird erst mit **Speichern** dort. Die Datei enthält Passwörter und das Token.
+
 ## Schnittstellen
 
 Diese Anfragen beantwortet der Maschinenteil der Firmware auf Port `8080` (ebenso der Simulator); noch kein Serverprogramm wurde damit erprobt. Eine JSON-Zeile je Antwort; Token als `Authorization: Bearer`. CONTRACT.md führt alle Felder auf.
@@ -81,7 +83,7 @@ In `head.cfg`; Werte außerhalb des Bereichs oder unbekannte Schlüssel werden g
 | `release_check_ms` | `500` | Nach dem Ablegen die längste Zeit, bis das Vakuum fallen muss; sonst hat die Düse `HEAD-V03`. |
 | `pump_max_run_s` | `600` | Längster Pumpenlauf, s. |
 | `nozzle_1_sensor .. nozzle_6_sensor` | `analog` | `analog` oder `digital`. |
-| `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (Rohwert - Null) x Faktor. |
+| `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (Rohwert - Null) x Faktor. Ein Faktor unter 0 ist für ein Signal, das mit dem Vakuum fällt. |
 | `calibration_enabled` | `0` | Kalibrierung erlauben. |
 | `link_lost_ms` | `2000` | Stille des Servers bis zum sicheren Zustand. |
 | `ack_min_heartbeats / ack_min_window_ms` | `3 / 3000` | Folge von Statusabfragen, die vor dem Aufheben des sicheren Zustands nötig ist; `0 / 0` verlangt keine. |

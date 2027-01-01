@@ -11,6 +11,7 @@
 #pragma once
 
 #include <cstdint>
+#include <cmath>
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -79,8 +80,8 @@ struct Settings {
     int release_check_ms = 500;         // 50..5000: after the puff of a place, the longest the vacuum may take to fall before the part counts as not released
     int pump_max_run_s = 600;           // 5..86400: the longest the pump may run without a stop
     // the pressure sensors (one per nozzle): kPa = (raw - pressure_zero) * pressure_scale
-    double pressure_zero = 0.0;         // -1000..1000
-    double pressure_scale = 0.1;        // 0.0001..100
+    double pressure_zero = 0.0;         // -4095..4095 (the whole range of the converter)
+    double pressure_scale = 0.1;        // 0.0001..100, or the same below zero for a sensor whose signal falls as the vacuum grows
     double pressure_max_kpa = 101.0;    // 20..200: a reading above this cannot be real
     int pressure_stuck_ms = 3000;       // 500..60000: a reading that does not change at all for this long while a valve is open is a dead sensor
     int pressure_samples = 4;           // 1..32: readings averaged
@@ -212,8 +213,16 @@ inline std::vector<Problem> parse_settings(const std::string& text, Settings& s)
             else if (key == "blow_ms") detail::set_int(key, v, 10, 2000, s.blow_ms, out);
             else if (key == "release_check_ms") detail::set_int(key, v, 50, 5000, s.release_check_ms, out);
             else if (key == "pump_max_run_s") detail::set_int(key, v, 5, 86400, s.pump_max_run_s, out);
-            else if (key == "pressure_zero") detail::set_double(key, v, -1000, 1000, s.pressure_zero, out);
-            else if (key == "pressure_scale") detail::set_double(key, v, 0.0001, 100, s.pressure_scale, out);
+            else if (key == "pressure_zero") detail::set_double(key, v, -4095, 4095, s.pressure_zero, out);
+            else if (key == "pressure_scale") {
+                double scale = s.pressure_scale;
+                const std::size_t before = out.size();
+                detail::set_double(key, v, -100, 100, scale, out);
+                if (out.size() == before) {
+                    if (std::fabs(scale) >= 0.0001) s.pressure_scale = scale;
+                    else out.push_back({key, "out_of_range"});  // a scale of zero reads no vacuum at all
+                }
+            }
             else if (key == "pressure_max_kpa") detail::set_double(key, v, 20, 200, s.pressure_max_kpa, out);
             else if (key == "pressure_stuck_ms") detail::set_int(key, v, 500, 60000, s.pressure_stuck_ms, out);
             else if (key == "pressure_samples") detail::set_int(key, v, 1, 32, s.pressure_samples, out);

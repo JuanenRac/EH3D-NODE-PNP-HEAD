@@ -534,6 +534,7 @@ private:
             held_saved_ = held;
         }
         keep_calibration();
+        node_.set_output_faults(bank_.faults());
         if (box_) box_->busy = busy();
     }
 

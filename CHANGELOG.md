@@ -4,16 +4,26 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **The panel exports the settings and loads them back** (System page, not tried on a board): a file with all of them, to set up another board. Loading it only proposes its values in the Network page and the machine card; nothing is saved until Save. The node keeps its own id and name.
+
 ### Changed
 
 - **`POST /api/stop` switches the generic actuators off**, with and without the token. They are not latched: the server may start them again.
 
 ### Security
 
+- **The copy of the settings, with its passwords and token, asks for the password again:** `GET /api/v1/config/export` is gone; it is `POST` with `password`, and wrong ones are counted like those of a login.
 - **The setup code is printed on the USB console only:** the reminder of a node with no user was written to the log, which the panel shows to accounts that only look.
 
 ### Fixed
 
+- **The status says that an output did not follow** (`output_faults`), so that the server can tell; it was only in the log of the node. Not built or tried on a board.
+- **A sensor that rests high or falls with the vacuum can be calibrated** (not built or tried on a board): `pressure_zero` takes the whole range of the converter (-4095 to 4095) and `pressure_scale` may be below 0.
+- **`machine.cfg.example`** can be pasted into the machine card of the panel; `head.cfg.example` was over its 4096 bytes and named the port of the panel.
+- Texts that said the machine part was not there are corrected.
+- **A first set-up that cannot be stored answers `500`** instead of `ok`, and the node does not restart.
 - A restart the node starts by itself (first set-up, Improv, its own watchdog, the panel) is put off while the head holds a part, moves or runs the pump, for two minutes at most; `?force=1` restarts at once.
 - A long order (a pick, a self-check) no longer lets the watchdog of the node take the task of the machine for one that hangs.
 - A full duty of 100 % keeps a PWM output always on instead of leaving a short low pulse in every period.

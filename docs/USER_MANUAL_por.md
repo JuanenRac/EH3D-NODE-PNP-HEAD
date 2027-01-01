@@ -41,6 +41,8 @@ ctest --test-dir build/host --output-on-failure
 
 O firmware da parte da máquina tem um painel de administração (FIRMWARE.md), experimentado apenas num computador. Numa cabeça com motores acionados, a página Visão geral tem o cartão **Bicos estacionados**: após cada arranque, observe a cabeça, marque a caixa e carregue em **Bicos estacionados** (só administradores). Uma paragem física faz com que seja recusado até a paragem ser confirmada (`POST /api/ack`), mesmo depois de reiniciar. Faz o mesmo que `POST /api/parked`. O reinício, a reposição de fábrica e a atualização no painel são recusados enquanto a cabeça segura uma peça, se move ou tem a bomba ligada, exceto se marcar **mesmo que a cabeça esteja ocupada**.
 
+Um administrador pode exportar todas as definições para um ficheiro na página Sistema, depois de escrever novamente a palavra-passe (`POST /api/v1/config/export`), e carregar esse ficheiro noutra placa: os valores são propostos na página Rede e no cartão da máquina, e nada é guardado até carregar em **Guardar** nesses sítios. O ficheiro contém palavras-passe e o token.
+
 ## Interfaces
 
 Estes pedidos são respondidos pela parte da máquina do firmware na porta `8080` (e também pelo simulador); nenhum programa servidor foi experimentado com ela. Uma linha JSON por resposta; token como `Authorization: Bearer`. CONTRACT.md lista todos os campos.
@@ -81,7 +83,7 @@ Em `head.cfg`; um valor fora do intervalo ou uma chave desconhecida é comunicad
 | `release_check_ms` | `500` | Depois de largar, o máximo que o vácuo pode demorar a cair; depois o bico fica com `HEAD-V03`. |
 | `pump_max_run_s` | `600` | Máximo da bomba ligada, s. |
 | `nozzle_1_sensor .. nozzle_6_sensor` | `analog` | `analog` ou `digital`. |
-| `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (bruto - zero) x escala. |
+| `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (bruto - zero) x escala. Uma escala abaixo de 0 é para um sinal que desce com o vácuo. |
 | `calibration_enabled` | `0` | Permitir calibração. |
 | `link_lost_ms` | `2000` | Silêncio do servidor antes do estado seguro. |
 | `ack_min_heartbeats / ack_min_window_ms` | `3 / 3000` | Série de leituras do estado exigida antes de poder sair do estado seguro; `0 / 0` não exige nenhuma. |

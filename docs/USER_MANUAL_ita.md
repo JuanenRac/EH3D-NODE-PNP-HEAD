@@ -41,6 +41,8 @@ ctest --test-dir build/host --output-on-failure
 
 Il firmware della parte macchina ha un pannello di amministrazione (FIRMWARE.md), provato solo su un computer. Su una testa con motori comandati, la pagina Riepilogo ha la scheda **Ugelli parcheggiati**: dopo ogni avvio, guarda la testa, spunta la casella e premi **Ugelli parcheggiati** (solo amministratori). Un arresto fisico la fa rifiutare finché l'arresto non è confermato (`POST /api/ack`), anche dopo un riavvio. Fa lo stesso di `POST /api/parked`. Il riavvio, il ripristino di fabbrica e l'aggiornamento dal pannello sono rifiutati mentre la testa tiene un pezzo, si muove o ha la pompa accesa, salvo spuntare **anche se la testa è occupata**.
 
+Un amministratore può esportare tutte le impostazioni in un file dalla pagina Sistema, dopo aver digitato di nuovo la password (`POST /api/v1/config/export`), e caricare quel file su un'altra scheda: i valori vengono proposti nella pagina Rete e nella scheda della macchina, e non si salva nulla finché non si preme **Salva** lì. Il file contiene password e il token.
+
 ## Interfacce
 
 A queste richieste risponde la parte macchina del firmware sulla porta `8080` (e anche il simulatore); nessun programma server è stato provato con essa. Una riga JSON per risposta; token come `Authorization: Bearer`. CONTRACT.md elenca tutti i campi.
@@ -81,7 +83,7 @@ In `head.cfg`; un valore fuori intervallo o una chiave ignota è segnalato e res
 | `release_check_ms` | `500` | Dopo il rilascio, il tempo massimo perché il vuoto cada; poi l'ugello ha `HEAD-V03`. |
 | `pump_max_run_s` | `600` | Marcia massima della pompa, s. |
 | `nozzle_1_sensor .. nozzle_6_sensor` | `analog` | `analog` o `digital`. |
-| `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (grezzo - zero) x scala. |
+| `pressure_zero / pressure_scale` | `0 / 0.1` | kPa = (grezzo - zero) x scala. Una scala sotto 0 serve per un segnale che scende con il vuoto. |
 | `calibration_enabled` | `0` | Consentire la calibrazione. |
 | `link_lost_ms` | `2000` | Silenzio del server prima dello stato sicuro. |
 | `ack_min_heartbeats / ack_min_window_ms` | `3 / 3000` | Serie di letture dello stato richiesta prima di poter uscire dallo stato sicuro; `0 / 0` non ne richiede. |

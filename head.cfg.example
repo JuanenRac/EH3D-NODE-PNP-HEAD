@@ -63,7 +63,7 @@ blow_ms = 80                  # 10 to 2000: the puff that lets a part go
 release_check_ms = 500        # 50 to 5000: after a place, the longest the vacuum may take to fall
 pump_max_run_s = 600          # 5 to 86400: the longest the pump may run without a stop
 
-# --- the pressure sensors, one per nozzle: kPa = (raw - pressure_zero) * pressure_scale ---
+# --- the pressure sensors, one per nozzle: kPa = (raw - pressure_zero) * pressure_scale (zero -4095 to 4095; a scale below 0 for a signal that falls with the vacuum) ---
 pressure_zero = 0
 pressure_scale = 0.1
 pressure_max_kpa = 101        # 20 to 200: a reading above this cannot be real
@@ -125,7 +125,7 @@ dispenser_pulse_ms = 40       # 5 to 5000: the width of one pulse
 dispenser_retract_ms = 30     # 0 to 2000: the pump stays off this long after a pulse (the pull back of the paste) and no new pulse starts
 dispenser_prime_ms = 0        # 0 to 10000: how long a priming runs the pump; 0 means that no priming is allowed
 
-# --- the line that tells the controller of the machine that the nozzles are lifted, for a controller that does not speak HTTP (simulation only: no pin is driven yet) ---
+# --- the line that tells the controller of the machine that the nozzles are lifted, for a controller that does not speak HTTP (the machine part drives it; never tried on a board) ---
 xy_clear_pin = -1             # -1 (none) to 48: the pin of the line; it cannot be the pin of an actuator
 xy_clear_active_high = 1      # 1: the line is high when every nozzle is raised; 0: it is low then. The other level is the one of a head that cannot say it (safe state, a nozzle down, a line that does not follow)
 

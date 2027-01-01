@@ -41,6 +41,8 @@ ctest --test-dir build/host --output-on-failure
 
 机器部分的固件带有管理面板（FIRMWARE.md），仅在计算机上试过。对于驱动电机的贴装头，其概览页面有 **吸嘴归位确认** 卡片：每次启动后查看贴装头，勾选复选框并按 **吸嘴已归位**（仅管理员）。发生物理急停后，在急停被确认（`POST /api/ack`）之前都会被拒绝，重启后也一样。其作用与 `POST /api/parked` 相同。贴装头持有元件、正在运动或泵在运转时，面板的重启、恢复出厂设置和固件更新会被拒绝，除非勾选 **即使贴装头忙碌也执行**。
 
+管理员可以在系统页面再次输入密码后，将全部设置导出到文件（`POST /api/v1/config/export`），并在另一块板上加载该文件：其中的值会填入网络页面和机器卡片，在那里按下 **保存** 之前不会保存任何内容。该文件包含密码和令牌。
+
 ## 接口
 
 这些请求由固件的机器部分在端口 `8080` 上应答（模拟器也一样）；尚未与任何服务程序联调。每个应答一行 JSON；令牌用 `Authorization: Bearer`。全部字段见 CONTRACT.md。
@@ -81,7 +83,7 @@ ctest --test-dir build/host --output-on-failure
 | `release_check_ms` | `500` | 放件后真空下降的最长时间；超时吸嘴记为 `HEAD-V03`。 |
 | `pump_max_run_s` | `600` | 泵最长连续运行（秒）。 |
 | `nozzle_1_sensor .. nozzle_6_sensor` | `analog` | `analog` 或 `digital`。 |
-| `pressure_zero / pressure_scale` | `0 / 0.1` | kPa =（原始值 - 零点）x 比例。 |
+| `pressure_zero / pressure_scale` | `0 / 0.1` | kPa =（原始值 - 零点）x 比例。 小于 0 的比例用于信号随真空下降的传感器。 |
 | `calibration_enabled` | `0` | 允许校准。 |
 | `link_lost_ms` | `2000` | 服务器静默多久进入安全状态。 |
 | `ack_min_heartbeats / ack_min_window_ms` | `3 / 3000` | 解除安全状态之前需要的连续状态读取；`0 / 0` 表示不要求。 |
