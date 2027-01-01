@@ -4,6 +4,18 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.1.1] - Stops kept through a restart, said motor faults and guarded settings (not tried on a board)
+
+**Safety:** the physical stop and the safe state survive a restart, a held part is not dropped by a restart from the panel, and a stalled motor is said.
+
+**Picks and sensors:** a pick or a place is not answered as done on a sensor that already read that way, and sensors can be calibrated and keep it.
+
+**Security and panel:** the copy of the settings asks for the password again and the settings can be exported and loaded back.
+
+This version was not tried on a board, a driver or a head.
+
+**Maturity:** the manifest and the READMEs now say functional: the software does what they describe, checked on a computer.
+
 ### Added
 
 - **The panel exports the settings and loads them back** (System page, not tried on a board): a file with all of them, to set up another board. Loading it only proposes its values in the Network page and the machine card; nothing is saved until Save. The node keeps its own id and name.
