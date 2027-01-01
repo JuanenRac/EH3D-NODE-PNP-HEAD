@@ -41,6 +41,8 @@ ctest --test-dir build/host --output-on-failure
 
 El firmware de la parte de máquina tiene un panel de administración (FIRMWARE.md), probado solo en un ordenador. En un cabezal con motores accionados, su página Resumen tiene la tarjeta **Boquillas aparcadas**: tras cada arranque, mira el cabezal, marca la casilla y pulsa **Boquillas aparcadas** (solo administradores). Una parada física la rechaza hasta que se confirma la parada (`POST /api/ack`), también tras un reinicio. Hace lo mismo que `POST /api/parked`. El reinicio, el restablecimiento de fábrica y la actualización del panel se rechazan mientras el cabezal sujeta una pieza, se mueve o tiene la bomba en marcha, salvo que se marque **aunque el cabezal esté ocupado**.
 
+Un administrador puede exportar todos los ajustes a un fichero desde la página Sistema, escribiendo de nuevo la contraseña (`POST /api/v1/config/export`), y cargar ese fichero en otra placa: sus valores se proponen en la página Red y en la tarjeta de la máquina, y no se guarda nada hasta pulsar **Guardar** allí. El fichero lleva contraseñas y el token.
+
 ## Interfaces
 
 Estas peticiones las responde la parte de máquina del firmware en el puerto `8080` (y también el simulador); no se ha probado ningún programa servidor contra ella. Una línea JSON por respuesta; token como `Authorization: Bearer`. CONTRACT.md lista todos los campos.

@@ -41,6 +41,8 @@ ctest --test-dir build/host --output-on-failure
 
 The firmware of the machine part has an administration panel (FIRMWARE.md), tried on a computer only. On a head whose motors are driven, its Overview page has the card **Parked nozzles**: after every start, look at the head, tick the box and press **Nozzles parked** (administrators only). A physical stop keeps it refused until the stop is acknowledged (`POST /api/ack`), also after a restart. It does the same as `POST /api/parked`. The restart, the factory reset and the firmware update of the panel are refused while the head holds a part, moves or runs the pump, unless **even if the head is busy** is ticked.
 
+An administrator can export all the settings to a file from the System page, after typing the password again (`POST /api/v1/config/export`), and load such a file on another board: its values are proposed in the Network page and the machine card, and nothing is saved until **Save** is pressed there. The file holds passwords and the token.
+
 ## Interfaces
 
 The machine part of the firmware answers these requests on port `8080` (and the simulator does too); no server program has been tried against it. One line of JSON per answer; token as `Authorization: Bearer`. CONTRACT.md lists every field.

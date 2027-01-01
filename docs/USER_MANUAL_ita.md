@@ -41,6 +41,8 @@ ctest --test-dir build/host --output-on-failure
 
 Il firmware della parte macchina ha un pannello di amministrazione (FIRMWARE.md), provato solo su un computer. Su una testa con motori comandati, la pagina Riepilogo ha la scheda **Ugelli parcheggiati**: dopo ogni avvio, guarda la testa, spunta la casella e premi **Ugelli parcheggiati** (solo amministratori). Un arresto fisico la fa rifiutare finché l'arresto non è confermato (`POST /api/ack`), anche dopo un riavvio. Fa lo stesso di `POST /api/parked`. Il riavvio, il ripristino di fabbrica e l'aggiornamento dal pannello sono rifiutati mentre la testa tiene un pezzo, si muove o ha la pompa accesa, salvo spuntare **anche se la testa è occupata**.
 
+Un amministratore può esportare tutte le impostazioni in un file dalla pagina Sistema, dopo aver digitato di nuovo la password (`POST /api/v1/config/export`), e caricare quel file su un'altra scheda: i valori vengono proposti nella pagina Rete e nella scheda della macchina, e non si salva nulla finché non si preme **Salva** lì. Il file contiene password e il token.
+
 ## Interfacce
 
 A queste richieste risponde la parte macchina del firmware sulla porta `8080` (e anche il simulatore); nessun programma server è stato provato con essa. Una riga JSON per risposta; token come `Authorization: Bearer`. CONTRACT.md elenca tutti i campi.
